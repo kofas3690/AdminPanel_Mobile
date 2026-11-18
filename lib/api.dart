@@ -1,0 +1,125 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:crypto/crypto.dart';
+import 'models.dart';
+
+class ApiError implements Exception {
+  final int status;
+  final String message;
+  const ApiError(this.status, this.message);
+  bool get unauthorised => status == 401;
+  @override
+  String toString() => message;
+}
+
+/// True when [der] (the certificate the server presented) is the one we paired with.
+bool certMatches(List<int> der, String pinnedFingerprint) =>
+    sha256.convert(der).toString().toUpperCase() == PairPayload.normaliseFingerprint(pinnedFingerprint);
+
+/// Talks to one panel, and ONLY to the certificate it was paired with.
+/// The system trust store is switched off on purpose: the panel uses its own
+/// self-signed certificate, and pinning it is what stops an impostor.
+class PanelClient {
+  final String host;
+  final String fingerprint;
+  final String? token;
+  late final HttpClient _http;
+  String? _seen; // fingerprint of the certificate the server last presented
+
+  PanelClient(this.host, this.fingerprint, {this.token}) {
+    _http = HttpClient(context: SecurityContext(withTrustedRoots: false))
+      ..connectionTimeout = const Duration(seconds: 10)
+      ..badCertificateCallback = (X509Certificate c, String h, int p) {
+        _seen = sha256.convert(c.der).toString().toUpperCase();
+        return certMatches(c.der, fingerprint);
+      };
+  }
+
+  static String _short(String? f) => f == null || f.length < 16 ? '?' : '${f.substring(0, 16)}...';
+
+  Future<dynamic> _send(String method, String path, {Object? body, bool auth = true}) async {
+    try {
+      final req = await _http.openUrl(method, Uri.parse('https://$host$path')).timeout(const Duration(seconds: 15));
+      req.headers.set('Accept', 'application/json');
+      if (auth && token != null) req.headers.set('Authorization', 'Bearer $token');
+      if (body != null) {
+        req.headers.contentType = ContentType.json;
+        req.add(utf8.encode(jsonEncode(body)));
+      }
+      final res = await req.close().timeout(const Duration(seconds: 30));
+      final text = await res.transform(utf8.decoder).join();
+      Object? data;
+      try { data = text.isEmpty ? null : jsonDecode(text); } catch (_) { data = null; }
+      if (res.statusCode >= 400) {
+        final d = data is Map ? data['detail'] : null;
+        throw ApiError(res.statusCode, d is String ? d : 'The panel answered ${res.statusCode}');
+      }
+      return data;
+    } on HandshakeException catch (e) {
+      throw ApiError(0, 'Certificate check failed for $host. The panel presented ${_short(_seen)} but the pairing said ${_short(fingerprint)}. (${e.message})');
+    } on SocketException catch (e) {
+      throw ApiError(0, 'Cannot reach $host (${e.message}). Check the network, VPN and sign-in address list.');
+    } on TimeoutException {
+      throw const ApiError(0, 'The panel did not answer in time.');
+    }
+  }
+
+  /// Exchanges the one-time code for a long-lived token.
+  Future<Pairing> pair(String code, String deviceName) async {
+    final d = await _send('POST', '/api/mobile/pair', body: {'code': code, 'device': deviceName}, auth: false) as Map;
+    return Pairing(host, fingerprint, d['token'] as String, d['user'] as String, d['role'] as String,
+        d['phone_id'] as String, d['read_only'] == true);
+  }
+
+  Future<Summary> summary() async =>
+      Summary.fromJson(Map<String, dynamic>.from(await _send('GET', '/api/mobile/summary') as Map));
+
+  /// Tells the panel to forget this phone.
+  Future<void> unpair() => _send('POST', '/api/mobile/unpair');
+
+  /// Service actions use the same endpoint the browser uses; the panel decides what a phone may do.
+  Future<String> serviceAction(String unit, String action) async {
+    final d = await _send('POST', '/api/units/action', body: {'name': unit, 'action': action});
+    return d is Map ? '${d['message'] ?? ''}' : '';
+  }
+
+  Future<List<UnitInfo>> units() async {
+    final d = await _send('GET', '/api/units');
+    if (d is! List) return const [];
+    return [for (final u in d) if (u is Map) UnitInfo.fromJson(Map<String, dynamic>.from(u))];
+  }
+
+  Future<String> unitLogs(String name, {int lines = 100}) async {
+    final d = await _send('GET', '/api/units/logs?name=${Uri.encodeQueryComponent(name)}&lines=$lines');
+    return d is Map ? '${d['text'] ?? ''}' : '';
+  }
+
+  Future<UpdatesOverview> updates() async =>
+      UpdatesOverview.fromJson(Map<String, dynamic>.from(await _send('GET', '/api/updates') as Map));
+
+  /// [kind] is "update" (refresh the lists) or "upgrade" (install). Returns the job id.
+  Future<String> startUpdates(String kind) async {
+    assert(kind == 'update' || kind == 'upgrade');
+    final d = await _send('POST', '/api/updates/run/$kind');
+    return d is Map ? '${d['id'] ?? ''}' : '';
+  }
+
+  Future<JobState> job({String id = '', int since = 0}) async => JobState.fromJson(Map<String, dynamic>.from(
+      await _send('GET', '/api/updates/job?since=$since&id=${Uri.encodeQueryComponent(id)}') as Map));
+
+  Future<RebootInfo> rebootInfo() async =>
+      RebootInfo.fromJson(Map<String, dynamic>.from(await _send('GET', '/api/reboot') as Map));
+
+  Future<ScheduleInfo> schedule() async =>
+      ScheduleInfo.fromJson(Map<String, dynamic>.from(await _send('GET', '/api/schedule') as Map));
+
+  /// [at] is seconds since 1970. The server needs it between 2 minutes and 30 days away.
+  Future<ScheduleInfo> setRestart(int at) async =>
+      ScheduleInfo.fromJson(Map<String, dynamic>.from(await _send('POST', '/api/schedule/set', body: {'at': at}) as Map));
+
+  Future<ScheduleInfo> cancelRestart() async =>
+      ScheduleInfo.fromJson(Map<String, dynamic>.from(await _send('POST', '/api/schedule/cancel') as Map));
+
+  void close() => _http.close(force: true);
+}
