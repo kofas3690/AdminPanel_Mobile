@@ -1,12 +1,12 @@
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'models.dart';
 
 /// The token lives in the Android Keystore / iOS Keychain, never in plain preferences.
 class PairingStore {
-  static const _s = FlutterSecureStorage(
-    aOptions: AndroidOptions(),
-  );
-
+static const _s = FlutterSecureStorage(
+  aOptions: AndroidOptions(),
+);
   Future<Pairing?> load() async {
     final m = await _s.readAll();
     final host = m['host'], fp = m['fp'], token = m['token'];
@@ -24,5 +24,18 @@ class PairingStore {
     await _s.write(key: 'ro', value: p.readOnly ? '1' : '0');
   }
 
-  Future<void> clear() => _s.deleteAll();
+  /// Forgets the pairing but keeps the look (theme) the person chose.
+  Future<void> clear() async {
+    for (final k in const ['host', 'fp', 'token', 'user', 'role', 'phone_id', 'ro']) {
+      await _s.delete(key: k);
+    }
+  }
+
+  Future<ThemeMode> loadTheme() async {
+    final v = await _s.read(key: 'theme');
+    return v == 'light' ? ThemeMode.light : v == 'dark' ? ThemeMode.dark : ThemeMode.system;
+  }
+
+  Future<void> saveTheme(ThemeMode m) =>
+      _s.write(key: 'theme', value: m == ThemeMode.light ? 'light' : m == ThemeMode.dark ? 'dark' : 'system');
 }

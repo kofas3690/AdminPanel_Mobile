@@ -52,14 +52,14 @@ class _PairPageState extends State<PairPage> {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+            padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Align(alignment: Alignment.centerLeft, child: IconBadge(Icons.dns_rounded, Palette.brand, size: 52)),
-              const SizedBox(height: 18),
-              const Text('Pair with your panel', style: TextStyle(color: Palette.ink, fontSize: 28, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 6),
-              const Text('On the panel open Accounts, Panel access, Phones. Add a phone, then scan the square.', style: TextStyle(color: Palette.muted, fontSize: 14.5, height: 1.35)),
-              const SizedBox(height: 18),
+              Align(alignment: Alignment.centerLeft, child: IconBadge(Icons.dns_rounded, context.c.brand, size: 52)),
+              SizedBox(height: 18),
+              Text('Pair with your panel', style: TextStyle(color: context.c.ink, fontSize: 28, fontWeight: FontWeight.w800)),
+              SizedBox(height: 6),
+              Text('On the panel open Accounts, Panel access, Phones. Add a phone, then scan the square.', style: TextStyle(color: context.c.muted, fontSize: 14.5, height: 1.35)),
+              SizedBox(height: 18),
               if (!manual)
                 Expanded(
                   child: ClipRRect(
@@ -76,18 +76,18 @@ class _PairPageState extends State<PairPage> {
               if (manual)
                 Expanded(
                   child: ListView(children: [
-                    TextField(controller: host, decoration: const InputDecoration(labelText: 'Panel address', hintText: '192.168.1.5:8443')),
-                    const SizedBox(height: 12),
-                    TextField(controller: fp, decoration: const InputDecoration(labelText: 'Certificate fingerprint', hintText: '64 hex characters')),
-                    const SizedBox(height: 12),
-                    TextField(controller: code, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Pairing code', hintText: 'ABCD-EFGH-JKLM')),
-                    const SizedBox(height: 16),
-                    FilledButton(onPressed: busy ? null : _typed, child: const Text('Pair')),
+                    TextField(controller: host, decoration: InputDecoration(labelText: 'Panel address', hintText: '192.168.1.5:8443')),
+                    SizedBox(height: 12),
+                    TextField(controller: fp, decoration: InputDecoration(labelText: 'Certificate fingerprint', hintText: '64 hex characters')),
+                    SizedBox(height: 12),
+                    TextField(controller: code, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: 'Pairing code', hintText: 'ABCD-EFGH-JKLM')),
+                    SizedBox(height: 16),
+                    FilledButton(onPressed: busy ? null : _typed, child: Text('Pair')),
                   ]),
                 ),
-              if (busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
-              if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Notice(error!)),
-              const SizedBox(height: 4),
+              if (busy) Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
+              if (error != null) Padding(padding: EdgeInsets.only(top: 12), child: Notice(error!)),
+              SizedBox(height: 4),
               TextButton(
                 onPressed: () => setState(() { manual = !manual; error = null; }),
                 child: Text(manual ? 'Scan the square instead' : 'Type the details instead'),

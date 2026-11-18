@@ -8,27 +8,50 @@ import 'ui.dart';
 
 void main() => runApp(const App());
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({super.key});
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  final store = PairingStore();
+  ThemeMode mode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    store.loadTheme().then((m) { if (mounted) setState(() => mode = m); });
+  }
+
+  Future<void> _setMode(ThemeMode m) async {
+    setState(() => mode = m);
+    await store.saveTheme(m);
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'AdminPanel',
-        theme: buildTheme(),
-        themeMode: ThemeMode.light,
+        theme: buildTheme(AppColors.light, Brightness.light),
+        darkTheme: buildTheme(AppColors.dark, Brightness.dark),
+        themeMode: mode,
         debugShowCheckedModeBanner: false,
-        home: const Gate(),
+        home: Gate(store: store, mode: mode, onMode: _setMode),
       );
 }
 
 /// Shows the dashboard when paired, the pairing screen otherwise.
 class Gate extends StatefulWidget {
-  const Gate({super.key});
+  final PairingStore store;
+  final ThemeMode mode;
+  final Future<void> Function(ThemeMode) onMode;
+  const Gate({super.key, required this.store, required this.mode, required this.onMode});
   @override
   State<Gate> createState() => _GateState();
 }
 
 class _GateState extends State<Gate> {
-  final store = PairingStore();
+  PairingStore get store => widget.store;
   Pairing? pairing;
   bool loading = true;
 
@@ -50,6 +73,8 @@ class _GateState extends State<Gate> {
       pairing: p,
       client: PanelClient(p.host, p.fingerprint, token: p.token),
       onForget: _forget,
+      mode: widget.mode,
+      onMode: widget.onMode,
     );
   }
 }

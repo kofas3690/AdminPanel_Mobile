@@ -61,8 +61,8 @@ class _UpdatesPageState extends State<UpdatesPage> {
     poll?.cancel();
     since = 0;
     log.clear();
-    setState(() => job = JobState(id, '', 'running', null, const [], 0));
-    poll = Timer.periodic(const Duration(seconds: 2), (_) async {
+    setState(() => job = JobState(id, '', 'running', null, [], 0));
+    poll = Timer.periodic(Duration(seconds: 2), (_) async {
       try {
         final j = await widget.client.job(id: id, since: since);
         if (!mounted) return;
@@ -80,7 +80,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
         builder: (c) => AlertDialog(
           title: Text(title), content: Text(text),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel')),
             FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(go)),
           ],
         ),
@@ -117,10 +117,10 @@ class _UpdatesPageState extends State<UpdatesPage> {
   }
 
   Future<void> _pick() async {
-    final d = await showDatePicker(context: context, initialDate: DateTime.now().add(const Duration(days: 1)),
-        firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 29)));
+    final d = await showDatePicker(context: context, initialDate: DateTime.now().add(Duration(days: 1)),
+        firstDate: DateTime.now(), lastDate: DateTime.now().add(Duration(days: 29)));
     if (d == null || !mounted) return;
-    final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 3, minute: 0));
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: 3, minute: 0));
     if (t == null) return;
     _book(DateTime(d.year, d.month, d.day, t.hour, t.minute));
   }
@@ -143,103 +143,103 @@ class _UpdatesPageState extends State<UpdatesPage> {
     final running = job?.running ?? false;
     final needsRestart = (rb?.required ?? o?.rebootRequired) == true;
     return Scaffold(
-      appBar: AppBar(title: const Text('Updates and restart')),
+      appBar: AppBar(title: Text('Updates and restart')),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _loadAll,
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
-                if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
+              child: ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
+                if (error != null) Padding(padding: EdgeInsets.only(bottom: 12), child: Notice(error!)),
                 Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    IconBadge(Icons.system_update_alt_rounded, (o?.packages.isEmpty ?? true) ? Palette.ok : Palette.brand, size: 48),
-                    const SizedBox(width: 14),
+                    IconBadge(Icons.system_update_alt_rounded, (o?.packages.isEmpty ?? true) ? context.c.ok : context.c.brand, size: 48),
+                    SizedBox(width: 14),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(o == null ? 'Software updates' : o.packages.isEmpty ? 'Up to date' : '${o.packages.length} updates waiting',
-                          style: const TextStyle(color: Palette.ink, fontSize: 17, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: context.c.ink, fontSize: 17, fontWeight: FontWeight.w700)),
                       Text(o == null ? '' : '${o.securityCount} security  -  lists refreshed ${formatAge(o.cacheAge)}',
-                          style: const TextStyle(color: Palette.muted, fontSize: 13)),
+                          style: TextStyle(color: context.c.muted, fontSize: 13)),
                     ])),
                   ]),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   if (widget.canChange)
                     Row(children: [
-                      Expanded(child: OutlinedButton(onPressed: busy || running ? null : () => _run('update'), child: const Text('Check'))),
-                      const SizedBox(width: 10),
-                      Expanded(flex: 2, child: FilledButton(onPressed: busy || running || (o?.packages.isEmpty ?? true) ? null : () => _run('upgrade'), child: const Text('Install updates'))),
+                      Expanded(child: OutlinedButton(onPressed: busy || running ? null : () => _run('update'), child: Text('Check'))),
+                      SizedBox(width: 10),
+                      Expanded(flex: 2, child: FilledButton(onPressed: busy || running || (o?.packages.isEmpty ?? true) ? null : () => _run('upgrade'), child: Text('Install updates'))),
                     ])
                   else
-                    const Notice('Look only: this phone cannot install updates.', color: Palette.muted),
+                    Notice('Look only: this phone cannot install updates.', color: context.c.muted),
                   if (job != null && job!.id.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    if (running) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
+                    SizedBox(height: 14),
+                    if (running) Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
                     Row(children: [
                       Text(running ? 'Working...' : job!.status == 'done' ? 'Finished' : 'Failed (code ${job!.returncode})',
-                          style: TextStyle(fontWeight: FontWeight.w600, color: job!.status == 'failed' ? Palette.bad : Palette.ink)),
+                          style: TextStyle(fontWeight: FontWeight.w600, color: job!.status == 'failed' ? context.c.bad : context.c.ink)),
                     ]),
                     Container(
-                      margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(10), height: 180, width: double.infinity,
-                      decoration: BoxDecoration(color: Palette.code, borderRadius: BorderRadius.circular(12)),
-                      child: SingleChildScrollView(reverse: true, child: SelectableText(log.join('\n'), style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: Palette.ink))),
+                      margin: EdgeInsets.only(top: 8), padding: EdgeInsets.all(10), height: 180, width: double.infinity,
+                      decoration: BoxDecoration(color: context.c.code, borderRadius: BorderRadius.circular(12)),
+                      child: SingleChildScrollView(reverse: true, child: SelectableText(log.join('\n'), style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: context.c.ink))),
                     ),
                   ],
                 ])),
                 if (o != null && o.packages.isNotEmpty && !running) ...[
-                  const SectionTitle('Waiting to install'),
+                  SectionTitle('Waiting to install'),
                   Panel(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: EdgeInsets.symmetric(vertical: 4),
                     child: Column(children: [
                       for (var i = 0; i < o.packages.length && i < 40; i++) ...[
-                        if (i > 0) const Divider(),
+                        if (i > 0) Divider(),
                         ListTile(
                           dense: true,
-                          leading: Icon(o.packages[i].security ? Icons.shield_rounded : Icons.circle, size: o.packages[i].security ? 18 : 8, color: o.packages[i].security ? Palette.warn : Palette.muted),
-                          title: Text(o.packages[i].name, style: const TextStyle(color: Palette.ink, fontWeight: FontWeight.w600)),
-                          subtitle: Text('${o.packages[i].oldVersion} -> ${o.packages[i].newVersion}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Palette.muted)),
+                          leading: Icon(o.packages[i].security ? Icons.shield_rounded : Icons.circle, size: o.packages[i].security ? 18 : 8, color: o.packages[i].security ? context.c.warn : context.c.muted),
+                          title: Text(o.packages[i].name, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w600)),
+                          subtitle: Text('${o.packages[i].oldVersion} -> ${o.packages[i].newVersion}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted)),
                         ),
                       ],
-                      if (o.packages.length > 40) Padding(padding: const EdgeInsets.all(12), child: Text('...and ${o.packages.length - 40} more', style: const TextStyle(color: Palette.muted))),
+                      if (o.packages.length > 40) Padding(padding: EdgeInsets.all(12), child: Text('...and ${o.packages.length - 40} more', style: TextStyle(color: context.c.muted))),
                     ]),
                   ),
                 ],
-                const SectionTitle('Restart'),
+                SectionTitle('Restart'),
                 Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    IconBadge(needsRestart ? Icons.restart_alt_rounded : Icons.check_circle_rounded, needsRestart ? Palette.warn : Palette.ok, size: 48),
-                    const SizedBox(width: 14),
+                    IconBadge(needsRestart ? Icons.restart_alt_rounded : Icons.check_circle_rounded, needsRestart ? context.c.warn : context.c.ok, size: 48),
+                    SizedBox(width: 14),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(needsRestart ? 'A restart is needed' : 'No restart needed', style: const TextStyle(color: Palette.ink, fontSize: 17, fontWeight: FontWeight.w700)),
+                      Text(needsRestart ? 'A restart is needed' : 'No restart needed', style: TextStyle(color: context.c.ink, fontSize: 17, fontWeight: FontWeight.w700)),
                       if (needsRestart && rb != null && (rb!.days != null || rb!.packages.isNotEmpty))
                         Text('${rb!.days != null ? 'For ${rb!.days} days' : ''}${rb!.days != null && rb!.packages.isNotEmpty ? ': ' : ''}${rb!.packages.take(3).join(', ')}',
-                            maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Palette.muted, fontSize: 13)),
-                      if (rb?.kernelBehind == true) const Text('The running kernel is older than the installed one.', style: TextStyle(color: Palette.muted, fontSize: 13)),
+                            maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 13)),
+                      if (rb?.kernelBehind == true) Text('The running kernel is older than the installed one.', style: TextStyle(color: context.c.muted, fontSize: 13)),
                     ])),
                   ]),
-                  if (scheduleError != null) Padding(padding: const EdgeInsets.only(top: 12), child: Notice(scheduleError!)),
+                  if (scheduleError != null) Padding(padding: EdgeInsets.only(top: 12), child: Notice(scheduleError!)),
                   if (s != null && s.scheduled && s.epoch != null) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: Palette.tint(Palette.brand), borderRadius: BorderRadius.circular(14)),
+                      padding: EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Palette.tint(context.c.brand), borderRadius: BorderRadius.circular(14)),
                       child: Row(children: [
-                        const Icon(Icons.schedule_rounded, color: Palette.brand),
-                        const SizedBox(width: 12),
+                        Icon(Icons.schedule_rounded, color: context.c.brand),
+                        SizedBox(width: 12),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Booked for ${formatWhen(DateTime.fromMillisecondsSinceEpoch(s.epoch! * 1000))}', style: const TextStyle(color: Palette.ink, fontWeight: FontWeight.w700)),
-                          Text(s.mode == 'reboot' ? "In your phone's time" : 'A ${s.mode} is booked from the web panel', style: const TextStyle(color: Palette.muted, fontSize: 12.5)),
+                          Text('Booked for ${formatWhen(DateTime.fromMillisecondsSinceEpoch(s.epoch! * 1000))}', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700)),
+                          Text(s.mode == 'reboot' ? "In your phone's time" : 'A ${s.mode} is booked from the web panel', style: TextStyle(color: context.c.muted, fontSize: 12.5)),
                         ])),
-                        if (widget.canChange && s.mode == 'reboot') TextButton(onPressed: busy ? null : _cancel, child: const Text('Cancel')),
+                        if (widget.canChange && s.mode == 'reboot') TextButton(onPressed: busy ? null : _cancel, child: Text('Cancel')),
                       ]),
                     ),
                   ] else if (widget.canChange && s != null) ...[
-                    const SizedBox(height: 14),
-                    const Text('Schedule a restart', style: TextStyle(color: Palette.muted, fontSize: 13, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 14),
+                    Text('Schedule a restart', style: TextStyle(color: context.c.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+                    SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 8, children: [
-                      ActionChip(label: const Text('In 30 min'), onPressed: busy ? null : () => _book(DateTime.now().add(const Duration(minutes: 30)))),
-                      ActionChip(label: const Text('In 1 hour'), onPressed: busy ? null : () => _book(DateTime.now().add(const Duration(hours: 1)))),
-                      ActionChip(label: const Text('At 03:00'), onPressed: busy ? null : () => _book(nextAtHour(DateTime.now(), 3))),
-                      ActionChip(avatar: const Icon(Icons.edit_calendar_rounded, size: 18), label: const Text('Pick a time'), onPressed: busy ? null : _pick),
+                      ActionChip(label: Text('In 30 min'), onPressed: busy ? null : () => _book(DateTime.now().add(Duration(minutes: 30)))),
+                      ActionChip(label: Text('In 1 hour'), onPressed: busy ? null : () => _book(DateTime.now().add(Duration(hours: 1)))),
+                      ActionChip(label: Text('At 03:00'), onPressed: busy ? null : () => _book(nextAtHour(DateTime.now(), 3))),
+                      ActionChip(avatar: Icon(Icons.edit_calendar_rounded, size: 18), label: Text('Pick a time'), onPressed: busy ? null : _pick),
                     ]),
                   ],
                 ])),
