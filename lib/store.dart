@@ -3,7 +3,9 @@ import 'models.dart';
 
 /// The token lives in the Android Keystore / iOS Keychain, never in plain preferences.
 class PairingStore {
-  static const _s = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+  static const _s = FlutterSecureStorage(
+    aOptions: AndroidOptions(),
+  );
 
   Future<Pairing?> load() async {
     final m = await _s.readAll();
