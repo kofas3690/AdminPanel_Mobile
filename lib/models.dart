@@ -1,0 +1,237 @@
+/// What the QR square (or a hand-typed address and code) tells the app.
+class PairPayload {
+  final String host; // "192.168.1.5:8443" or "panel.example.com"
+  final String fingerprint; // SHA-256 of the panel certificate, upper-case hex, no colons
+  final String code; // one-time pairing code
+
+  const PairPayload(this.host, this.fingerprint, this.code);
+
+  static final _host = RegExp(r'^[A-Za-z0-9.\-\[\]:]{1,100}$');
+  static final _fp = RegExp(r'^[0-9A-F]{64}$');
+
+  /// Strips colons and spaces and upper-cases, so "46:2a:..." and "462A..." are the same.
+  static String normaliseFingerprint(String s) =>
+      s.replaceAll(RegExp(r'[^0-9A-Fa-f]'), '').toUpperCase();
+
+  /// Returns null when the text is not one of our QR codes.
+  static PairPayload? parse(Object? json) {
+    if (json is! Map) return null;
+    if (json['v'] != 1) return null;
+    final host = json['host'], fp = json['fp'], code = json['code'];
+    if (host is! String || fp is! String || code is! String) return null;
+    final f = normaliseFingerprint(fp);
+    if (!_host.hasMatch(host) || !_fp.hasMatch(f) || code.trim().isEmpty) return null;
+    return PairPayload(host, f, code.trim());
+  }
+}
+
+class Pairing {
+  final String host, fingerprint, token, user, role, phoneId;
+  final bool readOnly;
+  const Pairing(this.host, this.fingerprint, this.token, this.user, this.role, this.phoneId, this.readOnly);
+}
+
+double? _d(Object? v) => v is num ? v.toDouble() : null;
+
+class Usage {
+  final double percent;
+  final int used, total;
+  const Usage(this.percent, this.used, this.total);
+  static Usage? from(Object? j) {
+    if (j is! Map || j['percent'] is! num) return null;
+    return Usage(_d(j['percent'])!, (j['used'] as num?)?.toInt() ?? 0, (j['total'] as num?)?.toInt() ?? 0);
+  }
+}
+
+class AlertItem {
+  final String severity, title, detail;
+  const AlertItem(this.severity, this.title, this.detail);
+}
+
+class Summary {
+  final String hostname, os, role;
+  final int uptime;
+  final double? cpu;
+  final Usage? mem, disk;
+  final int critical, warning;
+  final List<AlertItem> alerts;
+  final bool alertsKnown, rebootRequired, readOnly;
+  final String? backupLine;
+
+  const Summary({
+    required this.hostname, required this.os, required this.role, required this.uptime, this.cpu,
+    this.mem, this.disk, required this.critical, required this.warning, required this.alerts,
+    required this.alertsKnown, required this.rebootRequired, required this.readOnly, this.backupLine,
+  });
+
+  /// Tolerant of missing parts: the server sends null for a source that failed.
+  factory Summary.fromJson(Map<String, dynamic> j) {
+    final al = j['alerts'];
+    final top = <AlertItem>[];
+    int crit = 0, warn = 0;
+    if (al is Map) {
+      crit = (al['critical'] as num?)?.toInt() ?? 0;
+      warn = (al['warning'] as num?)?.toInt() ?? 0;
+      for (final a in (al['top'] as List? ?? const [])) {
+        if (a is Map) top.add(AlertItem('${a['severity']}', '${a['title']}', '${a['detail'] ?? ''}'));
+      }
+    }
+    String? backup;
+    final b = j['backup'];
+    if (b is Map) {
+      final last = b['last'];
+      if (b['running'] == true) {
+        backup = 'Running now';
+      } else if (last is Map) {
+        backup = last['ok'] == true ? 'Last backup succeeded' : 'Last backup FAILED';
+      } else {
+        backup = 'No backup yet';
+      }
+    }
+    final r = j['reboot'];
+    final ph = j['phone'];
+    return Summary(
+      hostname: '${j['hostname'] ?? 'server'}', os: '${j['os'] ?? ''}', role: '${j['role'] ?? ''}',
+      uptime: (j['uptime'] as num?)?.toInt() ?? 0, cpu: _d(j['cpu_percent']),
+      mem: Usage.from(j['mem']), disk: Usage.from(j['disk']), critical: crit, warning: warn, alerts: top,
+      alertsKnown: al is Map, rebootRequired: r is Map && r['required'] == true,
+      readOnly: ph is Map && ph['read_only'] == true, backupLine: backup,
+    );
+  }
+}
+
+String formatUptime(int s) {
+  final d = s ~/ 86400, h = (s % 86400) ~/ 3600, m = (s % 3600) ~/ 60;
+  if (d > 0) return '${d}d ${h}h';
+  if (h > 0) return '${h}h ${m}m';
+  return '${m}m';
+}
+
+
+/// One systemd unit from GET /api/units.
+class UnitInfo {
+  final String name, description, active, sub, fileState, type;
+  const UnitInfo(this.name, this.description, this.active, this.sub, this.fileState, this.type);
+
+  factory UnitInfo.fromJson(Map<String, dynamic> j) {
+    final n = '${j['name'] ?? ''}';
+    return UnitInfo(n, '${j['description'] ?? ''}', '${j['active'] ?? ''}', '${j['sub'] ?? ''}',
+        '${j['file_state'] ?? ''}', '${j['type'] ?? (n.contains('.') ? n.split('.').last : '')}');
+  }
+
+  bool get running => active == 'active';
+  bool get failed => active == 'failed';
+}
+
+enum UnitFilter { services, failed, all }
+
+/// Case-insensitive search on name and description, then the chosen filter. Failed units come first.
+List<UnitInfo> filterUnits(List<UnitInfo> all, String query, UnitFilter f) {
+  final q = query.trim().toLowerCase();
+  final out = all.where((u) {
+    if (q.isNotEmpty && !u.name.toLowerCase().contains(q) && !u.description.toLowerCase().contains(q)) return false;
+    switch (f) {
+      case UnitFilter.services: return u.type == 'service' || q.isNotEmpty;
+      case UnitFilter.failed: return u.failed;
+      case UnitFilter.all: return true;
+    }
+  }).toList();
+  out.sort((a, b) {
+    if (a.failed != b.failed) return a.failed ? -1 : 1;
+    return a.name.compareTo(b.name);
+  });
+  return out;
+}
+
+/// Stopping or restarting these can cut the phone off from the panel itself.
+bool isRiskyUnit(String name) =>
+    const ['adminpanel.service', 'nginx.service', 'ssh.service', 'sshd.service', 'systemd-networkd.service', 'NetworkManager.service']
+        .contains(name);
+
+
+/// One pending package update from GET /api/updates.
+class PackageUpdate {
+  final String name, suite, newVersion, oldVersion;
+  final bool security;
+  const PackageUpdate(this.name, this.suite, this.newVersion, this.oldVersion, this.security);
+  factory PackageUpdate.fromJson(Map<String, dynamic> j) => PackageUpdate('${j['name'] ?? ''}', '${j['suite'] ?? ''}',
+      '${j['new'] ?? ''}', '${j['old'] ?? ''}', j['security'] == true);
+}
+
+class UpdatesOverview {
+  final List<PackageUpdate> packages;
+  final int? cacheAge; // seconds since the package lists were refreshed
+  final bool rebootRequired;
+  const UpdatesOverview(this.packages, this.cacheAge, this.rebootRequired);
+  int get securityCount => packages.where((p) => p.security).length;
+
+  factory UpdatesOverview.fromJson(Map<String, dynamic> j) => UpdatesOverview(
+        [for (final p in (j['packages'] as List? ?? const [])) if (p is Map) PackageUpdate.fromJson(Map<String, dynamic>.from(p))],
+        (j['cache_age'] as num?)?.toInt(), j['reboot_required'] == true);
+}
+
+/// The background apt job (GET /api/updates/job). [lines] holds only the lines after `since`.
+class JobState {
+  final String id, kind, status; // status: none, running, done, failed
+  final int? returncode;
+  final List<String> lines;
+  final int next;
+  const JobState(this.id, this.kind, this.status, this.returncode, this.lines, this.next);
+  bool get running => status == 'running';
+  bool get finished => status == 'done' || status == 'failed';
+  factory JobState.fromJson(Map<String, dynamic> j) => JobState('${j['id'] ?? ''}', '${j['kind'] ?? ''}', '${j['status'] ?? 'none'}',
+      (j['returncode'] as num?)?.toInt(), [for (final l in (j['lines'] as List? ?? const [])) '$l'], (j['next'] as num?)?.toInt() ?? 0);
+}
+
+/// GET /api/schedule: the booked restart, if any. [now] is the SERVER's clock, so phone clock errors do not matter.
+class ScheduleInfo {
+  final bool scheduled;
+  final int? epoch;
+  final String? mode;
+  final int now;
+  const ScheduleInfo(this.scheduled, this.epoch, this.mode, this.now);
+  factory ScheduleInfo.fromJson(Map<String, dynamic> j) => ScheduleInfo(
+        j['scheduled'] == true, (j['epoch'] as num?)?.toInt(), j['mode'] as String?, (j['now'] as num?)?.toInt() ?? 0);
+}
+
+class RebootInfo {
+  final bool required, kernelBehind;
+  final int? days;
+  final List<String> packages;
+  const RebootInfo(this.required, this.kernelBehind, this.days, this.packages);
+  factory RebootInfo.fromJson(Map<String, dynamic> j) => RebootInfo(j['required'] == true, j['kernel_behind'] == true,
+      (j['days'] as num?)?.toInt(), [for (final p in (j['packages'] as List? ?? const [])) '$p']);
+}
+
+/// Whole minutes from [now] to [target], rounded up, because the server counts whole minutes.
+int minutesUntil(DateTime target, DateTime now) => (target.difference(now).inSeconds / 60).ceil();
+
+/// The next time the clock shows [hour]:00: today if that is at least 5 minutes away, otherwise tomorrow.
+DateTime nextAtHour(DateTime now, int hour) {
+  final t = DateTime(now.year, now.month, now.day, hour);
+  return t.difference(now).inMinutes < 5 ? DateTime(now.year, now.month, now.day + 1, hour) : t;
+}
+
+String formatAge(int? s) {
+  if (s == null) return 'never';
+  if (s < 90) return 'just now';
+  if (s < 5400) return '${(s / 60).round()} min ago';
+  if (s < 129600) return '${(s / 3600).round()} h ago';
+  return '${(s / 86400).round()} days ago';
+}
+
+const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// "Wed 18 Nov, 03:00" in the phone's own time zone.
+String formatWhen(DateTime t) =>
+    '${_days[t.weekday - 1]} ${t.day} ${_months[t.month - 1]}, ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// 1536 -> "1.5 KB", 8 GiB -> "8.0 GB", 500 GiB -> "500 GB".
+String formatBytes(num b) {
+  const u = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+  var v = b.toDouble();
+  var i = 0;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return '${v >= 100 || i == 0 ? v.round() : v.toStringAsFixed(1)} ${u[i]}';
+}
