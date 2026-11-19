@@ -1,22 +1,25 @@
 name: adminpanel_mobile
 description: Companion app for AdminPanel - monitor your server and do the everyday actions from your phone.
 publish_to: none
-version: 0.6.0
+version: 0.7.0+8
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.38.1"
 
 dependencies:
   flutter:
     sdk: flutter
   crypto: ^3.0.3
-  flutter_secure_storage: ^11.2.0
+  flutter_local_notifications: ^22.0.0
+  flutter_secure_storage: ^9.2.2
   mobile_scanner: ^7.5.0
+  workmanager: ^0.10.10
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.4
 
 flutter:

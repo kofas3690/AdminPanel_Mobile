@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'models.dart';
+import 'notifications_page.dart';
 import 'services_page.dart';
+import 'store.dart';
 import 'ui.dart';
 import 'updates_page.dart';
 import 'version.dart';
@@ -21,6 +23,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   Summary? s;
   Capabilities? caps;
+  NotifyCounts? counts;
   String? error;
   Timer? timer;
 
@@ -45,8 +48,42 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  bool get _canAlerts => (caps?.feature('notifications') ?? false) && (caps?.view ?? false);
+
+  Future<void> _loadCounts() async {
+    if (!_canAlerts) return;
+    try {
+      final c = await widget.client.unreadCount();
+      if (mounted) setState(() => counts = c);
+      await PairingStore().saveSeenEvent(c.latestSeq);   // you are looking at the app: the background check need not repeat these
+    } on ApiError catch (e) {
+      if (e.unauthorised) await widget.onForget();
+    }
+  }
+
+  /// An alert opened from the list: go to the screen it is about (the panel checks the rights again on every action).
+  void _openEvent(AppEvent e) {
+    switch (e.screen) {
+      case 'service':
+        Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: widget.client, canChange: _canServices, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
+      case 'updates':
+        Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: widget.client, canChange: _canUpdates)));
+      default:
+        showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 28),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(e.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            SizedBox(height: 6),
+            Text(severityWord(e.severity), style: TextStyle(fontWeight: FontWeight.w600)),
+            if (e.detail.isNotEmpty) Padding(padding: EdgeInsets.only(top: 10), child: Text(e.detail)),
+          ]),
+        ));
+    }
+  }
+
   Future<void> _load() async {
     if (caps == null) await _loadCaps();
+    await _loadCounts();
     try {
       final r = await widget.client.summary();
       final c = caps;
@@ -111,6 +148,19 @@ class _DashboardPageState extends State<DashboardPage> {
       appBar: AppBar(
         title: Text('AdminPanel'),
         actions: [
+          if (_canAlerts)
+            IconButton(
+              tooltip: 'Alerts',
+              icon: Badge(
+                isLabelVisible: (counts?.unread ?? 0) > 0,
+                label: Text('${counts?.unread ?? 0}'),
+                backgroundColor: (counts?.unreadCritical ?? 0) > 0 ? context.c.bad : context.c.brand,
+                child: const Icon(Icons.notifications_rounded),
+              ),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationsPage(
+                client: widget.client, onForget: widget.onForget, onOpen: _openEvent, onCountsChanged: _loadCounts,
+              ))),
+            ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (v) {

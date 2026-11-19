@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'dashboard_page.dart';
 import 'models.dart';
+import 'notify.dart';
 import 'pair_page.dart';
 import 'store.dart';
 import 'ui.dart';
 
-void main() => runApp(const App());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initBackground();
+  runApp(const App());
+}
 
 class App extends StatefulWidget {
   const App({super.key});

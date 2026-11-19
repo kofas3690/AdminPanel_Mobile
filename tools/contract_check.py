@@ -83,6 +83,13 @@ else:
     for k in ("view", "service_actions", "updates_run", "restart_schedule", "backup_run", "reboot_now", "audit_view"): assert isinstance(d["capabilities"][k], bool), k
     assert d["capabilities"]["reboot_now"] is False and d["capabilities"]["audit_view"] is False, "phones never get these"
     print("capabilities ok:", d["server_version"], "service_actions", d["capabilities"]["service_actions"])
+    if d["features"].get("notifications"):
+        st, un, _ = call(pin, "GET", "/api/mobile/v1/notifications/unread-count", token=token); assert st == 200 and un["ok"] and all(k in un["data"] for k in ("unread", "unread_critical", "latest_seq")), (st, un)
+        st, nl, _ = call(pin, "GET", "/api/mobile/v1/notifications?limit=5", token=token); assert st == 200 and isinstance(nl["data"]["items"], list) and len(nl["data"]["items"]) <= 5, (st, nl)
+        for ev in nl["data"]["items"][:1]: assert all(k in ev for k in ("id", "type", "severity", "title", "created", "read")), ev
+        st, dv, _ = call(pin, "POST", "/api/mobile/v1/notifications/devices", {"provider": "poll", "platform": "android", "app_version": "0.7.0"}, token=token); assert st == 200 and dv["data"]["registered"], (st, dv)
+        st, dv, _ = call(pin, "DELETE", "/api/mobile/v1/notifications/devices/me", token=token); assert st == 200 and dv["data"]["registered"] is False, (st, dv)
+        print("notifications ok:", un["data"]["unread"], "unread, latest", un["data"]["latest_seq"])
     st, e, _ = call(pin, "GET", "/api/mobile/v1/capabilities"); assert st == 401 and e["ok"] is False and e["error"]["code"] == "unauthorized", (st, e)
 st, _, _ = call(pin, "POST", "/api/mobile/unpair", token=token); assert st == 200
 st, _, _ = call(pin, "GET", "/api/mobile/summary", token=token); assert st == 401, "token must be dead after unpair"

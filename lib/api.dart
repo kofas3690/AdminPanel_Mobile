@@ -84,6 +84,41 @@ class PanelClient {
     return c;
   }
 
+  static const _n = '/api/mobile/v1/notifications';
+
+  /// Newest first; with [after] it is oldest first and only newer events (what the background check uses).
+  Future<NotificationPage> notifications({String severity = '', String type = '', bool unread = false, int? after, String? cursor, bool forMe = false, int limit = 50}) async {
+    final q = <String, String>{'limit': '$limit', if (severity.isNotEmpty) 'severity': severity, if (type.isNotEmpty) 'type': type,
+        if (unread) 'unread': 'true', if (after != null) 'after': '$after', if (cursor != null) 'cursor': cursor, if (forMe) 'for_me': 'true'};
+    final p = NotificationPage.tryParse(await _send('GET', '$_n?${Uri(queryParameters: q).query}'));
+    if (p == null) throw const ApiError(0, 'The panel sent an alert list this app does not understand.');
+    return p;
+  }
+
+  Future<NotifyCounts> unreadCount() async {
+    final c = NotifyCounts.tryParse(await _send('GET', '$_n/unread-count'));
+    if (c == null) throw const ApiError(0, 'The panel sent an unread count this app does not understand.');
+    return c;
+  }
+
+  Future<NotifyCounts> markRead({List<String> ids = const [], String? upTo, bool all = false}) async {
+    final c = NotifyCounts.tryParse(await _send('POST', '$_n/read', body: {'ids': ids, if (upTo != null) 'up_to': upTo, 'all': all}));
+    if (c == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return c;
+  }
+
+  Future<DeviceReg> _dev(Future<dynamic> f) async {
+    final d = DeviceReg.tryParse(await f);
+    if (d == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return d;
+  }
+
+  Future<DeviceReg> registerDevice(String appVersion) =>
+      _dev(_send('POST', '$_n/devices', body: {'provider': 'poll', 'platform': 'android', 'app_version': appVersion}));
+  Future<DeviceReg> myDevice() => _dev(_send('GET', '$_n/devices/me'));
+  Future<DeviceReg> unregisterDevice() => _dev(_send('DELETE', '$_n/devices/me'));
+  Future<DeviceReg> setPrefs(String minSeverity) => _dev(_send('PUT', '$_n/preferences', body: {'min_severity': minSeverity}));
+
   /// Tells the panel to forget this phone.
   Future<void> unpair() => _send('POST', '/api/mobile/unpair');
 

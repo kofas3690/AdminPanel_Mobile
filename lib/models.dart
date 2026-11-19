@@ -300,3 +300,112 @@ class Capabilities {
   bool feature(String name) => features[name] == true;
   bool get canChangeAnything => serviceActions || updatesRun || restartSchedule || backupRun;
 }
+
+/// The data part of a successful version-1 answer, or null when [json] is not one.
+Map<String, dynamic>? envelopeData(Object? json) {
+  if (json is! Map || json['ok'] != true || json['data'] is! Map) return null;
+  return Map<String, dynamic>.from(json['data'] as Map);
+}
+
+/// One event from the panel's alert center (shape: docs/server-contract-v1.md, section 7).
+class AppEvent {
+  final String id, type, severity, title, detail;
+  final String? targetKind, targetName, screen;
+  final Map<String, dynamic> params;
+  final int created; // seconds since 1970, panel time
+  final bool read;
+  const AppEvent({
+    required this.id, required this.type, required this.severity, required this.title, this.detail = '',
+    this.targetKind, this.targetName, this.screen, this.params = const {}, this.created = 0, this.read = false,
+  });
+
+  /// The number at the end of the id; ids only ever grow.
+  int get seq => int.tryParse(RegExp(r'(\d+)$').firstMatch(id)?.group(1) ?? '') ?? 0;
+  bool get critical => severity == 'critical';
+  AppEvent asRead() => AppEvent(id: id, type: type, severity: severity, title: title, detail: detail, targetKind: targetKind,
+      targetName: targetName, screen: screen, params: params, created: created, read: true);
+
+  static AppEvent? tryParse(Object? j) {
+    if (j is! Map || j['id'] is! String || j['title'] is! String) return null;
+    final t = j['target'], d = j['deep_link'];
+    return AppEvent(
+      id: j['id'] as String, type: '${j['type'] ?? ''}', severity: '${j['severity'] ?? 'info'}', title: j['title'] as String,
+      detail: '${j['detail'] ?? ''}',
+      targetKind: t is Map ? t['kind'] as String? : null, targetName: t is Map ? t['name'] as String? : null,
+      screen: d is Map ? d['screen'] as String? : null,
+      params: d is Map && d['params'] is Map ? Map<String, dynamic>.from(d['params'] as Map) : const {},
+      created: j['created'] is int ? j['created'] as int : 0, read: j['read'] == true,
+    );
+  }
+}
+
+/// Counts for the bell badge.
+class NotifyCounts {
+  final int unread, unreadCritical, latestSeq;
+  const NotifyCounts(this.unread, this.unreadCritical, this.latestSeq);
+  static NotifyCounts? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null) return null;
+    int n(String k) => d[k] is int ? d[k] as int : 0;
+    return NotifyCounts(n('unread'), n('unread_critical'), n('latest_seq'));
+  }
+}
+
+/// One page of the alert list.
+class NotificationPage {
+  final List<AppEvent> items;
+  final String? nextCursor;
+  final NotifyCounts counts;
+  const NotificationPage(this.items, this.nextCursor, this.counts);
+  int get latestSeq => counts.latestSeq;
+  static NotificationPage? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['items'] is! List) return null;
+    return NotificationPage(
+      [for (final e in d['items'] as List) if (AppEvent.tryParse(e) != null) AppEvent.tryParse(e)!],
+      d['next_cursor'] as String?, NotifyCounts.tryParse(json)!,
+    );
+  }
+}
+
+/// This phone's notification registration on the panel.
+class DeviceReg {
+  final bool registered;
+  final String provider, minSeverity;
+  final int generation, pollSeconds;
+  final List<String> providers;
+  const DeviceReg({this.registered = false, this.provider = '', this.minSeverity = 'info', this.generation = 0, this.pollSeconds = 900, this.providers = const []});
+  static DeviceReg? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null) return null;
+    return DeviceReg(
+      registered: d['registered'] == true, provider: '${d['provider'] ?? ''}', minSeverity: '${d['min_severity'] ?? 'info'}',
+      generation: d['generation'] is int ? d['generation'] as int : 0, pollSeconds: d['poll_interval_seconds'] is int ? d['poll_interval_seconds'] as int : 900,
+      providers: [for (final p in (d['providers_available'] is List ? d['providers_available'] as List : const [])) '$p'],
+    );
+  }
+}
+
+/// What a system notification says. Titles only: details stay in the app.
+class NoteText {
+  final int id;
+  final String title, body;
+  const NoteText(this.id, this.title, this.body);
+}
+
+String severityWord(String s) => switch (s) { 'critical' => 'Critical', 'warning' => 'Warning', 'ok' => 'Back to normal', _ => 'Info' };
+
+/// Up to three events get one notification each; more are folded into a single summary.
+List<NoteText> composeNotes(List<AppEvent> events) {
+  if (events.isEmpty) return const [];
+  if (events.length <= 3) return [for (final e in events) NoteText(e.seq, e.title, severityWord(e.severity))];
+  final crit = events.where((e) => e.critical).length;
+  return [NoteText(events.last.seq, '${events.length} new alerts', crit > 0 ? '$crit critical. Tap to open.' : 'Tap to open.')];
+}
+
+/// Where the background check should continue from. If the panel says there is more, continue after the last one we
+/// were given; otherwise jump to the newest id (events our filter left out are skipped on purpose).
+int nextSeen(NotificationPage page, int seen) {
+  if (page.nextCursor != null && page.items.isNotEmpty) return page.items.last.seq;
+  return page.latestSeq > seen ? page.latestSeq : seen;
+}

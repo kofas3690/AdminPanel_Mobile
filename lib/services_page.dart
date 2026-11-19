@@ -6,7 +6,8 @@ import 'ui.dart';
 class ServicesPage extends StatefulWidget {
   final PanelClient client;
   final bool canChange; // false for viewers and look-only phones
-  const ServicesPage({super.key, required this.client, required this.canChange});
+  final String initialQuery; // set when opened from an alert
+  const ServicesPage({super.key, required this.client, required this.canChange, this.initialQuery = ''});
   @override
   State<ServicesPage> createState() => _ServicesPageState();
 }
@@ -14,12 +15,21 @@ class ServicesPage extends StatefulWidget {
 class _ServicesPageState extends State<ServicesPage> {
   List<UnitInfo> all = const [];
   String query = '';
+  late final TextEditingController _search = TextEditingController(text: widget.initialQuery);
   UnitFilter filter = UnitFilter.services;
   String? error;
   bool loading = true;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    query = widget.initialQuery;
+    if (query.isNotEmpty) filter = UnitFilter.all;   // the unit from an alert may not be a plain service
+    _load();
+  }
+
+  @override
+  void dispose() { _search.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     try {
@@ -42,6 +52,7 @@ class _ServicesPageState extends State<ServicesPage> {
         Padding(
           padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: TextField(
+            controller: _search,
             decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search services'),
             onChanged: (v) => setState(() => query = v),
           ),

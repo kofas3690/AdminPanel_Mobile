@@ -4,7 +4,7 @@ import 'models.dart';
 
 /// The token lives in the Android Keystore / iOS Keychain, never in plain preferences.
 class PairingStore {
-  static const _s = FlutterSecureStorage(aOptions: AndroidOptions());
+  static const _s = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
 
   Future<Pairing?> load() async {
     final m = await _s.readAll();
@@ -25,10 +25,14 @@ class PairingStore {
 
   /// Forgets the pairing but keeps the look (theme) the person chose.
   Future<void> clear() async {
-    for (final k in const ['host', 'fp', 'token', 'user', 'role', 'phone_id', 'ro']) {
+    for (final k in const ['host', 'fp', 'token', 'user', 'role', 'phone_id', 'ro', 'evt_seen']) {
       await _s.delete(key: k);
     }
   }
+
+  /// The newest alert the phone has already shown or seen (so the background check never repeats one).
+  Future<int?> loadSeenEvent() async => int.tryParse(await _s.read(key: 'evt_seen') ?? '');
+  Future<void> saveSeenEvent(int seq) => _s.write(key: 'evt_seen', value: '$seq');
 
   Future<ThemeMode> loadTheme() async {
     final v = await _s.read(key: 'theme');

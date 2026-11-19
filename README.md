@@ -1,11 +1,19 @@
-# AdminPanel mobile (companion app, 0.6.0)
+# AdminPanel mobile (companion app, 0.7.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
-Needs **AdminPanel 6.3.0 or newer** on the server. With **6.4.0 or newer** the app asks the panel what this phone may do (the *Mobile API v1* contract, `docs/server-contract-v1.md`) and shows buttons only for what is allowed; on 6.3.x it falls back to the old role-based behaviour. Features from later roadmap phases (alerts, history, backups, audit) appear only when the panel says it has them.
+An **Alerts** screen (the bell on the dashboard, with an unread count) lists what went wrong on the server, newest first, with filters, read marks and links to the right screen. Optionally the phone also checks for new alerts while the app is closed and shows a notification.
+
+Needs **AdminPanel 6.3.0 or newer** on the server (**6.5.0** for alerts). With **6.4.0 or newer** the app asks the panel what this phone may do (the *Mobile API v1* contract, `docs/server-contract-v1.md`) and shows buttons only for what is allowed; on 6.3.x it falls back to the old role-based behaviour. Features from later roadmap phases (alerts, history, backups, audit) appear only when the panel says it has them.
 
 ## Look
 Light and dark themes. The app follows the phone by default; the **three-dot menu** on the dashboard has *Theme: Match phone / Light / Dark*, and the choice is remembered (it survives unpairing). All colours live in `lib/ui.dart` (`AppColors.light`, `AppColors.dark` and `buildTheme()`); widgets read them with `context.c.ink`, `context.c.brand` and so on, so a theme change repaints everything. To retune the look, change those two palettes.
+
+## Alerts and notifications (0.7.0)
+- **Alert center:** needs panel 6.5.0. The panel keeps the log; read marks and filters are per phone.
+- **While the app is closed:** *Alerts, Notification settings, Alerts while the app is closed*. Android runs a check about every 15 minutes (it chooses the exact time to save battery, so allow up to 15 to 30 minutes of delay), asks the panel what is new for this phone and shows a notification with the title only. It needs notification permission (Android asks) and the pinned connection to the panel to be reachable from the phone at that moment (for an SSH tunnel plus `adb reverse` setup, that means only while the tunnel is up, so for real use pair over Wi-Fi or a VPN). Unpairing stops the checks.
+- **Updating from 0.6.0:** this version uses newer plugins, so the project needs Flutter 3.38.1 or newer (`flutter upgrade`; `flutter pub get` will say if it is too old). Then, once, run `.\tools\android_notifications.ps1` (Windows) or `sh tools/android_notifications.sh` (Linux/macOS). It enables Android *core library desugaring* in `android/app/build.gradle(.kts)`, which the notification plugin requires. `setup.ps1` and `setup.sh` do this for you on a fresh project.
+- Push delivery (instant) is not built yet; the panel already records a provider for each phone, so it can be added without changing the screens.
 
 ## Server contract (Mobile API v1)
 `docs/server-contract-v1.md` is the panel's contract with this app: versions, the reply and error envelope, request IDs, idempotency, paging, capabilities, the shared event model, and which action needs which right. The app never invents endpoints: each roadmap phase is built against the real panel, and `test/fixtures/` holds answers captured from a real panel 6.4.0 (not hand-written mock-ups). `tools/contract_check.py` checks a live panel against the same contract.
