@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.7.1)
+# AdminPanel mobile (companion app, 0.8.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -15,13 +15,23 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 - **Updating from 0.6.0:** this version uses newer plugins, so the project needs Flutter 3.38.1 or newer (`flutter upgrade`; `flutter pub get` will say if it is too old). Then, once, run `.\tools\android_notifications.ps1` (Windows) or `sh tools/android_notifications.sh` (Linux/macOS). It enables Android *core library desugaring* in `android/app/build.gradle(.kts)`, which the notification plugin requires. `setup.ps1` and `setup.sh` do this for you on a fresh project.
 - Push delivery (instant) is not built yet; the panel already records a provider for each phone, so it can be added without changing the screens.
 
+## Several servers (0.8.0)
+- **Server picker:** tap the server name in the top bar. Every paired server is listed with its colour, icon and last known health (Healthy, Warning, Critical, Offline, Revoked). Opening the list checks all of them at once; a server that is offline or refuses the phone never hides or logs out the others.
+- **Manage servers** (three-dot menu or the picker): rename, pick a colour and icon, **Re-pair**, or **Unpair** each server on its own. Up to 10 servers.
+- **One server at a time on screen:** switching closes the other server's pages, timers and connection. Alerts, cached lists, read marks and the background-check position are kept per server.
+- **A 401 clears only that server's sign-in.** It then shows a *This phone was signed out* screen with *Pair again*; its address and certificate fingerprint are kept, so re-pairing is one scan.
+- **The certificate fingerprint of a server never changes by itself.** Scanning a QR for an address that is already paired with a different certificate is refused; only **Re-pair** on that server accepts a new one, after a warning.
+- **Alerts while the app is closed** is now per server (Alerts, Notification settings, on each server). With more than one server on, notification titles start with the server's name.
+- **Updating from 0.7.x:** nothing to do. The first start moves your existing pairing into the new list (same server, same sign-in, same alert position) and removes the old storage keys.
+- **If the phone's secure storage fails or is slow,** the app waits at most 5 seconds and opens the pairing screen with an explanation instead of spinning forever.
+
 ## Server contract (Mobile API v1)
 `docs/server-contract-v1.md` is the panel's contract with this app: versions, the reply and error envelope, request IDs, idempotency, paging, capabilities, the shared event model, and which action needs which right. The app never invents endpoints: each roadmap phase is built against the real panel, and `test/fixtures/` holds answers captured from a real panel 6.4.0 (not hand-written mock-ups). `tools/contract_check.py` checks a live panel against the same contract.
 
 ## How it stays safe
 - **Pairing:** the panel shows a one-time QR code (Accounts, Panel access, Phones). It holds the panel address, the certificate fingerprint and a code that works once.
 - **Certificate pinning:** the app does not trust any certificate authority. It connects only to a certificate whose SHA-256 equals the fingerprint from the QR, so a fake panel on the same Wi-Fi is refused. If you replace the panel's certificate, pair again.
-- **No password on the phone:** only a long random token, kept in the Android Keystore / iOS Keychain. Revoke it any time from the panel, or with *Unpair this phone* in the app.
+- **No password on the phone:** only a long random token, kept in the Android Keystore / iOS Keychain. Revoke it any time from the panel, or with *Unpair this server* in the app.
 - The server decides what a phone may do. A phone can never open the terminal or file manager or change people and settings.
 
 ## First run (Windows)
@@ -48,7 +58,10 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 ## Layout
 - `lib/models.dart` QR payload parsing, summary model (tolerates missing parts)
 - `lib/api.dart` pinned HTTPS client, pairing, summary, unpair, service action
-- `lib/store.dart` secure token storage
+- `lib/store.dart` secure storage: one record per server (`srv.<id>`), the one-time migration from the single 0.7 pairing
+- `lib/profiles.dart` the server profile (ID, name, colour, icon, pairing, last status), migration and parsing helpers
+- `lib/servers.dart` the server list: add, switch, rename, re-pair, revoke, remove, refresh all
+- `lib/servers_page.dart` server picker, manage servers, revoked screen
 - `lib/pair_page.dart` QR scan or typed details
 - `lib/services_page.dart` the services list and the per-service sheet (logs and buttons)
 - `lib/updates_page.dart` updates, install progress and the scheduled restart
@@ -56,6 +69,7 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 - `lib/dashboard_page.dart` the dashboard, refreshes every 15 s, signs out by itself if the token is revoked
 - `test/models_test.dart` parsing, pinning, summary, services and updates tests
 - `test/ui_test.dart` builds the shared widgets in both themes
+- `test/servers_test.dart` migration, three servers paired/switched/unpaired, 401 isolation, immutable fingerprint, limits, storage failures
 
 ## Not yet tested
 Nothing here has been compiled or run on a device yet (no Flutter in the build sandbox). Expect to fix small typing or package-version issues on the first `flutter run`; send me the messages and I will fix them.

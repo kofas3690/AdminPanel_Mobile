@@ -395,12 +395,22 @@ class NoteText {
 
 String severityWord(String s) => switch (s) { 'critical' => 'Critical', 'warning' => 'Warning', 'ok' => 'Back to normal', _ => 'Info' };
 
+/// A notification ID that stays different per server (Android replaces a notification with the same ID).
+int noteId(String serverId, int seq) {
+  var h = 0x811C9DC5;
+  for (final u in serverId.codeUnits) { h = ((h ^ u) * 0x01000193) & 0xFFFFFFFF; }
+  return ((h & 0x7FFF) << 16) | (seq & 0xFFFF);
+}
+
 /// Up to three events get one notification each; more are folded into a single summary.
-List<NoteText> composeNotes(List<AppEvent> events) {
+/// With several servers, [serverName] is put in front of every title and [serverId] keeps the IDs apart.
+List<NoteText> composeNotes(List<AppEvent> events, {String? serverId, String? serverName}) {
   if (events.isEmpty) return const [];
-  if (events.length <= 3) return [for (final e in events) NoteText(e.seq, e.title, severityWord(e.severity))];
+  int id(int seq) => serverId == null ? seq : noteId(serverId, seq);
+  String title(String t) => serverName == null ? t : '$serverName: $t';
+  if (events.length <= 3) return [for (final e in events) NoteText(id(e.seq), title(e.title), severityWord(e.severity))];
   final crit = events.where((e) => e.critical).length;
-  return [NoteText(events.last.seq, '${events.length} new alerts', crit > 0 ? '$crit critical. Tap to open.' : 'Tap to open.')];
+  return [NoteText(id(events.last.seq), title('${events.length} new alerts'), crit > 0 ? '$crit critical. Tap to open.' : 'Tap to open.')];
 }
 
 /// Where the background check should continue from. If the panel says there is more, continue after the last one we

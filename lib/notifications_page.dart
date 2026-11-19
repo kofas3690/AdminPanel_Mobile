@@ -13,7 +13,8 @@ class NotificationsPage extends StatefulWidget {
   final Future<void> Function() onForget; // the panel said 401: this pairing is gone
   final void Function(AppEvent) onOpen; // deep link to the screen the alert is about
   final void Function() onCountsChanged;
-  const NotificationsPage({super.key, required this.client, required this.onForget, required this.onOpen, required this.onCountsChanged});
+  final Future<void> Function(bool) onAlerts; // remembers (per server) whether this phone checks for alerts while the app is closed
+  const NotificationsPage({super.key, required this.client, required this.onForget, required this.onOpen, required this.onCountsChanged, required this.onAlerts});
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
@@ -108,7 +109,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           IconButton(tooltip: 'Mark all as read', icon: const Icon(Icons.done_all_rounded), onPressed: unread == 0 ? null : _markAll),
           IconButton(
             tooltip: 'Notification settings', icon: const Icon(Icons.tune_rounded),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotifySettingsPage(client: widget.client))),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotifySettingsPage(client: widget.client, onAlerts: widget.onAlerts))),
           ),
         ],
       ),
@@ -188,7 +189,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
 /// Whether the phone checks for alerts while the app is closed, and how serious they must be.
 class NotifySettingsPage extends StatefulWidget {
   final PanelClient client;
-  const NotifySettingsPage({super.key, required this.client});
+  final Future<void> Function(bool) onAlerts;
+  const NotifySettingsPage({super.key, required this.client, required this.onAlerts});
   @override
   State<NotifySettingsPage> createState() => _NotifySettingsPageState();
 }
@@ -216,11 +218,11 @@ class _NotifySettingsPageState extends State<NotifySettingsPage> {
       if (on) {
         final allowed = await askPermission();
         final d = await widget.client.registerDevice(appVersion);
-        await startBackground();
+        await widget.onAlerts(true); // the app then starts the background check for the servers that want it
         if (mounted) setState(() { dev = d; if (!allowed) error = 'Android is blocking notifications for this app. Allow them in the phone settings (Apps, AdminPanel, Notifications).'; });
       } else {
         final d = await widget.client.unregisterDevice();
-        await stopBackground();
+        await widget.onAlerts(false);
         if (mounted) setState(() => dev = d);
       }
     } on ApiError catch (e) {

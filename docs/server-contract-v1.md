@@ -112,5 +112,8 @@ The panel keeps a log of events (section 7). It watches its own alert engine and
 ## 10. Phone storage and migrations (rules for the app)
 - Tokens live only in the platform's secure storage, never in ordinary preferences, URLs, logs, notifications or exports.
 - Stored data carries an integer `schema`. Migrations run once at start, before anything reads profiles, are forward-only and safe to run twice, write the new record first and delete the old one only after the new one reads back correctly. An app that finds a schema newer than it knows stops and asks for an update instead of guessing.
-- 401 on one server removes that server's profile and cache only.
+- 401 on one server clears that server's sign-in only. Its address and certificate fingerprint stay (so re-pairing is one scan), its alerts-while-closed flag is switched off, and every other server is untouched. A server is removed from the phone only by an explicit *Unpair* or *Remove*.
+- Profiles are one record per server (`srv.<id>`), so the background check and the app never overwrite each other's servers. Each server has its own local ID, name, colour, icon, pairing, last status and alert position (`evt_seen.<id>`).
+- A server's certificate fingerprint changes only through an explicit re-pair (with a warning); pairing the same address again with a different certificate is refused.
+- The single flat pairing of app 0.2 to 0.7 migrates once into the profile `srv0` (schema 2).
 - Adding fields to the server's replies never needs a migration; the app's parsers are tolerant.

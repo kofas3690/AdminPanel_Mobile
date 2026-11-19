@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'api.dart';
 import 'dashboard_page.dart';
-import 'models.dart';
 import 'notify.dart';
 import 'pair_page.dart';
+import 'servers.dart';
+import 'servers_page.dart';
 import 'store.dart';
 import 'ui.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(initBackground());
+  unawaited(initBackground()); // never makes the first screen wait
   runApp(const App());
 }
 
@@ -27,12 +27,7 @@ class _AppState extends State<App> {
   @override
   void initState() {
     super.initState();
-    store
-        .loadTheme()
-        .then((m) {
-          if (mounted) setState(() => mode = m);
-        })
-        .catchError((Object _) {});
+    store.loadTheme().then((m) { if (mounted) setState(() => mode = m); }); // loadTheme never throws
   }
 
   Future<void> _setMode(ThemeMode m) async {
@@ -42,79 +37,72 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'AdminPanel',
-    theme: buildTheme(AppColors.light, Brightness.light),
-    darkTheme: buildTheme(AppColors.dark, Brightness.dark),
-    themeMode: mode,
-    debugShowCheckedModeBanner: false,
-    home: Gate(store: store, mode: mode, onMode: _setMode),
-  );
+        title: 'AdminPanel',
+        theme: buildTheme(AppColors.light, Brightness.light),
+        darkTheme: buildTheme(AppColors.dark, Brightness.dark),
+        themeMode: mode,
+        debugShowCheckedModeBanner: false,
+        home: Gate(store: store, mode: mode, onMode: _setMode),
+      );
 }
 
-/// Shows the dashboard when paired, the pairing screen otherwise.
+/// Shows the dashboard of the chosen server, the revoked screen when that server refused this phone,
+/// or the pairing screen when no server is paired.
 class Gate extends StatefulWidget {
   final PairingStore store;
   final ThemeMode mode;
   final Future<void> Function(ThemeMode) onMode;
-  const Gate({
-    super.key,
-    required this.store,
-    required this.mode,
-    required this.onMode,
-  });
+  const Gate({super.key, required this.store, required this.mode, required this.onMode});
   @override
   State<Gate> createState() => _GateState();
 }
 
 class _GateState extends State<Gate> {
-  PairingStore get store => widget.store;
-  Pairing? pairing;
-  bool loading = true;
+  late final ServerManager mgr = ServerManager(widget.store);
+  String? _screenKey; // which server (and pairing) is on screen; a change closes every page opened for the old one
+  String? _alertKey; // which servers want background checks
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadPairing());
+    mgr.addListener(_changed);
+    mgr.load();
   }
 
-  Future<void> _loadPairing() async {
-    Pairing? loaded;
-    try {
-      loaded = await store.load().timeout(const Duration(seconds: 5));
-    } catch (_) {
-      loaded = null;
-    }
-    if (mounted) {
-      setState(() {
-        pairing = loaded;
-        loading = false;
-      });
-    }
+  @override
+  void dispose() {
+    mgr.removeListener(_changed);
+    mgr.dispose();
+    super.dispose();
   }
 
-  Future<void> _paired(Pairing p) async {
-    await store.save(p);
-    if (mounted) setState(() => pairing = p);
-  }
-
-  Future<void> _forget() async {
-    await store.clear();
-    if (mounted) {
-      setState(() => pairing = null);
+  void _changed() {
+    if (!mounted) return;
+    final p = mgr.active;
+    final key = p == null ? '' : '${p.id}/${p.pairing.token.hashCode}';
+    final changed = _screenKey != null && key != _screenKey;
+    _screenKey = key;
+    final ak = [for (final s in mgr.servers) if (s.alerts && !s.revoked) s.id].join(',');
+    final alertsChanged = _alertKey != null && ak != _alertKey;
+    _alertKey = ak;
+    setState(() {});
+    if (changed) {
+      // Services, Updates or Alerts of the previous server must not stay on screen over the new one.
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) Navigator.of(context).popUntil((r) => r.isFirst); });
     }
+    if (alertsChanged) unawaited(syncBackground(mgr.servers));
   }
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    final p = pairing;
-    if (p == null) return PairPage(onPaired: _paired);
+    if (!mgr.loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final p = mgr.active;
+    if (p == null) return PairPage(onPaired: (x) => mgr.tryAdd(x), check: (x) => mgr.plan(x.host, x.fingerprint).error, notice: mgr.loadError);
+    if (p.revoked) return RevokedPage(manager: mgr, profile: p);
     return DashboardPage(
-      pairing: p,
-      client: PanelClient(p.host, p.fingerprint, token: p.token),
-      onForget: _forget,
+      key: ValueKey('${p.id}/${p.pairing.token.hashCode}'), // a different server or pairing means a fresh page: old timers and client are disposed
+      profile: p,
+      manager: mgr,
       mode: widget.mode,
       onMode: widget.onMode,
     );

@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
 import 'api.dart';
 import 'models.dart';
+import 'profiles.dart';
 import 'store.dart';
 
 /// Alerts while the app is closed: Android runs this check about every 15 minutes (the system picks the exact time to
@@ -44,41 +45,57 @@ Future<bool> askPermission() async {
 }
 
 Future<void> startBackground() async {
-  await initBackground();
-  await Workmanager().registerPeriodicTask(_task, _task,
-      frequency: const Duration(minutes: 15), constraints: Constraints(networkType: NetworkType.connected));
+  try {
+    await initBackground();
+    await Workmanager().registerPeriodicTask(_task, _task,
+        frequency: const Duration(minutes: 15), constraints: Constraints(networkType: NetworkType.connected));
+  } catch (_) {}
 }
 
 Future<void> stopBackground() async {
   try { await Workmanager().cancelByUniqueName(_task); } catch (_) {}
 }
 
-/// One check. Returns how many notifications were shown. The first ever check only remembers where the log is,
-/// so installing the app does not bury you in old alerts.
+/// Background checks run while at least one paired, not revoked server has alerts switched on.
+Future<void> syncBackground(List<ServerProfile> servers) =>
+    servers.any((s) => s.alerts && !s.revoked) ? startBackground() : stopBackground();
+
+/// One check of every server that has alerts on. Returns how many notifications were shown. Servers are asked at the
+/// same time and one that is offline or refuses the token never stops the others. The first ever check of a server
+/// only remembers where its log is, so pairing does not bury you in old alerts.
 Future<int> pollOnce({PairingStore? store}) async {
   final st = store ?? PairingStore();
-  final p = await st.load();
-  if (p == null) return 0;
+  final List<ServerProfile> all;
+  try {
+    all = [for (final s in await st.loadAll()) if (s.alerts && !s.revoked) s];
+  } catch (_) {
+    return 0;
+  }
+  final counts = await Future.wait([for (final s in all) _pollServer(st, s, all.length > 1)]);
+  return counts.fold<int>(0, (a, b) => a + b);
+}
+
+Future<int> _pollServer(PairingStore st, ServerProfile s, bool several) async {
+  final p = s.pairing;
   final client = PanelClient(p.host, p.fingerprint, token: p.token);
   try {
-    final seen = await st.loadSeenEvent();
+    final seen = await st.loadSeenEvent(s.id);
     if (seen == null) {
-      await st.saveSeenEvent((await client.unreadCount()).latestSeq);
+      await st.saveSeenEvent(s.id, (await client.unreadCount()).latestSeq);
       return 0;
     }
     final page = await client.notifications(after: seen, forMe: true, limit: 50);
-    final notes = composeNotes(page.items);
+    final notes = composeNotes(page.items, serverId: s.id, serverName: several ? s.name : null);
     if (notes.isNotEmpty) {
       await _initPlugin();
       for (final n in notes) {
         await _plugin.show(id: n.id, title: n.title, body: n.body, notificationDetails: _details);
       }
     }
-    await st.saveSeenEvent(nextSeen(page, seen));
+    await st.saveSeenEvent(s.id, nextSeen(page, seen));
     return notes.length;
-  } on ApiError catch (e) {
-    if (e.unauthorised) await stopBackground();   // pairing revoked: stop asking
-    return 0;
+  } catch (_) {
+    return 0; // offline, or 401 (the app marks that server revoked the next time it is opened): try again next time
   } finally {
     client.close();
   }
