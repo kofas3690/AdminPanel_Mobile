@@ -1,0 +1,280 @@
+import 'package:flutter/material.dart';
+import 'api.dart';
+import 'models.dart';
+import 'notify.dart';
+import 'ui.dart';
+import 'version.dart';
+
+enum AlertFilter { all, critical, warning, info, unread }
+
+/// The alert center: what went wrong on the server and when, newest first.
+class NotificationsPage extends StatefulWidget {
+  final PanelClient client;
+  final Future<void> Function() onForget; // the panel said 401: this pairing is gone
+  final void Function(AppEvent) onOpen; // deep link to the screen the alert is about
+  final void Function() onCountsChanged;
+  const NotificationsPage({super.key, required this.client, required this.onForget, required this.onOpen, required this.onCountsChanged});
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  static final Map<String, List<AppEvent>> _cache = {}; // last list per panel, shown (and labelled) when the panel cannot be reached
+  AlertFilter filter = AlertFilter.all;
+  List<AppEvent> items = const [];
+  String? cursor, error;
+  bool loading = true, loadingMore = false, stale = false;
+  int unread = 0;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  ({String severity, bool unread}) get _q => switch (filter) {
+        AlertFilter.critical => (severity: 'critical', unread: false),
+        AlertFilter.warning => (severity: 'warning', unread: false),
+        AlertFilter.info => (severity: 'info,ok', unread: false),
+        AlertFilter.unread => (severity: '', unread: true),
+        AlertFilter.all => (severity: '', unread: false),
+      };
+
+  Future<void> _load() async {
+    try {
+      final p = await widget.client.notifications(severity: _q.severity, unread: _q.unread);
+      if (filter == AlertFilter.all) _cache[widget.client.host] = p.items.take(200).toList();
+      if (mounted) setState(() { items = p.items; cursor = p.nextCursor; unread = p.counts.unread; error = null; stale = false; loading = false; });
+      widget.onCountsChanged();
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onForget(); return; }
+      final old = filter == AlertFilter.all ? _cache[widget.client.host] : null;
+      if (mounted) setState(() { error = e.message; loading = false; if (old != null && items.isEmpty) { items = old; stale = true; } });
+    }
+  }
+
+  Future<void> _more() async {
+    final c = cursor;
+    if (c == null || loadingMore) return;
+    setState(() => loadingMore = true);
+    try {
+      final p = await widget.client.notifications(severity: _q.severity, unread: _q.unread, cursor: c);
+      if (mounted) setState(() { items = [...items, ...p.items]; cursor = p.nextCursor; loadingMore = false; });
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onForget(); return; }
+      if (mounted) setState(() { error = e.message; loadingMore = false; });
+    }
+  }
+
+  Future<void> _open(AppEvent e) async {
+    if (!e.read) {
+      setState(() { items = [for (final x in items) x.id == e.id ? x.asRead() : x]; if (unread > 0) unread--; });
+      try { await widget.client.markRead(ids: [e.id]); widget.onCountsChanged(); } on ApiError catch (_) {}
+    }
+    widget.onOpen(e);
+  }
+
+  Future<void> _markAll() async {
+    try {
+      await widget.client.markRead(all: true);
+      await _load();
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onForget(); return; }
+      if (mounted) setState(() => error = e.message);
+    }
+  }
+
+  String _label(AlertFilter f) => switch (f) {
+        AlertFilter.all => 'All', AlertFilter.critical => 'Critical', AlertFilter.warning => 'Warning', AlertFilter.info => 'Info', AlertFilter.unread => 'Unread',
+      };
+
+  Color _color(String sev) => switch (sev) { 'critical' => context.c.bad, 'warning' => context.c.warn, 'ok' => context.c.ok, _ => context.c.brand };
+  IconData _icon(AppEvent e) => switch (e.type) {
+        'service_failed' => Icons.cancel_rounded, 'service_recovered' => Icons.check_circle_rounded,
+        'backup_failed' || 'backup_overdue' || 'backup_succeeded' => Icons.backup_rounded,
+        'disk_high' || 'disk_health' => Icons.storage_rounded, 'memory_high' || 'cpu_high' => Icons.memory_rounded,
+        'security_updates' || 'updates_installed' => Icons.system_update_alt_rounded, 'reboot_required' => Icons.restart_alt_rounded,
+        'certificate_expiring' => Icons.verified_user_rounded, _ => Icons.notifications_rounded,
+      };
+
+  String _when(AppEvent e) {
+    final age = DateTime.now().millisecondsSinceEpoch ~/ 1000 - e.created;
+    return e.created == 0 ? '' : age < 172800 ? formatAge(age < 0 ? 0 : age) : formatWhen(DateTime.fromMillisecondsSinceEpoch(e.created * 1000));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Alerts'),
+        actions: [
+          IconButton(tooltip: 'Mark all as read', icon: const Icon(Icons.done_all_rounded), onPressed: unread == 0 ? null : _markAll),
+          IconButton(
+            tooltip: 'Notification settings', icon: const Icon(Icons.tune_rounded),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotifySettingsPage(client: widget.client))),
+          ),
+        ],
+      ),
+      body: Column(children: [
+        SizedBox(
+          height: 52,
+          child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsets.fromLTRB(16, 8, 16, 4), children: [
+            for (final f in AlertFilter.values)
+              Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(f == AlertFilter.unread && unread > 0 ? 'Unread ($unread)' : _label(f)),
+                  selected: filter == f,
+                  onSelected: (_) { setState(() { filter = f; loading = true; items = const []; cursor = null; }); _load(); },
+                ),
+              ),
+          ]),
+        ),
+        if (error != null) Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 4), child: Notice(stale ? '$error  Showing the last list this phone saw.' : error!)),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: loading
+                ? ListView(children: [Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator()))])
+                : items.isEmpty
+                    ? ListView(children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(32, 80, 32, 0),
+                          child: Column(children: [
+                            IconBadge(Icons.notifications_none_rounded, context.c.ok, size: 72),
+                            SizedBox(height: 16),
+                            Text(filter == AlertFilter.all ? 'No alerts' : 'Nothing here', style: TextStyle(color: context.c.ink, fontSize: 19, fontWeight: FontWeight.w700)),
+                            SizedBox(height: 6),
+                            Text('New problems on your server will appear here.', textAlign: TextAlign.center, style: TextStyle(color: context.c.muted)),
+                          ]),
+                        ),
+                      ])
+                    : ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+                        for (final e in items)
+                          Padding(
+                            padding: EdgeInsets.only(bottom: 8),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () => _open(e),
+                              child: Panel(
+                                padding: EdgeInsets.all(12),
+                                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  IconBadge(_icon(e), _color(e.severity)),
+                                  SizedBox(width: 12),
+                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(e.title, style: TextStyle(color: context.c.ink, fontSize: 14.5, fontWeight: e.read ? FontWeight.w500 : FontWeight.w800)),
+                                    if (e.detail.isNotEmpty) Padding(padding: EdgeInsets.only(top: 2), child: Text(e.detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12.5))),
+                                  ])),
+                                  SizedBox(width: 8),
+                                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                    Text(_when(e), style: TextStyle(color: context.c.muted, fontSize: 11.5)),
+                                    SizedBox(height: 6),
+                                    if (!e.read) Container(width: 9, height: 9, decoration: BoxDecoration(color: context.c.brand, shape: BoxShape.circle)),
+                                  ]),
+                                ]),
+                              ),
+                            ),
+                          ),
+                        if (cursor != null)
+                          Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: Center(child: loadingMore ? CircularProgressIndicator() : TextButton(onPressed: _more, child: Text('Load older alerts'))),
+                          ),
+                      ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Whether the phone checks for alerts while the app is closed, and how serious they must be.
+class NotifySettingsPage extends StatefulWidget {
+  final PanelClient client;
+  const NotifySettingsPage({super.key, required this.client});
+  @override
+  State<NotifySettingsPage> createState() => _NotifySettingsPageState();
+}
+
+class _NotifySettingsPageState extends State<NotifySettingsPage> {
+  DeviceReg? dev;
+  String? error;
+  bool busy = false;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    try {
+      final d = await widget.client.myDevice();
+      if (mounted) setState(() { dev = d; error = null; });
+    } on ApiError catch (e) {
+      if (mounted) setState(() => error = e.message);
+    }
+  }
+
+  Future<void> _toggle(bool on) async {
+    setState(() { busy = true; error = null; });
+    try {
+      if (on) {
+        final allowed = await askPermission();
+        final d = await widget.client.registerDevice(appVersion);
+        await startBackground();
+        if (mounted) setState(() { dev = d; if (!allowed) error = 'Android is blocking notifications for this app. Allow them in the phone settings (Apps, AdminPanel, Notifications).'; });
+      } else {
+        final d = await widget.client.unregisterDevice();
+        await stopBackground();
+        if (mounted) setState(() => dev = d);
+      }
+    } on ApiError catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _severity(String v) async {
+    try {
+      final d = await widget.client.setPrefs(v);
+      if (mounted) setState(() { dev = d; error = null; });
+    } on ApiError catch (e) {
+      if (mounted) setState(() => error = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = dev;
+    final on = d?.registered ?? false;
+    return Scaffold(
+      appBar: AppBar(title: Text('Notification settings')),
+      body: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+        if (error != null) Padding(padding: EdgeInsets.only(bottom: 12), child: Notice(error!)),
+        Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Alerts while the app is closed', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700)),
+              subtitle: Text(on ? 'On. Checked about every ${(d?.pollSeconds ?? 900) ~/ 60} minutes.' : 'Off. You only see alerts when you open the app.', style: TextStyle(color: context.c.muted)),
+              value: on,
+              onChanged: d == null || busy ? null : _toggle,
+            ),
+            if (on) ...[
+              Divider(),
+              Text('Tell me about', style: TextStyle(color: context.c.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'info', label: Text('Everything')),
+                  ButtonSegment(value: 'warning', label: Text('Warnings+')),
+                  ButtonSegment(value: 'critical', label: Text('Critical')),
+                ],
+                selected: {d?.minSeverity ?? 'info'},
+                onSelectionChanged: (s) => _severity(s.first),
+              ),
+            ],
+          ]),
+        ),
+        SizedBox(height: 12),
+        Notice('Android decides the exact time of each check to save battery, so an alert can arrive up to about 15 to 30 minutes late. Notifications show only a title; details stay in the app. If you unpair this phone, checks stop.', color: context.c.muted),
+      ]),
+    );
+  }
+}

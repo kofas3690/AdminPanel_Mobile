@@ -12,5 +12,9 @@ P=ios/Runner/Info.plist
 if ! grep -q NSCameraUsageDescription "$P"; then
   sed -i 's|<dict>|<dict>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Scan the pairing square shown by your panel.</string>|' "$P"
 fi
+rm -f test/widget_test.dart   # the sample test Flutter generates does not fit this app
+sed -i 's/android:label="[^"]*"/android:label="AdminPanel"/' "$M"
 flutter pub get
+sh tools/android_notifications.sh
+dart run flutter_launcher_icons
 echo "Done. Next: flutter test   then   flutter run   (phone plugged in, USB debugging on)"

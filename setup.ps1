@@ -11,5 +11,11 @@ if ($t -notmatch "android.permission.INTERNET") {
   $t = $t.Replace("<application", $add)
   [IO.File]::WriteAllText($m, $t, (New-Object Text.UTF8Encoding($false)))
 }
+Remove-Item test\widget_test.dart -ErrorAction SilentlyContinue
+$t = [IO.File]::ReadAllText($m)
+$t = [regex]::Replace($t, 'android:label="[^"]*"', 'android:label="AdminPanel"')
+[IO.File]::WriteAllText($m, $t, (New-Object Text.UTF8Encoding($false)))
 flutter pub get
+.\tools\android_notifications.ps1
+dart run flutter_launcher_icons
 Write-Host "Done. Next: flutter test   then   flutter run   (phone plugged in, USB debugging on)"

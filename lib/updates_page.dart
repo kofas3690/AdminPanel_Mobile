@@ -6,8 +6,9 @@ import 'ui.dart';
 
 class UpdatesPage extends StatefulWidget {
   final PanelClient client;
-  final bool canChange; // false for viewers and look-only phones
-  const UpdatesPage({super.key, required this.client, required this.canChange});
+  final bool canRunUpdates; // check and install
+  final bool canScheduleRestart; // book or cancel a restart
+  const UpdatesPage({super.key, required this.client, required this.canRunUpdates, required this.canScheduleRestart});
   @override
   State<UpdatesPage> createState() => _UpdatesPageState();
 }
@@ -162,7 +163,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
                     ])),
                   ]),
                   SizedBox(height: 14),
-                  if (widget.canChange)
+                  if (widget.canRunUpdates)
                     Row(children: [
                       Expanded(child: OutlinedButton(onPressed: busy || running ? null : () => _run('update'), child: Text('Check'))),
                       SizedBox(width: 10),
@@ -228,10 +229,10 @@ class _UpdatesPageState extends State<UpdatesPage> {
                           Text('Booked for ${formatWhen(DateTime.fromMillisecondsSinceEpoch(s.epoch! * 1000))}', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700)),
                           Text(s.mode == 'reboot' ? "In your phone's time" : 'A ${s.mode} is booked from the web panel', style: TextStyle(color: context.c.muted, fontSize: 12.5)),
                         ])),
-                        if (widget.canChange && s.mode == 'reboot') TextButton(onPressed: busy ? null : _cancel, child: Text('Cancel')),
+                        if (widget.canScheduleRestart && s.mode == 'reboot') TextButton(onPressed: busy ? null : _cancel, child: Text('Cancel')),
                       ]),
                     ),
-                  ] else if (widget.canChange && s != null) ...[
+                  ] else if (widget.canScheduleRestart && s != null) ...[
                     SizedBox(height: 14),
                     Text('Schedule a restart', style: TextStyle(color: context.c.muted, fontSize: 13, fontWeight: FontWeight.w600)),
                     SizedBox(height: 8),

@@ -67,7 +67,7 @@ class _DashboardPageState extends State<DashboardPage> {
       case 'service':
         Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: widget.client, canChange: _canServices, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
       case 'updates':
-        Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: widget.client, canChange: _canUpdates)));
+        Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: widget.client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart)));
       default:
         showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => Padding(
           padding: EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -107,7 +107,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
   // Until the panel has answered, nothing can be changed (the safe default).
   bool get _canServices => caps?.serviceActions ?? false;
-  bool get _canUpdates => (caps?.updatesRun ?? false) || (caps?.restartSchedule ?? false);
+  bool get _canRunUpdates => caps?.updatesRun ?? false;
+  bool get _canScheduleRestart => caps?.restartSchedule ?? false;
 
   Widget _status(Summary d) {
     final IconData icon;
@@ -223,7 +224,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Expanded(child: ActionTile(
                 icon: Icons.system_update_alt_rounded, color: d.rebootRequired ? context.c.warn : context.c.ok, title: 'Updates',
                 subtitle: d.rebootRequired ? 'A restart is needed' : 'Install updates, schedule a restart',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: widget.client, canChange: _canUpdates))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: widget.client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart))),
               )),
             ]),
             if (d.backupLine != null) ...[
