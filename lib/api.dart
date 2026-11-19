@@ -7,8 +7,10 @@ import 'models.dart';
 class ApiError implements Exception {
   final int status;
   final String message;
-  const ApiError(this.status, this.message);
+  final String? requestId; // the panel's X-Request-ID, for finding the problem in its logs
+  const ApiError(this.status, this.message, {this.requestId});
   bool get unauthorised => status == 401;
+  bool get oldPanel => status == 404; // a panel older than 6.4.0 does not know the v1 paths
   @override
   String toString() => message;
 }
@@ -52,8 +54,8 @@ class PanelClient {
       Object? data;
       try { data = text.isEmpty ? null : jsonDecode(text); } catch (_) { data = null; }
       if (res.statusCode >= 400) {
-        final d = data is Map ? data['detail'] : null;
-        throw ApiError(res.statusCode, d is String ? d : 'The panel answered ${res.statusCode}');
+        throw ApiError(res.statusCode, errorMessage(data) ?? 'The panel answered ${res.statusCode}',
+            requestId: res.headers.value('x-request-id'));
       }
       return data;
     } on HandshakeException catch (e) {
@@ -74,6 +76,13 @@ class PanelClient {
 
   Future<Summary> summary() async =>
       Summary.fromJson(Map<String, dynamic>.from(await _send('GET', '/api/mobile/summary') as Map));
+
+  /// What this phone may do on this panel. Throws ApiError with [ApiError.oldPanel] on a panel older than 6.4.0.
+  Future<Capabilities> capabilities() async {
+    final c = Capabilities.tryParse(await _send('GET', '/api/mobile/v1/capabilities'));
+    if (c == null) throw const ApiError(0, 'The panel sent an answer this app does not understand. Update the panel and the app.');
+    return c;
+  }
 
   /// Tells the panel to forget this phone.
   Future<void> unpair() => _send('POST', '/api/mobile/unpair');

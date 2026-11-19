@@ -1,8 +1,14 @@
-# AdminPanel mobile (companion app, 0.1.0)
+# AdminPanel mobile (companion app, 0.6.0)
 
-Monitor your AdminPanel server from your phone. This first version can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed) and unpair. Service buttons are wired in `api.dart` (`serviceAction`) but have no screen yet.
+Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
-Needs **AdminPanel 6.3.0 or newer** on the server.
+Needs **AdminPanel 6.3.0 or newer** on the server. With **6.4.0 or newer** the app asks the panel what this phone may do (the *Mobile API v1* contract, `docs/server-contract-v1.md`) and shows buttons only for what is allowed; on 6.3.x it falls back to the old role-based behaviour. Features from later roadmap phases (alerts, history, backups, audit) appear only when the panel says it has them.
+
+## Look
+Light and dark themes. The app follows the phone by default; the **three-dot menu** on the dashboard has *Theme: Match phone / Light / Dark*, and the choice is remembered (it survives unpairing). All colours live in `lib/ui.dart` (`AppColors.light`, `AppColors.dark` and `buildTheme()`); widgets read them with `context.c.ink`, `context.c.brand` and so on, so a theme change repaints everything. To retune the look, change those two palettes.
+
+## Server contract (Mobile API v1)
+`docs/server-contract-v1.md` is the panel's contract with this app: versions, the reply and error envelope, request IDs, idempotency, paging, capabilities, the shared event model, and which action needs which right. The app never invents endpoints: each roadmap phase is built against the real panel, and `test/fixtures/` holds answers captured from a real panel 6.4.0 (not hand-written mock-ups). `tools/contract_check.py` checks a live panel against the same contract.
 
 ## How it stays safe
 - **Pairing:** the panel shows a one-time QR code (Accounts, Panel access, Phones). It holds the panel address, the certificate fingerprint and a code that works once.
@@ -28,13 +34,20 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 ## Checking the server side without a phone
 `tools/contract_check.py` plays the phone with real pinned TLS against a running panel and checks every field the app reads (Linux or macOS, Python 3 with pyotp; see its header for the environment variables).
 
+## Name and icon
+`setup` already sets the app name to AdminPanel and builds the launcher icon from `assets/icon` (`dart run flutter_launcher_icons`). For a project set up earlier, run `.\tools\polish.ps1`.
+
 ## Layout
 - `lib/models.dart` QR payload parsing, summary model (tolerates missing parts)
 - `lib/api.dart` pinned HTTPS client, pairing, summary, unpair, service action
 - `lib/store.dart` secure token storage
 - `lib/pair_page.dart` QR scan or typed details
+- `lib/services_page.dart` the services list and the per-service sheet (logs and buttons)
+- `lib/updates_page.dart` updates, install progress and the scheduled restart
+- `lib/ui.dart` the light and dark themes and the shared widgets (panel, pill, ring gauge, tiles)
 - `lib/dashboard_page.dart` the dashboard, refreshes every 15 s, signs out by itself if the token is revoked
-- `test/models_test.dart` parsing, pinning and summary tests
+- `test/models_test.dart` parsing, pinning, summary, services and updates tests
+- `test/ui_test.dart` builds the shared widgets in both themes
 
 ## Not yet tested
 Nothing here has been compiled or run on a device yet (no Flutter in the build sandbox). Expect to fix small typing or package-version issues on the first `flutter run`; send me the messages and I will fix them.

@@ -5,6 +5,7 @@ import 'models.dart';
 import 'services_page.dart';
 import 'ui.dart';
 import 'updates_page.dart';
+import 'version.dart';
 
 class DashboardPage extends StatefulWidget {
   final Pairing pairing;
@@ -19,6 +20,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   Summary? s;
+  Capabilities? caps;
   String? error;
   Timer? timer;
 
@@ -32,10 +34,24 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void dispose() { timer?.cancel(); widget.client.close(); super.dispose(); }
 
+  Future<void> _loadCaps() async {
+    try {
+      final c = await widget.client.capabilities();
+      if (mounted) setState(() => caps = c);
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onForget(); return; }
+      if (e.oldPanel && mounted) setState(() => caps = Capabilities.legacy(role: widget.pairing.role, readOnly: widget.pairing.readOnly));
+      // any other failure: try again on the next refresh; until then nothing can be changed
+    }
+  }
+
   Future<void> _load() async {
+    if (caps == null) await _loadCaps();
     try {
       final r = await widget.client.summary();
-      if (mounted) setState(() { s = r; error = null; });
+      final c = caps;
+      final tooOld = c != null && !versionAtLeast(appVersion, c.minAppVersion);
+      if (mounted) setState(() { s = r; error = tooOld ? 'This panel needs AdminPanel Mobile ${c.minAppVersion} or newer. Update the app.' : null; });
     } on ApiError catch (e) {
       if (e.unauthorised) { await widget.onForget(); return; }   // revoked, expired or person removed
       if (mounted) setState(() => error = e.message);
@@ -52,7 +68,9 @@ class _DashboardPageState extends State<DashboardPage> {
         Text('Theme: $label'),
       ]);
 
-  bool _canChange(Summary d) => d.role == 'admin' || d.role == 'operator';
+  // Until the panel has answered, nothing can be changed (the safe default).
+  bool get _canServices => caps?.serviceActions ?? false;
+  bool get _canUpdates => (caps?.updatesRun ?? false) || (caps?.restartSchedule ?? false);
 
   Widget _status(Summary d) {
     final IconData icon;
@@ -148,14 +166,14 @@ class _DashboardPageState extends State<DashboardPage> {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: ActionTile(
                 icon: Icons.dns_rounded, color: context.c.brand, title: 'Services',
-                subtitle: _canChange(d) ? 'Logs, start, stop, restart' : 'Status and logs',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: widget.client, canChange: _canChange(d)))),
+                subtitle: _canServices ? 'Logs, start, stop, restart' : 'Status and logs',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: widget.client, canChange: _canServices))),
               )),
               SizedBox(width: 12),
               Expanded(child: ActionTile(
                 icon: Icons.system_update_alt_rounded, color: d.rebootRequired ? context.c.warn : context.c.ok, title: 'Updates',
                 subtitle: d.rebootRequired ? 'A restart is needed' : 'Install updates, schedule a restart',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: widget.client, canChange: _canChange(d)))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: widget.client, canChange: _canUpdates))),
               )),
             ]),
             if (d.backupLine != null) ...[

@@ -235,3 +235,68 @@ String formatBytes(num b) {
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return '${v >= 100 || i == 0 ? v.round() : v.toStringAsFixed(1)} ${u[i]}';
 }
+
+/// Reads the message out of an error answer. Version-1 answers use {"error": {"code", "message"}}; older and
+/// routing-level answers use {"detail": "..."}.
+String? errorMessage(Object? json) {
+  if (json is! Map) return null;
+  final e = json['error'];
+  if (e is Map && e['message'] is String) return e['message'] as String;
+  final d = json['detail'];
+  return d is String ? d : null;
+}
+
+String? errorCode(Object? json) {
+  if (json is! Map) return null;
+  final e = json['error'];
+  return e is Map && e['code'] is String ? e['code'] as String : null;
+}
+
+/// What the panel says this phone may do (GET /api/mobile/v1/capabilities). The panel decides; the app only shows
+/// what is allowed, and the panel checks again on every request.
+class Capabilities {
+  final int apiVersion;
+  final String serverVersion, minAppVersion, role, effectiveRole;
+  final bool view, serviceActions, updatesRun, restartSchedule, backupRun, rebootNow, auditView;
+  final Map<String, bool> features;
+  final int? serverEpoch;
+  final bool legacy; // true when the panel is older than 6.4.0 and the answer was guessed from the role
+
+  const Capabilities({
+    this.apiVersion = 0, this.serverVersion = '', this.minAppVersion = '', this.role = '', this.effectiveRole = '',
+    this.view = true, this.serviceActions = false, this.updatesRun = false, this.restartSchedule = false,
+    this.backupRun = false, this.rebootNow = false, this.auditView = false, this.features = const {},
+    this.serverEpoch, this.legacy = false,
+  });
+
+  /// For a panel without the v1 contract: what the app did before 0.6.0.
+  factory Capabilities.legacy({required String role, required bool readOnly}) {
+    final ok = !readOnly && (role == 'admin' || role == 'operator');
+    return Capabilities(role: role, effectiveRole: readOnly ? 'viewer' : role, serviceActions: ok, updatesRun: ok,
+        restartSchedule: ok, backupRun: ok, legacy: true);
+  }
+
+  /// Returns null when [json] is not a successful version-1 capabilities answer.
+  static Capabilities? tryParse(Object? json) {
+    if (json is! Map || json['ok'] != true) return null;
+    final d = json['data'];
+    if (d is! Map) return null;
+    final c = d['capabilities'] is Map ? d['capabilities'] as Map : const {};
+    final id = d['identity'] is Map ? d['identity'] as Map : const {};
+    final f = d['features'] is Map ? d['features'] as Map : const {};
+    final t = json['server_time'];
+    bool b(String k) => c[k] == true;
+    return Capabilities(
+      apiVersion: d['api_version'] is int ? d['api_version'] as int : 0,
+      serverVersion: '${d['server_version'] ?? ''}', minAppVersion: '${d['min_app_version'] ?? ''}',
+      role: '${id['role'] ?? ''}', effectiveRole: '${id['effective_role'] ?? id['role'] ?? ''}',
+      view: c['view'] != false, serviceActions: b('service_actions'), updatesRun: b('updates_run'),
+      restartSchedule: b('restart_schedule'), backupRun: b('backup_run'), rebootNow: b('reboot_now'), auditView: b('audit_view'),
+      features: {for (final e in f.entries) '${e.key}': e.value == true},
+      serverEpoch: t is Map && t['epoch'] is int ? t['epoch'] as int : null,
+    );
+  }
+
+  bool feature(String name) => features[name] == true;
+  bool get canChangeAnything => serviceActions || updatesRun || restartSchedule || backupRun;
+}

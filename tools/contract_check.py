@@ -74,6 +74,16 @@ st, e, _ = call(pin, "POST", "/api/schedule/set", {"at": 0}, token=token); asser
 st, _, _ = call(pin, "POST", "/api/mobile/pair", {"code": payload["code"], "device": "Phone"}); assert st == 401, "code must be single use"
 st, j, _ = call(pin, "POST", "/api/units/action", {"name": "no-such.service", "action": "restart"}, token=token); assert st != 403, ("allowed action refused", st, j)
 st, j, _ = call(pin, "GET", "/api/terminal/ws", token=token); assert st == 403, ("terminal must be refused", st)
+st, cp, _ = call(pin, "GET", "/api/mobile/v1/capabilities", token=token)
+if st == 404:
+    print("capabilities: panel older than 6.4.0 (the app falls back to role-based behaviour)")
+else:
+    assert st == 200 and cp["ok"] is True and cp["request_id"] and cp["server_time"]["epoch"] > 0, (st, cp)
+    d = cp["data"]; assert d["api_version"] == 1 and d["identity"]["user"] == user and d["identity"]["via"] == "phone", d
+    for k in ("view", "service_actions", "updates_run", "restart_schedule", "backup_run", "reboot_now", "audit_view"): assert isinstance(d["capabilities"][k], bool), k
+    assert d["capabilities"]["reboot_now"] is False and d["capabilities"]["audit_view"] is False, "phones never get these"
+    print("capabilities ok:", d["server_version"], "service_actions", d["capabilities"]["service_actions"])
+    st, e, _ = call(pin, "GET", "/api/mobile/v1/capabilities"); assert st == 401 and e["ok"] is False and e["error"]["code"] == "unauthorized", (st, e)
 st, _, _ = call(pin, "POST", "/api/mobile/unpair", token=token); assert st == 200
 st, _, _ = call(pin, "GET", "/api/mobile/summary", token=token); assert st == 401, "token must be dead after unpair"
 try:
