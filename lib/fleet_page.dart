@@ -65,6 +65,13 @@ class _FleetPageState extends State<FleetPage> {
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text(loading && entries.isEmpty ? 'Checking every server...' : fleetHeadline(entries), style: TextStyle(color: c.ink, fontSize: 17, fontWeight: FontWeight.w800))),
+          if (entries.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Row(children: [
+            _count(context, entries.where((e) => e.reachable && e.health!.score >= 85).length, 'Healthy', c.ok),
+            const SizedBox(width: 8),
+            _count(context, entries.where((e) => e.reachable && e.health!.score < 85).length, 'Warning', c.warn),
+            const SizedBox(width: 8),
+            _count(context, entries.where((e) => !e.reachable).length, 'Offline', c.muted),
+          ])),
           if (loading && entries.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
           for (final e in entries) _card(context, e),
           if (entries.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('The score is a summary worked out on this phone from alerts, disk, memory, backup and restart state. Open a server to see the details. Pull down to refresh.', style: TextStyle(color: c.muted, fontSize: 12.5))),
@@ -72,6 +79,14 @@ class _FleetPageState extends State<FleetPage> {
       ),
     );
   }
+
+  Widget _count(BuildContext context, int n, String label, Color color) => Expanded(child: Panel(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Column(children: [
+          Text('$n', style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(label, style: TextStyle(color: context.c.muted, fontSize: 12)),
+        ]),
+      ));
 
   Widget _card(BuildContext context, FleetEntry e) {
     final c = context.c;

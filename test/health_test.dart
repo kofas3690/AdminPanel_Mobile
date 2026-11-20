@@ -29,6 +29,15 @@ void main() {
       expect(h.level, 'critical'); // 39
     });
 
+    test('every point taken off is listed and adds up', () {
+      final h = healthScore(sum(critical: 1, warning: 2, disk: 96, backup: 'Last backup succeeded'));
+      expect(h.points.length, h.reasons.length);
+      expect(100 - h.points.fold<int>(0, (a, b) => a + b), h.score);
+      expect(h.good, contains('Last backup succeeded'));
+      expect(h.good, isNot(contains('No active alerts')));
+      expect(healthScore(sum()).good, contains('No active alerts'));
+    });
+
     test('never below 0 and the alert penalty is capped', () {
       final h = healthScore(sum(critical: 50, warning: 50, disk: 99, mem: 99, cpu: 99, reboot: true, backup: 'Last backup FAILED', known: false));
       expect(h.score, inInclusiveRange(0, 100));

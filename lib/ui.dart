@@ -90,6 +90,11 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: c.card, surfaceTintColor: Colors.transparent, elevation: 0, height: 66, indicatorColor: Palette.tint(c.brand),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontSize: 11, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? c.brand : c.muted)),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(size: 22, color: s.contains(WidgetState.selected) ? c.brand : c.muted)),
+    ),
   );
 }
 
@@ -240,4 +245,57 @@ Widget unitPill(BuildContext context, String active, String sub) {
   if (active == 'failed') return Pill('Failed', c.bad);
   if (active == 'activating' || active == 'deactivating' || active == 'reloading') return Pill(active, c.warn);
   return Pill(sub.isEmpty || sub == 'dead' ? 'Stopped' : sub, c.muted);
+}
+
+/// The wide status bar at the top of Overview: solid colour, white text. Tap for details when [onTap] is set.
+class StatusBanner extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title, subtitle;
+  final VoidCallback? onTap;
+  const StatusBanner({super.key, required this.icon, required this.color, required this.title, required this.subtitle, this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+        color: color, borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16), onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Container(width: 40, height: 40, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: Colors.white)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w800)),
+                Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+              ])),
+              if (onTap != null) const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// A small summary tile: an icon, a number or short word, and a caption. Tap to open the screen it summarises.
+class StatTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String value, caption;
+  final VoidCallback? onTap;
+  const StatTile({super.key, required this.icon, required this.color, required this.value, required this.caption, this.onTap});
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Panel(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            IconBadge(icon, color, size: 36),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontSize: 15, fontWeight: FontWeight.w800)),
+              Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12)),
+            ])),
+          ]),
+        ),
+      );
 }

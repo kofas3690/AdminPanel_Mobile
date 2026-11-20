@@ -6,7 +6,9 @@ import 'profiles.dart';
 class Health {
   final int score;
   final List<String> reasons; // biggest first; empty when nothing lowered the score
-  const Health(this.score, this.reasons);
+  final List<int> points; // points taken off for each reason, same order
+  final List<String> good; // things that are fine, for "what keeps it high"
+  const Health(this.score, this.reasons, {this.points = const [], this.good = const []});
 
   String get word => score >= 85 ? 'Good' : score >= 60 ? 'Fair' : 'Poor';
 
@@ -34,7 +36,14 @@ Health healthScore(Summary s) {
 
   parts.sort((a, b) => b.$1.compareTo(a.$1));
   final total = parts.fold<int>(0, (a, p) => a + p.$1);
-  return Health((100 - total).clamp(0, 100), [for (final p in parts) p.$2]);
+  final good = <String>[
+    if (s.alertsKnown && s.critical == 0 && s.warning == 0) 'No active alerts',
+    if ((mem == null || mem < 90) && (cpu == null || cpu < 95)) 'CPU and memory normal',
+    if (disk != null && disk < 85) 'Disk has room',
+    if (b != null && b.contains('succeeded')) 'Last backup succeeded',
+    if (!s.rebootRequired) 'No restart needed',
+  ];
+  return Health((100 - total).clamp(0, 100), [for (final p in parts) p.$2], points: [for (final p in parts) p.$1], good: good);
 }
 
 /// How one server looks in the fleet overview: its summary and health, or why there is none.

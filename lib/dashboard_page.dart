@@ -7,6 +7,8 @@ import 'records_page.dart';
 import 'confirm.dart';
 import 'fleet_page.dart';
 import 'health.dart';
+import 'health_page.dart';
+import 'more_page.dart';
 import 'maintenance.dart';
 import 'maintenance_page.dart';
 import 'models.dart';
@@ -41,6 +43,9 @@ class _DashboardPageState extends State<DashboardPage> {
   Timer? timer;
   late final PanelClient client; // this server only; closed with the page, so switching servers leaves nothing running
   bool _synced = false;
+  int tab = 0; // 0 Home, 1 Services, 2 Alerts, 3 Backups, 4 More
+  bool paused = false; // Overview refresh switched off by the person
+  DateTime? lastOk; // when the summary last arrived
 
   Pairing get _pairing => widget.profile.pairing;
 
@@ -67,7 +72,7 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     client = PanelClient(_pairing.host, _pairing.fingerprint, token: _pairing.token);
     _load();
-    timer = Timer.periodic(Duration(seconds: 15), (_) => _load());
+    timer = Timer.periodic(Duration(seconds: 15), (_) { if (!paused && tab == 0) _load(); });
   }
 
   @override
@@ -121,22 +126,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
   bool get _canRecords => (caps?.feature('audit') ?? false) && (caps?.auditView ?? false);
   void _openRecords() => Navigator.push(context, MaterialPageRoute(builder: (_) => RecordsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
-
-  Widget _healthPanel(Summary d) {
-    final h = healthScore(d);
-    final col = h.level == 'ok' ? context.c.ok : h.level == 'warning' ? context.c.warn : context.c.bad;
-    return Panel(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      IconBadge(Icons.favorite_rounded, col, size: 40),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Health', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 2),
-        Text(h.reasons.isEmpty ? 'Nothing needs attention.' : h.reasons.take(3).join('. '), style: TextStyle(color: context.c.muted, fontSize: 13)),
-      ])),
-      const SizedBox(width: 8),
-      Pill('${h.score} ${h.word}', col),
-    ]));
-  }
 
   bool get _canHistory => (caps?.feature('metrics_history') ?? false) && (caps?.view ?? false);
   bool get _canBackups => (caps?.feature('backups') ?? false) && (caps?.view ?? false);
@@ -205,7 +194,7 @@ class _DashboardPageState extends State<DashboardPage> {
       final r = await client.summary();
       final c = caps;
       final tooOld = c != null && !versionAtLeast(appVersion, c.minAppVersion);
-      if (mounted) setState(() { s = r; error = tooOld ? 'This panel needs AdminPanel Mobile ${c.minAppVersion} or newer. Update the app.' : null; });
+      if (mounted) setState(() { s = r; lastOk = DateTime.now(); error = tooOld ? 'This panel needs AdminPanel Mobile ${c.minAppVersion} or newer. Update the app.' : null; });
       await widget.manager.setStatus(widget.profile.id, statusFor(r), hostname: r.hostname);
     } on ApiError catch (e) {
       if (e.unauthorised) { await _revoked(); return; }   // revoked, expired or person removed
@@ -229,248 +218,201 @@ class _DashboardPageState extends State<DashboardPage> {
     await widget.manager.remove(widget.profile.id);
   }
 
-  Widget _themeRow(String label, ThemeMode m) => Row(children: [
-        SizedBox(width: 28, child: widget.mode == m ? const Icon(Icons.check, size: 18) : null),
-        Text('Theme: $label'),
-      ]);
-
   // Until the panel has answered, nothing can be changed (the safe default).
-  bool get _canBackupRun => caps?.backupRun ?? false;
   bool get _canServices => caps?.serviceActions ?? false;
   VoidCallback? get _updatesApproval => (caps?.approvalNeededUpdates ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('updates_install') : null;
   bool get _canRunUpdates => caps?.updatesRun ?? false;
   bool get _canScheduleRestart => caps?.restartSchedule ?? false;
 
-  Widget _status(Summary d) {
+  String? _caption(Usage? u) => u == null || u.total <= 0 ? null : '${formatBytes(u.used)} of ${formatBytes(u.total)}';
+
+  Widget _backupsPage() => BackupsPage(
+        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, guard: _guard, onRevoked: _revoked,
+        onRequestApproval: (caps?.approvalNeededBackup ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('backup_run') : null);
+
+  void _openUpdates() => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(
+      client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
+
+  void _openHealth() {
+    final d = s;
+    if (d != null) Navigator.push(context, MaterialPageRoute(builder: (_) => HealthPage(summary: d, serverName: widget.profile.name)));
+  }
+
+  void _connectionSheet() => showModalBottomSheet<void>(
+        context: context, showDragHandle: true, isScrollControlled: true, useSafeArea: true,
+        builder: (_) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Connection', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            Text('Address', style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+            SelectableText(_pairing.host),
+            const SizedBox(height: 10),
+            Text('Certificate fingerprint (SHA-256), pinned when you paired', style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+            SelectableText(_pairing.fingerprint, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+            const SizedBox(height: 10),
+            Text('The app only talks to a panel that shows exactly this certificate.', style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+          ]),
+        ),
+      );
+
+  List<MoreSection> _moreSections() {
+    final many = widget.manager.servers.length > 1;
+    return [
+      MoreSection('Server', [
+        MoreItem(Icons.dns_rounded, 'Servers', '${widget.manager.servers.length} paired - manage, rename, re-pair', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManageServersPage(manager: widget.manager)))),
+        MoreItem(Icons.shield_outlined, 'Connection', 'Pinned certificate - ${_pairing.host}', _connectionSheet, color: context.c.ok, badge: 'secure'),
+        if (many) MoreItem(Icons.grid_view_rounded, 'Fleet overview', 'All servers at a glance', () => Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager)))),
+        if (s != null) MoreItem(Icons.favorite_rounded, 'Health score', 'Why it is ${healthScore(s!).score}', _openHealth, color: context.c.ok),
+        MoreItem(Icons.system_update_alt_rounded, 'Updates', 'Install updates, schedule a restart', _openUpdates),
+        if (_canHistory) MoreItem(Icons.show_chart_rounded, 'Performance', 'CPU, memory, disk and load over time', _openPerformance, color: const Color(0xFF7C3AED)),
+      ]),
+      MoreSection('Safety', [
+        MoreItem(Icons.fingerprint_rounded, 'Ask for fingerprint or PIN', 'Before updates, restarts, backups and reboots', () => Navigator.push(context, MaterialPageRoute(builder: (_) => SafetyPage(safety: widget.safety))), color: context.c.ok),
+        if (_canMaintenance) MoreItem(Icons.construction_rounded, 'Maintenance mode', maint?.active != null ? 'In progress' : 'Plan work, hold alerts', _openMaintenance, color: context.c.warn),
+        if (_canApprovals) MoreItem(Icons.how_to_reg_rounded, 'Approvals', (approvalsWaiting ?? 0) > 0 ? '$approvalsWaiting waiting' : 'Two people must agree', _openApprovals, color: (approvalsWaiting ?? 0) > 0 ? context.c.warn : context.c.brand),
+      ]),
+      MoreSection('Alerts and records', [
+        if (_canRecords) MoreItem(Icons.fact_check_outlined, 'Activity', 'Audit log and incident timeline', _openRecords),
+      ]),
+    ];
+  }
+
+  Widget _serverChip() => InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: () => showServerPicker(context, widget.manager),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
+          decoration: BoxDecoration(color: context.c.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: context.c.border)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 9, height: 9, decoration: BoxDecoration(color: statusColor(context, widget.profile.status), shape: BoxShape.circle)),
+            const SizedBox(width: 8),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 190), child: Text(widget.profile.name, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 14))),
+            Icon(Icons.keyboard_arrow_down_rounded, color: context.c.muted, size: 20),
+          ]),
+        ),
+      );
+
+  Widget _bell() => IconButton(
+        tooltip: 'Alerts',
+        style: IconButton.styleFrom(backgroundColor: context.c.card, side: BorderSide(color: context.c.border)),
+        icon: Badge(
+          isLabelVisible: (counts?.unread ?? 0) > 0,
+          label: Text('${counts?.unread ?? 0}'),
+          backgroundColor: (counts?.unreadCritical ?? 0) > 0 ? context.c.bad : context.c.brand,
+          child: Icon(Icons.notifications_none_rounded, color: context.c.ink),
+        ),
+        onPressed: () => setState(() => tab = 2),
+      );
+
+  Widget _banner(Summary d) {
+    final h = healthScore(d);
     final IconData icon;
     final Color color;
     final String title;
-    String? sub;
     if (d.critical > 0) {
       icon = Icons.error_rounded; color = context.c.bad;
       title = d.critical == 1 ? '1 critical alert' : '${d.critical} critical alerts';
-      if (d.warning > 0) sub = '${d.warning} more warnings';
     } else if (d.warning > 0) {
       icon = Icons.warning_amber_rounded; color = context.c.warn;
       title = d.warning == 1 ? '1 warning' : '${d.warning} warnings';
     } else if (!d.alertsKnown) {
       icon = Icons.help_outline_rounded; color = context.c.muted; title = 'Alerts unavailable';
+    } else if (h.score < 85) {
+      icon = Icons.warning_amber_rounded; color = context.c.warn; title = 'Needs a look';
     } else {
-      icon = Icons.check_circle_rounded; color = context.c.ok; title = 'All systems normal';
+      icon = Icons.shield_outlined; color = context.c.ok; title = 'All systems healthy';
     }
-    if (d.rebootRequired) sub = sub == null ? 'A restart is needed' : '$sub - a restart is needed';
-    return Panel(
-      child: Row(children: [
-        IconBadge(icon, color, size: 48),
-        SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(color: context.c.ink, fontSize: 17, fontWeight: FontWeight.w700)),
-          if (sub != null) Padding(padding: EdgeInsets.only(top: 2), child: Text(sub, style: TextStyle(color: context.c.muted, fontSize: 13))),
-        ])),
-      ]),
+    final age = lastOk == null ? null : DateTime.now().difference(lastOk!).inSeconds;
+    return StatusBanner(
+      icon: icon, color: color, title: title,
+      subtitle: 'Health score ${h.score}${age == null ? '' : ' - checked ${formatAge(age)}'}${d.rebootRequired ? ' - a restart is needed' : ''}',
+      onTap: _openHealth,
     );
   }
 
-  String? _caption(Usage? u) => u == null || u.total <= 0 ? null : '${formatBytes(u.used)} of ${formatBytes(u.total)}';
-
-  @override
-  Widget build(BuildContext context) {
-    final d = s;
-    return Scaffold(
-      appBar: AppBar(
-        title: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => showServerPicker(context, widget.manager),
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 6),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(widget.profile.iconData, color: widget.profile.tint, size: 22),
-              SizedBox(width: 8),
-              Flexible(child: Text(widget.profile.name, overflow: TextOverflow.ellipsis)),
-              const Icon(Icons.arrow_drop_down_rounded),
-            ]),
-          ),
-        ),
-        actions: [
-          if (_canAlerts)
-            IconButton(
-              tooltip: 'Alerts',
-              icon: Badge(
-                isLabelVisible: (counts?.unread ?? 0) > 0,
-                label: Text('${counts?.unread ?? 0}'),
-                backgroundColor: (counts?.unreadCritical ?? 0) > 0 ? context.c.bad : context.c.brand,
-                child: const Icon(Icons.notifications_rounded),
-              ),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationsPage(
-                client: client, onForget: _revoked, onOpen: _openEvent, onCountsChanged: _loadCounts,
-                onAlerts: (on) => widget.manager.setAlerts(widget.profile.id, on),
-              ))),
-            ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
-            onSelected: (v) {
-              if (v == 'out') {
-                _signOut();
-              } else if (v == 'safety') {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => SafetyPage(safety: widget.safety)));
-              } else if (v == 'fleet') {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager)));
-              } else if (v == 'servers') {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => ManageServersPage(manager: widget.manager)));
-              } else {
-                widget.onMode(v == 'dark' ? ThemeMode.dark : v == 'light' ? ThemeMode.light : ThemeMode.system);
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'system', child: _themeRow('Match phone', ThemeMode.system)),
-              PopupMenuItem(value: 'light', child: _themeRow('Light', ThemeMode.light)),
-              PopupMenuItem(value: 'dark', child: _themeRow('Dark', ThemeMode.dark)),
-              const PopupMenuDivider(),
-              if (widget.manager.servers.length > 1) const PopupMenuItem(value: 'fleet', child: Text('Fleet overview')),
-              const PopupMenuItem(value: 'servers', child: Text('Manage servers')),
-              const PopupMenuItem(value: 'safety', child: Text('Safety settings')),
-              const PopupMenuItem(value: 'out', child: Text('Unpair this server')),
-            ],
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
+  Widget _overview(Summary? d) {
+    final c = context.c;
+    final pair = (Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
-          if (error != null) Padding(padding: EdgeInsets.only(bottom: 12), child: Notice(error!)),
-          if (d == null && error == null) Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+          Row(children: [_serverChip(), const Spacer(), if (_canAlerts) _bell()]),
+          const SizedBox(height: 14),
+          Padding(padding: const EdgeInsets.only(left: 4), child: Text('Overview', style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800))),
+          if (d != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 6), child: Text('${d.hostname}${d.os.isEmpty ? '' : ' - ${d.os}'} - up ${formatUptime(d.uptime)}', style: TextStyle(color: c.muted, fontSize: 13.5))),
+          Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 10), child: Row(children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: error != null ? c.bad : paused ? c.muted : c.ok, shape: BoxShape.circle)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(error != null ? 'Offline - trying again every 15 s' : paused ? 'Paused' : 'Live - refreshing every 15 s', style: TextStyle(color: c.muted, fontSize: 12.5))),
+            TextButton(onPressed: () => setState(() => paused = !paused), style: TextButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 10)), child: Text(paused ? 'Resume' : 'Pause')),
+          ])),
+          if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
+          if (d == null && error == null) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
           if (d != null) ...[
-            Padding(
-              padding: EdgeInsets.fromLTRB(4, 0, 4, 14),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(d.hostname, style: TextStyle(color: context.c.ink, fontSize: 26, fontWeight: FontWeight.w800)),
-                  SizedBox(height: 2),
-                  Text('${d.os}${d.os.isEmpty ? '' : '  -  '}up ${formatUptime(d.uptime)}', style: TextStyle(color: context.c.muted, fontSize: 13.5)),
-                ])),
-                SizedBox(width: 8),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Pill(d.readOnly ? 'Look only' : d.role.isEmpty ? 'phone' : d.role, d.readOnly ? context.c.muted : context.c.brand),
-                  SizedBox(height: 4),
-                  Text(_pairing.user, style: TextStyle(color: context.c.muted, fontSize: 12)),
-                ]),
-              ]),
-            ),
-            _status(d),
-            SizedBox(height: 12),
+            _banner(d),
+            const SizedBox(height: 12),
             Panel(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Ring(percent: d.cpu, label: 'CPU'),
                 Ring(percent: d.mem?.percent, label: 'Memory', caption: _caption(d.mem)),
                 Ring(percent: d.disk?.percent, label: 'Disk', caption: _caption(d.disk)),
               ]),
             ),
-            SizedBox(height: 12),
-            _healthPanel(d),
+            const SizedBox(height: 12),
             if (maint?.active != null) ...[
               InkWell(
                 borderRadius: BorderRadius.circular(18),
                 onTap: _openMaintenance,
                 child: Panel(child: Row(children: [
-                  IconBadge(Icons.construction_rounded, context.c.warn, size: 40),
+                  IconBadge(Icons.construction_rounded, c.warn, size: 40),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Maintenance in progress', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w800)),
-                    Text(maint!.muting ? 'New alerts are being held. Tap for details.' : 'Tap for details.', style: TextStyle(color: context.c.muted, fontSize: 13)),
+                    Text('Maintenance in progress', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+                    Text(maint!.muting ? 'New alerts are being held. Tap for details.' : 'Tap for details.', style: TextStyle(color: c.muted, fontSize: 13)),
                   ])),
-                  Icon(Icons.chevron_right_rounded, color: context.c.muted),
+                  Icon(Icons.chevron_right_rounded, color: c.muted),
                 ])),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
             ],
-            SectionTitle('Manage'),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: ActionTile(
-                icon: Icons.dns_rounded, color: context.c.brand, title: 'Services',
-                subtitle: _canServices ? 'Logs, start, stop, restart' : 'Status and logs',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, dependents: _canDependents))),
-              )),
-              SizedBox(width: 12),
-              Expanded(child: ActionTile(
-                icon: Icons.system_update_alt_rounded, color: d.rebootRequired ? context.c.warn : context.c.ok, title: 'Updates',
-                subtitle: d.rebootRequired ? 'A restart is needed' : 'Install updates, schedule a restart',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval))),
-              )),
+            pair(
+              StatTile(icon: Icons.dns_rounded, color: c.brand, value: 'Services', caption: _canServices ? 'Logs, start, stop' : 'Status and logs', onTap: () => setState(() => tab = 1)),
+              StatTile(icon: Icons.system_update_alt_rounded, color: d.rebootRequired ? c.warn : c.ok, value: d.rebootRequired ? 'Restart needed' : 'Updates', caption: 'Install, schedule restart', onTap: _openUpdates),
+            ),
+            pair(
+              StatTile(
+                icon: Icons.backup_rounded, color: (d.backupLine ?? '').contains('FAILED') ? c.bad : c.ok,
+                value: d.backupLine ?? 'Backups', caption: 'Status and history', onTap: _canBackups ? () => setState(() => tab = 3) : null,
+              ),
+              StatTile(
+                icon: Icons.notifications_none_rounded, color: d.critical > 0 ? c.bad : d.warning > 0 ? c.warn : c.brand,
+                value: d.critical + d.warning == 0 ? 'No alerts' : '${d.critical + d.warning} ${d.critical + d.warning == 1 ? 'alert' : 'alerts'}',
+                caption: 'Open the alert list', onTap: _canAlerts ? () => setState(() => tab = 2) : null,
+              ),
+            ),
+            const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('QUICK ACTIONS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.6))),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              ActionChip(avatar: const Icon(Icons.refresh_rounded, size: 18), label: const Text('Refresh'), onPressed: _load),
+              if (_canRecords) ActionChip(avatar: const Icon(Icons.timeline_rounded, size: 18), label: const Text('Timeline'), onPressed: _openRecords),
+              if (_canHistory) ActionChip(avatar: const Icon(Icons.show_chart_rounded, size: 18), label: const Text('History'), onPressed: _openPerformance),
+              ActionChip(avatar: const Icon(Icons.favorite_border_rounded, size: 18), label: const Text('Health'), onPressed: _openHealth),
             ]),
-            if (_canHistory || _canBackups) ...[
-              SizedBox(height: 12),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _canHistory
-                    ? ActionTile(
-                        icon: Icons.show_chart_rounded, color: const Color(0xFF7C3AED), title: 'Performance',
-                        subtitle: 'CPU, memory, disk and load over time',
-                        onTap: _openPerformance,
-                      )
-                    : const SizedBox.shrink()),
-                SizedBox(width: 12),
-                Expanded(child: _canBackups
-                    ? ActionTile(
-                        icon: Icons.backup_rounded,
-                        color: (d.backupLine ?? '').contains('FAILED') ? context.c.bad : context.c.brand,
-                        title: 'Backups',
-                        subtitle: d.backupLine ?? (_canBackupRun ? 'History, back up now' : 'Status and history'),
-                        onTap: _openBackups,
-                      )
-                    : const SizedBox.shrink()),
-              ]),
-            ],
-            if (_canMaintenance || _canRecords) ...[
-              SizedBox(height: 12),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: !_canMaintenance ? const SizedBox.shrink() : ActionTile(
-                  icon: Icons.construction_rounded, color: context.c.warn, title: 'Maintenance',
-                  subtitle: maint?.active != null ? 'In progress' : (caps?.maintenance ?? false) ? 'Plan work, hold alerts' : 'Planned work',
-                  onTap: _openMaintenance,
-                )),
-                SizedBox(width: 12),
-                SizedBox(width: 12),
-                Expanded(child: _canRecords
-                    ? ActionTile(
-                        icon: Icons.fact_check_outlined, color: context.c.brand, title: 'Records',
-                        subtitle: 'Audit log, incident timeline',
-                        onTap: _openRecords,
-                      )
-                    : const SizedBox.shrink()),
-              ]),
-            ],
-            if (_canApprovals) ...[
-              SizedBox(height: 12),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: ActionTile(
-                  icon: Icons.how_to_reg_rounded, color: (approvalsWaiting ?? 0) > 0 ? context.c.warn : context.c.brand, title: 'Approvals',
-                  subtitle: (approvalsWaiting ?? 0) > 0 ? '$approvalsWaiting waiting' : 'Two people must agree',
-                  onTap: _openApprovals,
-                )),
-                SizedBox(width: 12),
-                const Expanded(child: SizedBox.shrink()),
-              ]),
-            ],
-            if (d.backupLine != null && !_canBackups) ...[
-              SizedBox(height: 12),
-              Panel(child: Row(children: [
-                IconBadge(Icons.backup_rounded, d.backupLine!.contains('FAILED') ? context.c.bad : context.c.brand),
-                SizedBox(width: 14),
-                Expanded(child: Text(d.backupLine!, style: TextStyle(color: context.c.ink, fontSize: 15, fontWeight: FontWeight.w600))),
-              ])),
-            ],
             if (d.alerts.isNotEmpty) ...[
-              SectionTitle('Needs attention'),
+              const SectionTitle('Needs attention'),
               Panel(
-                padding: EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(children: [
                   for (var i = 0; i < d.alerts.length; i++) ...[
-                    if (i > 0) Divider(),
+                    if (i > 0) const Divider(),
                     ListTile(
                       dense: true,
-                      leading: Icon(Icons.circle, size: 12, color: d.alerts[i].severity == 'critical' ? context.c.bad : context.c.warn),
-                      title: Text(d.alerts[i].title, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w600)),
-                      subtitle: d.alerts[i].detail.isEmpty ? null : Text(d.alerts[i].detail, style: TextStyle(color: context.c.muted)),
+                      leading: Icon(Icons.circle, size: 12, color: d.alerts[i].severity == 'critical' ? c.bad : c.warn),
+                      title: Text(d.alerts[i].title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+                      subtitle: d.alerts[i].detail.isEmpty ? null : Text(d.alerts[i].detail, style: TextStyle(color: c.muted)),
                     ),
                   ],
                 ]),
@@ -478,6 +420,52 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ],
         ]),
+      ),
+    );
+  }
+
+  Widget _noTab(String text) => SafeArea(child: Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.c.muted)))));
+
+  Widget _tabBody() {
+    switch (tab) {
+      case 1:
+        return ServicesPage(key: const ValueKey('tab-services'), client: client, canChange: _canServices, guard: _guard, dependents: _canDependents);
+      case 2:
+        return _canAlerts
+            ? NotificationsPage(
+                key: const ValueKey('tab-alerts'), client: client, onForget: _revoked, onOpen: _openEvent, onCountsChanged: _loadCounts,
+                onAlerts: (on) => widget.manager.setAlerts(widget.profile.id, on))
+            : _noTab('Alerts are not available on this panel. Update the panel to 6.5.0 or newer.');
+      case 3:
+        return _canBackups ? KeyedSubtree(key: const ValueKey('tab-backups'), child: _backupsPage()) : _noTab('Backups are not available on this panel. Update the panel to 6.7.0 or newer.');
+      case 4:
+        return MorePage(serverName: widget.profile.name, sections: _moreSections(), mode: widget.mode, onMode: widget.onMode, onUnpair: _signOut);
+      default:
+        return _overview(s);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = counts?.unread ?? 0;
+    return PopScope(
+      canPop: tab == 0,
+      onPopInvokedWithResult: (didPop, _) { if (!didPop) setState(() => tab = 0); },
+      child: Scaffold(
+        body: _tabBody(),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: tab,
+          onDestinationSelected: (i) => setState(() => tab = i),
+          destinations: [
+            const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+            const NavigationDestination(icon: Icon(Icons.dns_outlined), selectedIcon: Icon(Icons.dns_rounded), label: 'Services'),
+            NavigationDestination(
+              icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), backgroundColor: (counts?.unreadCritical ?? 0) > 0 ? context.c.bad : context.c.brand, child: const Icon(Icons.notifications_none_rounded)),
+              selectedIcon: const Icon(Icons.notifications_rounded), label: 'Alerts'),
+            const NavigationDestination(icon: Icon(Icons.cloud_upload_outlined), selectedIcon: Icon(Icons.cloud_upload_rounded), label: 'Backups'),
+            const NavigationDestination(icon: Icon(Icons.menu_rounded), selectedIcon: Icon(Icons.menu_rounded), label: 'More'),
+          ],
+        ),
       ),
     );
   }
