@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.11.0)
+# AdminPanel mobile (companion app, 0.12.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -15,13 +15,19 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 - **Updating from 0.6.0:** this version uses newer plugins, so the project needs Flutter 3.38.1 or newer (`flutter upgrade`; `flutter pub get` will say if it is too old). Then, once, run `.\tools\android_notifications.ps1` (Windows) or `sh tools/android_notifications.sh` (Linux/macOS). It enables Android *core library desugaring* in `android/app/build.gradle(.kts)`, which the notification plugin requires. `setup.ps1` and `setup.sh` do this for you on a fresh project.
 - Push delivery (instant) is not built yet; the panel already records a provider for each phone, so it can be added without changing the screens.
 
+## Maintenance mode (0.12.0, needs panel 6.8.0)
+- **Maintenance** tile on the dashboard (shown when the panel has it). Everyone who can view sees the window in progress and the planned ones; **admins** can start one now or plan it for later (30 minutes to 8 hours in the app, up to 24 hours on the panel), give a reason, choose whether alerts are held, end it early or cancel a planned one. A banner on the dashboard shows while one is in progress.
+- **Held alerts** are still recorded and listed (with a *Held* label) but cause no badge and no notification, in the app or in its background check. When the window ends, an alert that is still active is announced again. Nothing is hidden or deleted.
+- Starting, planning and ending use the same confirmation sheet, fingerprint/screen-lock check, rights re-check and `Idempotency-Key` as the other actions (a retry never creates two windows).
+- **Dependents:** stopping or restarting a service first asks the panel what depends on it and adds a line such as "2 running services depend on this: a.service, b.service". If the panel cannot answer, the action is simply not blocked.
+- Alerts about a window starting or ending open the Maintenance screen.
+
 ## Safe operations (0.11.0, no panel change)
 - **One confirmation for every risky action.** A sheet shows which server (nickname and real hostname), what will happen, who is affected and whether it can be undone, then asks you to go ahead. It is used for starting, stopping and restarting services, installing updates, scheduling or cancelling a restart, running or cancelling a backup, and unpairing a server.
 - **Installing updates asks you to type the server's hostname** (the name the panel itself reports). The button stays off until it matches, so you cannot install on the wrong server by tapping through.
 - **Fingerprint or screen lock** (menu, *Safety settings*, off until you turn it on). Turning it on tests it first; if the phone has no screen lock it stays off. With it on, every guarded action asks for the phone's own identity check right before anything is sent. A cancelled or failed check sends nothing. Turning it off also asks for the check, unless the phone cannot do one (so you are never locked out of your own settings).
 - **Stale screens fail closed.** Just before sending, the app asks the panel for your current rights. If they were reduced while the screen was open, the action is refused and nothing is sent. If the panel cannot be reached for that question, the action goes ahead and the panel itself still refuses anything not allowed.
 - One-time Android step (the check needs `FlutterFragmentActivity` and the `USE_BIOMETRIC` permission): `setup.ps1` / `setup.sh` do it for new projects; on an existing project run `tools\android_local_auth.ps1` (Windows) or `sh tools/android_local_auth.sh`, then `flutter pub get` and rebuild. Without it the app still works; turning the check on explains what is missing.
-- Not in this step (needs new panel endpoints): maintenance mode and the list of services that depend on the one you are stopping.
 
 ## Backups (0.10.0, needs panel 6.7.0)
 - **Backups** tile on the dashboard (shown only when the panel says it has `backups` and you may view). It shows whether the machine is protected (the same rules as the alert center), the last good backup, the last attempt if it failed, how many copies exist, the destination and its free space, the schedule, what is backed up, and a history of recent runs (tap one for details).
@@ -87,6 +93,7 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 - `lib/history.dart` performance-history model (tolerant parsing, gaps, growth, thresholds) and the offline file cache
 - `lib/performance_page.dart` the Performance screen and its chart painter
 - `lib/confirm.dart` the confirmation sheet; `lib/safety.dart` the fingerprint switch and typed-name rule; `lib/device_auth.dart` the phone's identity check; `lib/safety_page.dart` Safety settings
+- `lib/maintenance.dart` window and dependents models; `lib/maintenance_page.dart` the Maintenance screen
 - `lib/backups.dart` backup models, idempotency keys; `lib/backups_page.dart` the Backups screen
 - `lib/pair_page.dart` QR scan or typed details
 - `lib/services_page.dart` the services list and the per-service sheet (logs and buttons)

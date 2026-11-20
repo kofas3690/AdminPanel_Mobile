@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'backups_page.dart';
 import 'confirm.dart';
+import 'maintenance.dart';
+import 'maintenance_page.dart';
 import 'models.dart';
 import 'notifications_page.dart';
 import 'performance_page.dart';
@@ -78,6 +80,24 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  bool get _canMaintenance => (caps?.feature('maintenance') ?? false) && (caps?.view ?? false);
+  bool get _canDependents => caps?.feature('service_dependents') ?? false;
+  MaintOverview? maint; // only for the banner; any failure just means no banner
+
+  Future<void> _loadMaint() async {
+    if (!_canMaintenance) return;
+    try {
+      final m = await client.maintenance();
+      if (mounted) setState(() => maint = m);
+    } catch (_) {
+      // the banner is a convenience: never an error on the dashboard
+    }
+  }
+
+  void _openMaintenance() => Navigator.push(context, MaterialPageRoute(builder: (_) => MaintenancePage(
+        client: client, serverName: widget.profile.name, canManage: caps?.maintenance ?? false, guard: _guard,
+        onRevoked: _revoked, onChanged: _loadMaint)));
+
   bool get _canHistory => (caps?.feature('metrics_history') ?? false) && (caps?.view ?? false);
   bool get _canBackups => (caps?.feature('backups') ?? false) && (caps?.view ?? false);
   bool get _canAlerts => (caps?.feature('notifications') ?? false) && (caps?.view ?? false);
@@ -109,11 +129,13 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openEvent(AppEvent e) {
     switch (e.screen) {
       case 'service':
-        Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
+        Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, dependents: _canDependents, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
       case 'performance':
         if (_canHistory) _openPerformance('${e.params['metric'] ?? ''}');
       case 'backups':
         if (_canBackups) _openBackups();
+      case 'maintenance':
+        if (_canMaintenance) _openMaintenance();
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard)));
       default:
@@ -132,6 +154,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> _load() async {
     if (caps == null) await _loadCaps();
     await _loadCounts();
+    unawaited(_loadMaint());
     try {
       final r = await client.summary();
       final c = caps;
@@ -293,12 +316,28 @@ class _DashboardPageState extends State<DashboardPage> {
                 Ring(percent: d.disk?.percent, label: 'Disk', caption: _caption(d.disk)),
               ]),
             ),
+            if (maint?.active != null) ...[
+              InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: _openMaintenance,
+                child: Panel(child: Row(children: [
+                  IconBadge(Icons.construction_rounded, context.c.warn, size: 40),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Maintenance in progress', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w800)),
+                    Text(maint!.muting ? 'New alerts are being held. Tap for details.' : 'Tap for details.', style: TextStyle(color: context.c.muted, fontSize: 13)),
+                  ])),
+                  Icon(Icons.chevron_right_rounded, color: context.c.muted),
+                ])),
+              ),
+              SizedBox(height: 12),
+            ],
             SectionTitle('Manage'),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: ActionTile(
                 icon: Icons.dns_rounded, color: context.c.brand, title: 'Services',
                 subtitle: _canServices ? 'Logs, start, stop, restart' : 'Status and logs',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, dependents: _canDependents))),
               )),
               SizedBox(width: 12),
               Expanded(child: ActionTile(
@@ -327,6 +366,18 @@ class _DashboardPageState extends State<DashboardPage> {
                         onTap: _openBackups,
                       )
                     : const SizedBox.shrink()),
+              ]),
+            ],
+            if (_canMaintenance) ...[
+              SizedBox(height: 12),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: ActionTile(
+                  icon: Icons.construction_rounded, color: context.c.warn, title: 'Maintenance',
+                  subtitle: maint?.active != null ? 'In progress' : (caps?.maintenance ?? false) ? 'Plan work, hold alerts' : 'Planned work',
+                  onTap: _openMaintenance,
+                )),
+                SizedBox(width: 12),
+                const Expanded(child: SizedBox.shrink()),
               ]),
             ],
             if (d.backupLine != null && !_canBackups) ...[

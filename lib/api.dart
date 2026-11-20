@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'backups.dart';
+import 'maintenance.dart';
 import 'models.dart';
 
 class ApiError implements Exception {
@@ -88,6 +89,32 @@ class PanelClient {
 
   static const _n = '/api/mobile/v1/notifications';
   static const _b = '/api/mobile/v1/backups';
+  static const _m = '/api/mobile/v1/maintenance';
+
+  Future<MaintOverview> maintenance() async {
+    final o = MaintOverview.tryParse(await _send('GET', _m));
+    if (o == null) throw const ApiError(0, 'The panel sent a maintenance answer this app does not understand.');
+    return o;
+  }
+
+  /// Opens a window now ([start] null) or later. [key] makes a retry safe: the panel never creates two windows for one key.
+  Future<void> startMaintenance(String key, {required int minutes, String reason = '', bool mute = true, int? start}) =>
+      _send('POST', _m, headers: {'Idempotency-Key': key}, body: {'minutes': minutes, 'reason': reason, 'mute': mute, if (start != null) 'start': start});
+
+  /// Ends the window in progress, or cancels a planned one.
+  Future<void> endMaintenance(int id, String key) => _send('POST', '$_m/$id/end', headers: {'Idempotency-Key': key});
+
+  /// Running services that need [unit]. Null when the panel cannot say (older panel or an error): never blocks an action.
+  Future<Dependents?> dependents(String unit) async {
+    try {
+      return Dependents.tryParse(await _send('GET', '/api/mobile/v1/units/dependents?name=${Uri.encodeQueryComponent(unit)}'));
+    } on ApiError catch (e) {
+      if (e.unauthorised) rethrow;
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<BackupOverview> backups() async {
     final o = BackupOverview.tryParse(await _send('GET', _b));

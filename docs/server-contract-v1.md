@@ -118,6 +118,14 @@ The panel keeps a log of events (section 7). It watches its own alert engine and
 - The single flat pairing of app 0.2 to 0.7 migrates once into the profile `srv0` (schema 2).
 - Adding fields to the server's replies never needs a migration; the app's parsers are tolerant.
 
+## Maintenance and dependents (panel 6.8.0)
+Capabilities: `features.maintenance`, `features.service_dependents`; `capabilities.maintenance` (admins only) to start, plan or end. Everyone with `view` may read `GET /maintenance`. Rules the app relies on:
+- Only `state == "active"` counts as in progress; an unknown state is never shown as active. `muting` is believed only together with an active window.
+- Events carry `muted` (default false on older panels). The app lists held events with a label, does not count them in the badge (the panel already excludes them from `unread`) and never notifies for them, even if one arrives.
+- Start, plan and end send an `Idempotency-Key` kept while the answer is unknown. 409 (overlap, already over) and 400 (start in the past or too far ahead) are normal answers shown as-is.
+- A planned start is sent as the panel's clock: its `server_time` plus how far ahead the person picked.
+- `GET /units/dependents?name=` is asked only before stop or restart; any failure means "no extra warning", never "blocked".
+
 ## Backups (panel 6.7.0)
 Capability: `features.backups` and `capabilities.view` to look; `capabilities.backup_run` to start or cancel. Calls under `/api/mobile/v1/backups` (field list and rules: the panel's docs/mobile-api-v1.md, section 12). What the app relies on:
 - `state` is `idle`, `starting` or `running`. The app enables **Back up now** only when `can_run` is true AND the state is `idle`; any unknown state counts as busy.

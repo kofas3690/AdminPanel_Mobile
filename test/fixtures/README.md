@@ -5,3 +5,5 @@ Names, tokens and ids in them are throw-away test values.
 Performance history: `metrics_history_1h` (1 hour with a 6-minute hole, one failed temperature reading and a temperature that stops partway), `metrics_history_empty` (a panel that has recorded nothing yet), `error_range_422` (a bad `range`). The timestamps are the moment the fixtures were captured; tests only use them relative to each other.
 
 Backups (panel 6.7.0): `backups_idle`, `backups_failed`, `backups_running`, `backups_run_started`, `backups_history`, `backups_copy`, `backups_cancel_none` (409). Produced by the panel's real route code over a scripted backup helper (no real archives), so sizes and names are synthetic.
+
+Maintenance (panel 6.8.0): `maintenance_empty`, `maintenance_started` (201), `maintenance_active`, `maintenance_done`, `maintenance_scheduled`, `units_dependents`, `notifications_with_held` (events carry `muted`). Produced by the panel's real route code; service names are scripted.

@@ -92,7 +92,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'backup_failed' || 'backup_overdue' || 'backup_succeeded' => Icons.backup_rounded,
         'disk_high' || 'disk_health' => Icons.storage_rounded, 'memory_high' || 'cpu_high' => Icons.memory_rounded,
         'security_updates' || 'updates_installed' => Icons.system_update_alt_rounded, 'reboot_required' => Icons.restart_alt_rounded,
-        'certificate_expiring' => Icons.verified_user_rounded, _ => Icons.notifications_rounded,
+        'certificate_expiring' => Icons.verified_user_rounded,
+        'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded, _ => Icons.notifications_rounded,
       };
 
   String _when(AppEvent e) {
@@ -157,7 +158,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               child: Panel(
                                 padding: EdgeInsets.all(12),
                                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  IconBadge(_icon(e), _color(e.severity)),
+                                  IconBadge(_icon(e), e.muted ? context.c.muted : _color(e.severity)),
                                   SizedBox(width: 12),
                                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text(e.title, style: TextStyle(color: context.c.ink, fontSize: 14.5, fontWeight: e.read ? FontWeight.w500 : FontWeight.w800)),
@@ -167,6 +168,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                                     Text(_when(e), style: TextStyle(color: context.c.muted, fontSize: 11.5)),
                                     SizedBox(height: 6),
+                                    if (e.muted) Pill('Held', context.c.muted),
                                     if (!e.read) Container(width: 9, height: 9, decoration: BoxDecoration(color: context.c.brand, shape: BoxShape.circle)),
                                   ]),
                                 ]),

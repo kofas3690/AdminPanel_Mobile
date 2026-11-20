@@ -10,7 +10,8 @@ class ServicesPage extends StatefulWidget {
   final bool canChange; // false for viewers and look-only phones
   final String initialQuery; // set when opened from an alert
   final Guard guard;
-  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.initialQuery = ''});
+  final bool dependents; // the panel can say what depends on a service
+  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.dependents = false, this.initialQuery = ''});
   @override
   State<ServicesPage> createState() => _ServicesPageState();
 }
@@ -93,7 +94,7 @@ class _ServicesPageState extends State<ServicesPage> {
                               child: InkWell(
                                 onTap: () => showModalBottomSheet(
                                   context: context, isScrollControlled: true,
-                                  builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, guard: widget.guard, onChanged: _load),
+                                  builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, guard: widget.guard, dependents: widget.dependents, onChanged: _load),
                                 ),
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -123,8 +124,9 @@ class _UnitSheet extends StatefulWidget {
   final PanelClient client;
   final bool canChange;
   final Guard guard;
+  final bool dependents;
   final Future<void> Function() onChanged;
-  const _UnitSheet({required this.unit, required this.client, required this.canChange, required this.guard, required this.onChanged});
+  const _UnitSheet({required this.unit, required this.client, required this.canChange, required this.guard, required this.dependents, required this.onChanged});
   @override
   State<_UnitSheet> createState() => _UnitSheetState();
 }
@@ -148,6 +150,9 @@ class _UnitSheetState extends State<_UnitSheet> {
   Future<void> _act(String action) async {
     final n = widget.unit.name;
     final risky = isRiskyUnit(n) && action != 'start';
+    // Stopping or restarting something other services need deserves a warning. A failed lookup never blocks the action.
+    final dep = (widget.dependents && action != 'start' && action != 'reload') ? await widget.client.dependents(n) : null;
+    if (!mounted) return;
     final ok = await confirmAction(context, widget.guard, ConfirmSpec(
       title: '${action[0].toUpperCase()}${action.substring(1)} $n?',
       action: '${action[0].toUpperCase()}${action.substring(1)}',
@@ -160,6 +165,7 @@ class _UnitSheetState extends State<_UnitSheet> {
           'stop' => 'The service stays stopped until someone starts it again.',
           _ => 'The service is started now.',
         },
+        if (dep?.warning != null) dep!.warning!,
         if (risky) 'This service carries your connection to the panel or the network. The phone may lose contact until it is started again from the server.',
         'The panel records who did this.',
       ],

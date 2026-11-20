@@ -257,7 +257,7 @@ String? errorCode(Object? json) {
 class Capabilities {
   final int apiVersion;
   final String serverVersion, minAppVersion, role, effectiveRole;
-  final bool view, serviceActions, updatesRun, restartSchedule, backupRun, rebootNow, auditView;
+  final bool view, serviceActions, updatesRun, restartSchedule, backupRun, rebootNow, auditView, maintenance;
   final Map<String, bool> features;
   final int? serverEpoch;
   final bool legacy; // true when the panel is older than 6.4.0 and the answer was guessed from the role
@@ -265,7 +265,7 @@ class Capabilities {
   const Capabilities({
     this.apiVersion = 0, this.serverVersion = '', this.minAppVersion = '', this.role = '', this.effectiveRole = '',
     this.view = true, this.serviceActions = false, this.updatesRun = false, this.restartSchedule = false,
-    this.backupRun = false, this.rebootNow = false, this.auditView = false, this.features = const {},
+    this.backupRun = false, this.rebootNow = false, this.auditView = false, this.maintenance = false, this.features = const {},
     this.serverEpoch, this.legacy = false,
   });
 
@@ -291,7 +291,7 @@ class Capabilities {
       serverVersion: '${d['server_version'] ?? ''}', minAppVersion: '${d['min_app_version'] ?? ''}',
       role: '${id['role'] ?? ''}', effectiveRole: '${id['effective_role'] ?? id['role'] ?? ''}',
       view: c['view'] != false, serviceActions: b('service_actions'), updatesRun: b('updates_run'),
-      restartSchedule: b('restart_schedule'), backupRun: b('backup_run'), rebootNow: b('reboot_now'), auditView: b('audit_view'),
+      restartSchedule: b('restart_schedule'), backupRun: b('backup_run'), rebootNow: b('reboot_now'), auditView: b('audit_view'), maintenance: b('maintenance'),
       features: {for (final e in f.entries) '${e.key}': e.value == true},
       serverEpoch: t is Map && t['epoch'] is int ? t['epoch'] as int : null,
     );
@@ -314,16 +314,17 @@ class AppEvent {
   final Map<String, dynamic> params;
   final int created; // seconds since 1970, panel time
   final bool read;
+  final bool muted; // held during a maintenance window: listed, but no badge and no notification
   const AppEvent({
     required this.id, required this.type, required this.severity, required this.title, this.detail = '',
-    this.targetKind, this.targetName, this.screen, this.params = const {}, this.created = 0, this.read = false,
+    this.targetKind, this.targetName, this.screen, this.params = const {}, this.created = 0, this.read = false, this.muted = false,
   });
 
   /// The number at the end of the id; ids only ever grow.
   int get seq => int.tryParse(RegExp(r'(\d+)$').firstMatch(id)?.group(1) ?? '') ?? 0;
   bool get critical => severity == 'critical';
   AppEvent asRead() => AppEvent(id: id, type: type, severity: severity, title: title, detail: detail, targetKind: targetKind,
-      targetName: targetName, screen: screen, params: params, created: created, read: true);
+      targetName: targetName, screen: screen, params: params, created: created, read: true, muted: muted);
 
   static AppEvent? tryParse(Object? j) {
     if (j is! Map || j['id'] is! String || j['title'] is! String) return null;
@@ -334,7 +335,7 @@ class AppEvent {
       targetKind: t is Map ? t['kind'] as String? : null, targetName: t is Map ? t['name'] as String? : null,
       screen: d is Map ? d['screen'] as String? : null,
       params: d is Map && d['params'] is Map ? Map<String, dynamic>.from(d['params'] as Map) : const {},
-      created: j['created'] is int ? j['created'] as int : 0, read: j['read'] == true,
+      created: j['created'] is int ? j['created'] as int : 0, read: j['read'] == true, muted: j['muted'] == true,
     );
   }
 }
@@ -404,7 +405,8 @@ int noteId(String serverId, int seq) {
 
 /// Up to three events get one notification each; more are folded into a single summary.
 /// With several servers, [serverName] is put in front of every title and [serverId] keeps the IDs apart.
-List<NoteText> composeNotes(List<AppEvent> events, {String? serverId, String? serverName}) {
+List<NoteText> composeNotes(List<AppEvent> all, {String? serverId, String? serverName}) {
+  final events = [for (final e in all) if (!e.muted) e]; // alerts held by a maintenance window never notify (the panel also leaves them out)
   if (events.isEmpty) return const [];
   int id(int seq) => serverId == null ? seq : noteId(serverId, seq);
   String title(String t) => serverName == null ? t : '$serverName: $t';
