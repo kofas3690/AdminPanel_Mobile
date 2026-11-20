@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'backups_page.dart';
 import 'confirm.dart';
@@ -136,7 +136,7 @@ class _DashboardPageState extends State<DashboardPage> {
       final r = await client.summary();
       final c = caps;
       final tooOld = c != null && !versionAtLeast(appVersion, c.minAppVersion);
-      if (mounted) setState(() { s = r; error = tooOld ? 'This panel needs AdminPanel Mobile ${c?.minAppVersion} or newer. Update the app.' : null; });
+      if (mounted) setState(() { s = r; error = tooOld ? 'This panel needs AdminPanel Mobile ${c.minAppVersion} or newer. Update the app.' : null; });
       await widget.manager.setStatus(widget.profile.id, statusFor(r), hostname: r.hostname);
     } on ApiError catch (e) {
       if (e.unauthorised) { await _revoked(); return; }   // revoked, expired or person removed
