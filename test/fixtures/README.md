@@ -7,3 +7,5 @@ Performance history: `metrics_history_1h` (1 hour with a 6-minute hole, one fail
 Backups (panel 6.7.0): `backups_idle`, `backups_failed`, `backups_running`, `backups_run_started`, `backups_history`, `backups_copy`, `backups_cancel_none` (409). Produced by the panel's real route code over a scripted backup helper (no real archives), so sizes and names are synthetic.
 
 Maintenance (panel 6.8.0): `maintenance_empty`, `maintenance_started` (201), `maintenance_active`, `maintenance_done`, `maintenance_scheduled`, `units_dependents`, `notifications_with_held` (events carry `muted`). Produced by the panel's real route code; service names are scripted.
+
+Records (panel 6.9.0): `audit_page`, `audit_filtered`, `timeline`, `incidents`. Produced by the panel's real route code over a scripted audit log and alert history.

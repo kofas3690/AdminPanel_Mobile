@@ -143,3 +143,11 @@ Capability: `features.metrics_history` and `capabilities.view`. Call: `GET /api/
 - `thresholds` are the panel's alert levels, display only. A metric without one (CPU, load, temperature) gets no line.
 - The last good answer per server and range is saved in the app's cache folder and shown, labelled with its age, when the panel can't be reached. A 404 means the panel is older than 6.6.0; the tile is only shown when the capability says the feature exists.
 - Unknown fields are ignored; a reply without `from`, `to` and `step_seconds` is treated as "not a history answer".
+
+## Records (panel 6.9.0)
+Administrators only (`capabilities.audit_view`, `features.audit`, `features.timeline`).
+- `GET /audit?actor=&action=&result=ok|failed|denied&q=&range=1h|24h|7d|30d|&from=&to=&cursor=&limit=` returns `items` (newest first: `id`, `t`, `actor`, `action`, `label`, `result`, `target`, `via`, `phone`, `request_id`, `ip`, `ip_masked`, `detail` with whitelisted keys only), `matching`, `next_cursor` (opaque, stable), `capped`, `window`, and on the first page `actors` and `actions` for the pickers. `limit` is at most 100.
+- `GET /timeline?from=&to=` (at most 7 days, at most 500 items, oldest first) returns `items` (`source` alert|action, `severity`, `title`, `detail`, `muted` for held alerts), `truncated`, `window` and `sources` (`{ok, note}` per source). The app shows every source with `ok: false` as a visible gap.
+- `GET /incidents` returns up to 20 incidents of the last 30 days (alerts closer than 30 minutes form one): `id`, `title`, `start`, `end`, `count`, `critical`, `held`, `targets`, `ongoing`. The app opens the timeline from 10 minutes before the start to 30 minutes after the end.
+- Unknown fields and unknown action codes are shown as received. A 403 means the account is not an administrator; a 404 means the panel is older than 6.9.0.
+- Exports are built on the phone from these answers and carry no more than the screen shows.

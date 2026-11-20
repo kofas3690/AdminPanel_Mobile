@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'api.dart';
 import 'backups_page.dart';
+import 'records_page.dart';
 import 'confirm.dart';
 import 'maintenance.dart';
 import 'maintenance_page.dart';
@@ -98,6 +99,9 @@ class _DashboardPageState extends State<DashboardPage> {
         client: client, serverName: widget.profile.name, canManage: caps?.maintenance ?? false, guard: _guard,
         onRevoked: _revoked, onChanged: _loadMaint)));
 
+  bool get _canRecords => (caps?.feature('audit') ?? false) && (caps?.auditView ?? false);
+  void _openRecords() => Navigator.push(context, MaterialPageRoute(builder: (_) => RecordsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
+
   bool get _canHistory => (caps?.feature('metrics_history') ?? false) && (caps?.view ?? false);
   bool get _canBackups => (caps?.feature('backups') ?? false) && (caps?.view ?? false);
   bool get _canAlerts => (caps?.feature('notifications') ?? false) && (caps?.view ?? false);
@@ -136,6 +140,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canBackups) _openBackups();
       case 'maintenance':
         if (_canMaintenance) _openMaintenance();
+      case 'audit':
+        if (_canRecords) _openRecords();
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard)));
       default:
@@ -159,7 +165,7 @@ class _DashboardPageState extends State<DashboardPage> {
       final r = await client.summary();
       final c = caps;
       final tooOld = c != null && !versionAtLeast(appVersion, c.minAppVersion);
-      if (mounted) setState(() { s = r; error = tooOld ? 'This panel needs AdminPanel Mobile ${c.minAppVersion} or newer. Update the app.' : null; });
+      if (mounted) setState(() { s = r; error = tooOld ? 'This panel needs AdminPanel Mobile ${c?.minAppVersion} or newer. Update the app.' : null; });
       await widget.manager.setStatus(widget.profile.id, statusFor(r), hostname: r.hostname);
     } on ApiError catch (e) {
       if (e.unauthorised) { await _revoked(); return; }   // revoked, expired or person removed
@@ -368,16 +374,23 @@ class _DashboardPageState extends State<DashboardPage> {
                     : const SizedBox.shrink()),
               ]),
             ],
-            if (_canMaintenance) ...[
+            if (_canMaintenance || _canRecords) ...[
               SizedBox(height: 12),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: ActionTile(
+                Expanded(child: !_canMaintenance ? const SizedBox.shrink() : ActionTile(
                   icon: Icons.construction_rounded, color: context.c.warn, title: 'Maintenance',
                   subtitle: maint?.active != null ? 'In progress' : (caps?.maintenance ?? false) ? 'Plan work, hold alerts' : 'Planned work',
                   onTap: _openMaintenance,
                 )),
                 SizedBox(width: 12),
-                const Expanded(child: SizedBox.shrink()),
+                SizedBox(width: 12),
+                Expanded(child: _canRecords
+                    ? ActionTile(
+                        icon: Icons.fact_check_outlined, color: context.c.brand, title: 'Records',
+                        subtitle: 'Audit log, incident timeline',
+                        onTap: _openRecords,
+                      )
+                    : const SizedBox.shrink()),
               ]),
             ],
             if (d.backupLine != null && !_canBackups) ...[

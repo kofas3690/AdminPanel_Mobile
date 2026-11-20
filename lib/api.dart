@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'backups.dart';
 import 'maintenance.dart';
+import 'records.dart';
 import 'models.dart';
 
 class ApiError implements Exception {
@@ -90,6 +91,38 @@ class PanelClient {
   static const _n = '/api/mobile/v1/notifications';
   static const _b = '/api/mobile/v1/backups';
   static const _m = '/api/mobile/v1/maintenance';
+  static const _v1 = '/api/mobile/v1';
+
+  /// One page of the redacted audit log, newest first. Either [range] (1h, 24h, 7d, 30d) or [from] and [to] (Unix seconds).
+  Future<AuditPage> audit({String actor = '', String action = '', String result = '', String q = '', String range = '24h', int? from, int? to, String? cursor, int limit = 50}) async {
+    final qs = <String, String>{'limit': '$limit'};
+    if (actor.isNotEmpty) qs['actor'] = actor;
+    if (action.isNotEmpty) qs['action'] = action;
+    if (result.isNotEmpty) qs['result'] = result;
+    if (q.trim().isNotEmpty) qs['q'] = q.trim();
+    if (from != null && to != null) {
+      qs['from'] = '$from';
+      qs['to'] = '$to';
+    } else {
+      qs['range'] = range;
+    }
+    if (cursor != null) qs['cursor'] = cursor;
+    final p = AuditPage.tryParse(await _send('GET', '$_v1/audit?${Uri(queryParameters: qs).query}'));
+    if (p == null) throw const ApiError(0, 'The panel sent an audit answer this app does not understand.');
+    return p;
+  }
+
+  Future<Timeline> timeline({required int from, required int to}) async {
+    final t = Timeline.tryParse(await _send('GET', '$_v1/timeline?from=$from&to=$to'));
+    if (t == null) throw const ApiError(0, 'The panel sent a timeline this app does not understand.');
+    return t;
+  }
+
+  Future<List<Incident>> incidents() async {
+    final l = Incident.parseList(await _send('GET', '$_v1/incidents'));
+    if (l == null) throw const ApiError(0, 'The panel sent an incident list this app does not understand.');
+    return l;
+  }
 
   Future<MaintOverview> maintenance() async {
     final o = MaintOverview.tryParse(await _send('GET', _m));
