@@ -4,6 +4,8 @@ import 'api.dart';
 import 'backups_page.dart';
 import 'records_page.dart';
 import 'confirm.dart';
+import 'fleet_page.dart';
+import 'health.dart';
 import 'maintenance.dart';
 import 'maintenance_page.dart';
 import 'models.dart';
@@ -101,6 +103,22 @@ class _DashboardPageState extends State<DashboardPage> {
 
   bool get _canRecords => (caps?.feature('audit') ?? false) && (caps?.auditView ?? false);
   void _openRecords() => Navigator.push(context, MaterialPageRoute(builder: (_) => RecordsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
+
+  Widget _healthPanel(Summary d) {
+    final h = healthScore(d);
+    final col = h.level == 'ok' ? context.c.ok : h.level == 'warning' ? context.c.warn : context.c.bad;
+    return Panel(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      IconBadge(Icons.favorite_rounded, col, size: 40),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Health', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w800, fontSize: 15)),
+        const SizedBox(height: 2),
+        Text(h.reasons.isEmpty ? 'Nothing needs attention.' : h.reasons.take(3).join('. '), style: TextStyle(color: context.c.muted, fontSize: 13)),
+      ])),
+      const SizedBox(width: 8),
+      Pill('${h.score} ${h.word}', col),
+    ]));
+  }
 
   bool get _canHistory => (caps?.feature('metrics_history') ?? false) && (caps?.view ?? false);
   bool get _canBackups => (caps?.feature('backups') ?? false) && (caps?.view ?? false);
@@ -272,6 +290,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 _signOut();
               } else if (v == 'safety') {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => SafetyPage(safety: widget.safety)));
+              } else if (v == 'fleet') {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager)));
               } else if (v == 'servers') {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => ManageServersPage(manager: widget.manager)));
               } else {
@@ -283,6 +303,7 @@ class _DashboardPageState extends State<DashboardPage> {
               PopupMenuItem(value: 'light', child: _themeRow('Light', ThemeMode.light)),
               PopupMenuItem(value: 'dark', child: _themeRow('Dark', ThemeMode.dark)),
               const PopupMenuDivider(),
+              if (widget.manager.servers.length > 1) const PopupMenuItem(value: 'fleet', child: Text('Fleet overview')),
               const PopupMenuItem(value: 'servers', child: Text('Manage servers')),
               const PopupMenuItem(value: 'safety', child: Text('Safety settings')),
               const PopupMenuItem(value: 'out', child: Text('Unpair this server')),
@@ -322,6 +343,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 Ring(percent: d.disk?.percent, label: 'Disk', caption: _caption(d.disk)),
               ]),
             ),
+            SizedBox(height: 12),
+            _healthPanel(d),
             if (maint?.active != null) ...[
               InkWell(
                 borderRadius: BorderRadius.circular(18),

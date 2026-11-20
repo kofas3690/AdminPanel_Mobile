@@ -1,0 +1,67 @@
+import 'models.dart';
+import 'profiles.dart';
+
+/// One number (0 to 100) that says how a server is doing, worked out on the phone from the summary the panel already sends.
+/// It is only a summary: [reasons] always lists what lowered it, so the number can be checked against the real alerts.
+class Health {
+  final int score;
+  final List<String> reasons; // biggest first; empty when nothing lowered the score
+  const Health(this.score, this.reasons);
+
+  String get word => score >= 85 ? 'Good' : score >= 60 ? 'Fair' : 'Poor';
+
+  /// 'ok' | 'warning' | 'critical', the same words the server status uses.
+  String get level => score >= 85 ? 'ok' : score >= 60 ? 'warning' : 'critical';
+}
+
+Health healthScore(Summary s) {
+  final parts = <(int, String)>[]; // points taken off, why
+  void take(int pts, String why) { if (pts > 0) parts.add((pts, why)); }
+
+  take((s.critical * 25).clamp(0, 60), s.critical == 1 ? '1 critical alert' : '${s.critical} critical alerts');
+  take((s.warning * 8).clamp(0, 24), s.warning == 1 ? '1 warning' : '${s.warning} warnings');
+  final disk = s.disk?.percent;
+  if (disk != null) take(disk >= 95 ? 20 : disk >= 85 ? 10 : 0, 'Disk ${disk.round()}% full');
+  final mem = s.mem?.percent;
+  if (mem != null) take(mem >= 95 ? 10 : mem >= 90 ? 5 : 0, 'Memory ${mem.round()}% used');
+  final cpu = s.cpu;
+  if (cpu != null) take(cpu >= 95 ? 5 : 0, 'CPU ${cpu.round()}% busy');
+  if (s.rebootRequired) take(3, 'A restart is needed');
+  final b = s.backupLine;
+  if (b != null && b.contains('FAILED')) take(15, 'Last backup failed');
+  if (b == 'No backup yet') take(5, 'No backup yet');
+  if (!s.alertsKnown) take(5, 'Alerts could not be read');
+
+  parts.sort((a, b) => b.$1.compareTo(a.$1));
+  final total = parts.fold<int>(0, (a, p) => a + p.$1);
+  return Health((100 - total).clamp(0, 100), [for (final p in parts) p.$2]);
+}
+
+/// How one server looks in the fleet overview: its summary and health, or why there is none.
+class FleetEntry {
+  final ServerProfile server;
+  final Summary? summary;
+  final Health? health;
+  final String? problem; // 'offline' | 'revoked' | a short reason; null when the summary is there
+  const FleetEntry(this.server, {this.summary, this.health, this.problem});
+
+  bool get reachable => summary != null;
+
+  /// Lower sorts first: unreachable servers, then the lowest score.
+  int get order => !reachable ? -1 : health!.score;
+}
+
+/// Worst first, so the servers that need attention are at the top; ties keep the order the person arranged.
+List<FleetEntry> sortFleet(List<FleetEntry> l) {
+  final idx = {for (var i = 0; i < l.length; i++) l[i]: i};
+  return [...l]..sort((a, b) => a.order != b.order ? a.order.compareTo(b.order) : idx[a]!.compareTo(idx[b]!));
+}
+
+/// "3 of 4 servers are healthy" and so on.
+String fleetHeadline(List<FleetEntry> l) {
+  if (l.isEmpty) return 'No servers paired';
+  final good = l.where((e) => e.reachable && e.health!.score >= 85).length;
+  final down = l.where((e) => !e.reachable).length;
+  final base = '$good of ${l.length} ${l.length == 1 ? 'server is' : 'servers are'} healthy';
+  return down == 0 ? base : '$base, $down unreachable';
+}
