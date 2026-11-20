@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'api.dart';
 import 'history.dart';
@@ -37,22 +38,41 @@ class ServerManager extends ChangeNotifier {
   /// Reads the saved servers. Never throws and never waits more than 5 seconds: if the secure storage fails or is
   /// too slow the app opens on the pairing screen with [loadError] explaining why, instead of an endless spinner.
   Future<void> load() async {
-    try {
-      final all = await store.loadAll().timeout(const Duration(seconds: 5));
-      final act = await store.loadActive().timeout(const Duration(seconds: 5));
-      servers = all;
-      activeId = act;
-      loadError = null;
-    } catch (e) {
+    Object? last;
+    for (var attempt = 0; attempt < 2; attempt++) { // the Keystore can be slow the first time after a start: one more try, with more time
+      try {
+        final wait = Duration(seconds: attempt == 0 ? 8 : 15);
+        final all = await store.loadAll().timeout(wait);
+        final act = await store.loadActive().timeout(wait);
+        servers = all;
+        activeId = act;
+        loadError = null;
+        last = null;
+        break;
+      } catch (e) {
+        last = e;
+        if (e is NewerStorage) break;
+      }
+    }
+    if (last != null) {
       servers = const [];
       activeId = null;
+      final e = last;
       loadError = e is NewerStorage
           ? e.toString()
-          : 'The phone\'s secure storage did not answer, so saved servers could not be read. Pair again, or close and reopen the app.';
+          : 'The phone\'s secure storage did not answer, so saved servers could not be read (${e is TimeoutException ? 'timed out' : e.runtimeType}). Tap "Reset saved data" below, then pair again.';
     }
     if (activeId == null || byId(activeId!) == null) activeId = servers.isEmpty ? null : servers.first.id;
     loaded = true;
     _notify();
+  }
+
+  /// Clears the app's saved data when it cannot be read, then loads again. Never throws.
+  Future<void> resetStorage() async {
+    try {
+      await store.wipeAll().timeout(const Duration(seconds: 15));
+    } catch (_) {}
+    await load();
   }
 
   void _notify() { if (!_disposed) notifyListeners(); }

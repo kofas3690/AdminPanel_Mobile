@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'history.dart';
 import 'models.dart';
@@ -146,7 +146,7 @@ class _PerformancePageState extends State<PerformancePage> {
       ]),
       if (th != null && (th.warning != null || th.critical != null))
         Padding(padding: const EdgeInsets.only(top: 4), child: Text(
-          [if (th.warning != null) 'warning at ${fmtMetric(k, th.warning)}', if (th.critical != null) 'critical at ${fmtMetric(k, th.critical)}'].join(', ') + ' (set by the server)',
+          '${[if (th.warning != null) 'warning at ${fmtMetric(k, th.warning)}', if (th.critical != null) 'critical at ${fmtMetric(k, th.critical)}'].join(', ')} (set by the server)',
           style: TextStyle(color: context.c.warn, fontSize: 12))),
       if (k == 'load' && d.cores != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${d.cores} cores. A steady load above that many means the machine is saturated.', style: TextStyle(color: context.c.muted, fontSize: 12))),
       if (growth != null && growth.abs() >= 0.05) Padding(padding: const EdgeInsets.only(top: 6), child: Pill('${growth >= 0 ? '+' : ''}${growth.toStringAsFixed(1)}% per day', growth > 1 ? context.c.warn : context.c.muted)),
@@ -175,7 +175,7 @@ class _PerformancePageState extends State<PerformancePage> {
   }
 
   void _pick(MetricsHistory d, String k, double dx, double width, int start, int end) {
-    final left = _ChartPainter.leftPad;
+    const left = _ChartPainter.leftPad;
     final w = math.max(1.0, width - left);
     final t = start + ((dx - left) / w).clamp(0.0, 1.0) * (end - start);
     MetricPoint? best;

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'dashboard_page.dart';
 import 'safety.dart';
 import 'notify.dart';
@@ -101,7 +101,7 @@ class _GateState extends State<Gate> {
   Widget build(BuildContext context) {
     if (!mgr.loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final p = mgr.active;
-    if (p == null) return PairPage(onPaired: (x) => mgr.tryAdd(x), check: (x) => mgr.plan(x.host, x.fingerprint).error, notice: mgr.loadError);
+    if (p == null) return PairPage(onPaired: (x) => mgr.tryAdd(x), check: (x) => mgr.plan(x.host, x.fingerprint).error, notice: mgr.loadError, onReset: mgr.loadError == null || mgr.loadError!.contains('newer version') ? null : mgr.resetStorage);
     if (p.revoked) return RevokedPage(manager: mgr, profile: p);
     return DashboardPage(
       key: ValueKey('${p.id}/${p.pairing.token.hashCode}'), // a different server or pairing means a fresh page: old timers and client are disposed

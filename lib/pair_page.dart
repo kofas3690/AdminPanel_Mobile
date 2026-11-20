@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'api.dart';
 import 'models.dart';
@@ -14,7 +14,8 @@ class PairPage extends StatefulWidget {
   /// Set when re-pairing a server: the only case in which its certificate fingerprint may change.
   final ServerProfile? repair;
   final String? notice;
-  const PairPage({super.key, required this.onPaired, this.check, this.repair, this.notice});
+  final Future<void> Function()? onReset; // offered next to the notice when saved data could not be read
+  const PairPage({super.key, required this.onPaired, this.check, this.repair, this.notice, this.onReset});
   @override
   State<PairPage> createState() => _PairPageState();
 }
@@ -128,6 +129,7 @@ class _PairPageState extends State<PairPage> {
                 ),
               if (busy) Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
               if (error == null && widget.notice != null) Padding(padding: EdgeInsets.only(top: 12), child: Notice(widget.notice!)),
+              if (error == null && widget.notice != null && widget.onReset != null) Center(child: TextButton(onPressed: () => widget.onReset!(), child: const Text('Reset saved data'))),
               if (error != null) Padding(padding: EdgeInsets.only(top: 12), child: Notice(error!)),
               SizedBox(height: 4),
               TextButton(

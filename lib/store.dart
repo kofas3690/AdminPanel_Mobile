@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'profiles.dart';
 
@@ -13,7 +13,8 @@ abstract class KeyValue {
 
 class _SecureKv implements KeyValue {
   const _SecureKv();
-  static const _s = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true));
+  static const _s = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true, resetOnError: true)); // resetOnError: data the Keystore can no longer decrypt is dropped instead of failing every read (the phone is simply paired again)
+  static Future<void> wipe() => _s.deleteAll();
   @override
   Future<Map<String, String>> readAll() => _s.readAll();
   @override
@@ -39,6 +40,15 @@ class NewerStorage implements Exception {
 class PairingStore {
   PairingStore({KeyValue? kv}) : _s = kv ?? const _SecureKv();
   final KeyValue _s;
+
+  /// Last resort when the secure storage cannot be read: removes everything the app saved there (servers must be paired again).
+  Future<void> wipeAll() async {
+    if (_s is _SecureKv) {
+      await _SecureKv.wipe();
+    } else {
+      for (final k in (await _s.readAll()).keys) { await _s.delete(k); }
+    }
+  }
 
   Future<List<ServerProfile>> loadAll() async {
     var m = await _s.readAll();
