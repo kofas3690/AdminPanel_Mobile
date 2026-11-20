@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'api.dart';
 import 'history.dart';
 import 'models.dart';
@@ -60,7 +61,7 @@ class ServerManager extends ChangeNotifier {
       final e = last;
       loadError = e is NewerStorage
           ? e.toString()
-          : 'The phone\'s secure storage did not answer, so saved servers could not be read (${e is TimeoutException ? 'timed out' : e.runtimeType}). Tap "Reset saved data" below, then pair again.';
+          : 'The phone\'s secure storage did not answer, so saved servers could not be read (${e is TimeoutException ? 'timed out' : e is PlatformException ? '${e.code}: ${(e.message ?? '').split('\n').first}' : e.runtimeType}). Tap "Reset saved data" below, then pair again.';
     }
     if (activeId == null || byId(activeId!) == null) activeId = servers.isEmpty ? null : servers.first.id;
     loaded = true;

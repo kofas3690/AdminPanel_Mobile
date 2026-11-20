@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'profiles.dart';
 
@@ -13,16 +14,40 @@ abstract class KeyValue {
 
 class _SecureKv implements KeyValue {
   const _SecureKv();
-  static const _s = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true, resetOnError: true)); // resetOnError: data the Keystore can no longer decrypt is dropped instead of failing every read (the phone is simply paired again)
-  static Future<void> wipe() => _s.deleteAll();
+  // Two ways to keep secrets on Android. The first (EncryptedSharedPreferences) fails on some phones with a PlatformException
+  // from the Keystore; then the app uses the second (the plugin's own AES key in the Keystore), for this run and every later one,
+  // because the first never answers on that phone. resetOnError drops data that can no longer be decrypted (pair again).
+  static const _a = FlutterSecureStorage(aOptions: AndroidOptions(encryptedSharedPreferences: true, resetOnError: true));
+  static const _b = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: true));
+  static bool _useB = false;
+
+  static Future<T> _go<T>(Future<T> Function(FlutterSecureStorage s) f) async {
+    if (!_useB) {
+      try {
+        return await f(_a);
+      } on PlatformException {
+        _useB = true;
+      }
+    }
+    return f(_b);
+  }
+
+  /// Last resort: removes everything saved by either way.
+  static Future<void> wipe() async {
+    for (final s in const [_a, _b]) {
+      try { await s.deleteAll(); } catch (_) {}
+    }
+    _useB = false;
+  }
+
   @override
-  Future<Map<String, String>> readAll() => _s.readAll();
+  Future<Map<String, String>> readAll() => _go((s) => s.readAll());
   @override
-  Future<String?> read(String key) => _s.read(key: key);
+  Future<String?> read(String key) => _go((s) => s.read(key: key));
   @override
-  Future<void> write(String key, String value) => _s.write(key: key, value: value);
+  Future<void> write(String key, String value) => _go((s) => s.write(key: key, value: value));
   @override
-  Future<void> delete(String key) => _s.delete(key: key);
+  Future<void> delete(String key) => _go((s) => s.delete(key: key));
 }
 
 /// The saved data was written by a newer app than this one; reading or "migrating" it could damage it.
