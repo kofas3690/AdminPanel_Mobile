@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'backups.dart';
+import 'confirm.dart';
 import 'models.dart';
+import 'safety.dart';
 import 'ui.dart';
 
 /// Backups of one server: is it protected, what is running, what happened, and (for roles that may) back up now or
@@ -13,8 +15,9 @@ class BackupsPage extends StatefulWidget {
   final PanelClient client;
   final String serverName;
   final bool canRun; // the backup_run capability
+  final Guard guard;
   final Future<void> Function() onRevoked; // the panel said 401
-  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, required this.onRevoked});
+  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, required this.guard, required this.onRevoked});
   @override
   State<BackupsPage> createState() => _BackupsPageState();
 }
@@ -76,30 +79,26 @@ class _BackupsPageState extends State<BackupsPage> {
     }
   }
 
-  Future<bool> _confirm(String title, String body, String action) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
-        ],
-      ),
-    );
-    return ok == true;
-  }
-
   Future<void> _act({required bool start}) async {
     final ov = o;
     if (ov == null || acting) return;
-    final yes = start
-        ? await _confirm('Back up ${widget.serverName} now?',
-            'This copies the chosen folders to ${ov.config.destinationLabel.isEmpty ? 'the backup destination' : ov.config.destinationLabel}. It can take a while and uses some CPU and disk. Only one backup runs at a time.',
-            'Back up now')
-        : await _confirm('Cancel the running backup?',
-            'The unfinished file is removed. Copies you already have are not touched, and the last result stays as it was.', 'Cancel backup');
+    final dest = ov.config.destinationLabel.isEmpty ? 'the backup destination' : ov.config.destinationLabel;
+    final yes = await confirmAction(context, widget.guard, start
+        ? ConfirmSpec(
+            title: 'Back up ${widget.serverName} now?', action: 'Back up now',
+            authReason: 'Start a backup of ${widget.serverName}',
+            needs: (c) => c.backupRun,
+            impacts: [
+              'Copies the chosen folders to $dest.',
+              'It can take a while and uses some CPU and disk. Only one backup runs at a time.',
+              if (ov.removesOldest) 'The oldest copy is removed afterwards (the newest ${ov.keep} are kept).',
+              'The panel records who did this.',
+            ])
+        : ConfirmSpec(
+            title: 'Cancel the running backup?', action: 'Cancel backup', destructive: true,
+            authReason: 'Cancel the backup of ${widget.serverName}',
+            needs: (c) => c.backupRun,
+            impacts: const ['The unfinished file is removed.', 'Copies you already have are not touched, and the last result stays as it was.', 'The panel records who did this.']));
     if (!yes || !mounted) return;
     final key = start ? (_runKey ??= newIdempotencyKey()) : (_cancelKey ??= newIdempotencyKey());
     setState(() { acting = true; note = null; });

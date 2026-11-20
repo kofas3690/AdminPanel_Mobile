@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'dashboard_page.dart';
+import 'safety.dart';
 import 'notify.dart';
 import 'pair_page.dart';
 import 'servers.dart';
@@ -59,6 +60,7 @@ class Gate extends StatefulWidget {
 
 class _GateState extends State<Gate> {
   late final ServerManager mgr = ServerManager(widget.store);
+  late final Safety safety = Safety(widget.store);
   String? _screenKey; // which server (and pairing) is on screen; a change closes every page opened for the old one
   String? _alertKey; // which servers want background checks
 
@@ -67,12 +69,14 @@ class _GateState extends State<Gate> {
     super.initState();
     mgr.addListener(_changed);
     mgr.load();
+    unawaited(safety.load()); // never throws; until it answers the check counts as ON
   }
 
   @override
   void dispose() {
     mgr.removeListener(_changed);
     mgr.dispose();
+    safety.dispose();
     super.dispose();
   }
 
@@ -103,6 +107,7 @@ class _GateState extends State<Gate> {
       key: ValueKey('${p.id}/${p.pairing.token.hashCode}'), // a different server or pairing means a fresh page: old timers and client are disposed
       profile: p,
       manager: mgr,
+      safety: safety,
       mode: widget.mode,
       onMode: widget.onMode,
     );

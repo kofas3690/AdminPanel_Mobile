@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'confirm.dart';
 import 'models.dart';
+import 'safety.dart';
 import 'ui.dart';
 
 class ServicesPage extends StatefulWidget {
   final PanelClient client;
   final bool canChange; // false for viewers and look-only phones
   final String initialQuery; // set when opened from an alert
-  const ServicesPage({super.key, required this.client, required this.canChange, this.initialQuery = ''});
+  final Guard guard;
+  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.initialQuery = ''});
   @override
   State<ServicesPage> createState() => _ServicesPageState();
 }
@@ -90,7 +93,7 @@ class _ServicesPageState extends State<ServicesPage> {
                               child: InkWell(
                                 onTap: () => showModalBottomSheet(
                                   context: context, isScrollControlled: true,
-                                  builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, onChanged: _load),
+                                  builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, guard: widget.guard, onChanged: _load),
                                 ),
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -119,8 +122,9 @@ class _UnitSheet extends StatefulWidget {
   final UnitInfo unit;
   final PanelClient client;
   final bool canChange;
+  final Guard guard;
   final Future<void> Function() onChanged;
-  const _UnitSheet({required this.unit, required this.client, required this.canChange, required this.onChanged});
+  const _UnitSheet({required this.unit, required this.client, required this.canChange, required this.guard, required this.onChanged});
   @override
   State<_UnitSheet> createState() => _UnitSheetState();
 }
@@ -144,18 +148,23 @@ class _UnitSheetState extends State<_UnitSheet> {
   Future<void> _act(String action) async {
     final n = widget.unit.name;
     final risky = isRiskyUnit(n) && action != 'start';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('${action[0].toUpperCase()}${action.substring(1)} $n?'),
-        content: Text(risky ? 'This service carries your connection to the panel or the network. Doing this may cut the phone off until it is started again from the server.' : 'The panel will run this now.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    final ok = await confirmAction(context, widget.guard, ConfirmSpec(
+      title: '${action[0].toUpperCase()}${action.substring(1)} $n?',
+      action: '${action[0].toUpperCase()}${action.substring(1)}',
+      destructive: action != 'start',
+      authReason: '${action[0].toUpperCase()}${action.substring(1)} $n on ${widget.guard.serverName}',
+      needs: (c) => c.serviceActions,
+      impacts: [
+        switch (action) {
+          'restart' => 'The service stops and starts again right away. Anything using it is interrupted for a moment.',
+          'stop' => 'The service stays stopped until someone starts it again.',
+          _ => 'The service is started now.',
+        },
+        if (risky) 'This service carries your connection to the panel or the network. The phone may lose contact until it is started again from the server.',
+        'The panel records who did this.',
+      ],
+    ));
+    if (!ok || !mounted) return;
     setState(() => busy = true);
     String msg;
     try {

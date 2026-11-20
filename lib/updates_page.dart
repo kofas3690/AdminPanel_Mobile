@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'confirm.dart';
 import 'models.dart';
+import 'safety.dart';
 import 'ui.dart';
 
 class UpdatesPage extends StatefulWidget {
   final PanelClient client;
   final bool canRunUpdates; // check and install
   final bool canScheduleRestart; // book or cancel a restart
-  const UpdatesPage({super.key, required this.client, required this.canRunUpdates, required this.canScheduleRestart});
+  final Guard guard;
+  const UpdatesPage({super.key, required this.client, required this.canRunUpdates, required this.canScheduleRestart, required this.guard});
   @override
   State<UpdatesPage> createState() => _UpdatesPageState();
 }
@@ -75,23 +78,26 @@ class _UpdatesPageState extends State<UpdatesPage> {
     });
   }
 
-  Future<bool> _confirm(String title, String text, String go) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(title), content: Text(text),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(go)),
-          ],
-        ),
-      ) ?? false;
-
   void _say(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
   Future<void> _run(String kind) async {
     final upgrade = kind == 'upgrade';
-    if (upgrade && !await _confirm('Install updates?', 'The panel will install ${ov?.packages.length ?? 'all'} pending updates now. Some services may restart.', 'Install')) return;
+    if (upgrade) {
+      final n = ov?.packages.length;
+      final go = await confirmAction(context, widget.guard, ConfirmSpec(
+        title: 'Install ${n == null ? 'all pending' : '$n'} updates?',
+        action: 'Install now', destructive: true, typeToConfirm: true,
+        authReason: 'Install updates on ${widget.guard.serverName}',
+        needs: (c) => c.updatesRun,
+        impacts: const [
+          'The panel installs every pending update now.',
+          'Some services may restart, and the phone may briefly lose contact with the server.',
+          'It cannot be cancelled once it has started. A restart may be needed afterwards.',
+          'The panel records who did this.',
+        ],
+      ));
+      if (!go || !mounted) return;
+    }
     setState(() => busy = true);
     try {
       final id = await widget.client.startUpdates(kind);
@@ -105,7 +111,17 @@ class _UpdatesPageState extends State<UpdatesPage> {
   Future<void> _book(DateTime when) async {
     final now = sc?.now ?? DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final mins = minutesUntil(when, DateTime.now());
-    if (!await _confirm('Restart the server?', 'It will restart at about ${formatWhen(when)} (your phone\'s time). Anyone using it then will be disconnected.', 'Schedule')) return;
+    final go = await confirmAction(context, widget.guard, ConfirmSpec(
+      title: 'Schedule a restart?', action: 'Schedule', destructive: true,
+      authReason: 'Schedule a restart of ${widget.guard.serverName}',
+      needs: (c) => c.restartSchedule,
+      impacts: [
+        'The server restarts at about ${formatWhen(when)} (your phone\'s time).',
+        'Everyone using it then is disconnected. You can cancel before that time.',
+        'The panel records who did this.',
+      ],
+    ));
+    if (!go || !mounted) return;
     setState(() => busy = true);
     try {
       final s = await widget.client.setRestart(now + mins * 60);   // relative to the SERVER clock
@@ -127,6 +143,13 @@ class _UpdatesPageState extends State<UpdatesPage> {
   }
 
   Future<void> _cancel() async {
+    final go = await confirmAction(context, widget.guard, ConfirmSpec(
+      title: 'Cancel the scheduled restart?', action: 'Cancel restart',
+      authReason: 'Cancel the scheduled restart of ${widget.guard.serverName}',
+      needs: (c) => c.restartSchedule,
+      impacts: const ['The server will not restart at the booked time.', 'The panel records who did this.'],
+    ));
+    if (!go || !mounted) return;
     setState(() => busy = true);
     try {
       final s = await widget.client.cancelRestart();

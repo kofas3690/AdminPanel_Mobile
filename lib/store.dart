@@ -104,6 +104,26 @@ class PairingStore {
   Future<int?> loadSeenEvent(String id) async => int.tryParse(await _s.read('evt_seen.$id') ?? '');
   Future<void> saveSeenEvent(String id, int seq) => _s.write('evt_seen.$id', '$seq');
 
+  /// The "ask for fingerprint or screen lock" choice. false = never set (off); null = could not be read, which callers
+  /// treat as ON. Never throws, never waits long.
+  Future<bool?> loadRequireAuth() async {
+    try {
+      final v = await _s.read('safety_auth').timeout(const Duration(seconds: 5));
+      return v == '1';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> saveRequireAuth(bool on) async {
+    try {
+      await _s.write('safety_auth', on ? '1' : '0').timeout(const Duration(seconds: 5));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Never throws and never waits long: a broken or slow keystore must not keep the app on its spinner.
   Future<ThemeMode> loadTheme() async {
     try {

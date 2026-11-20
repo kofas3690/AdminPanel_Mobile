@@ -16,5 +16,6 @@ rm -f test/widget_test.dart   # the sample test Flutter generates does not fit t
 sed -i 's/android:label="[^"]*"/android:label="AdminPanel"/' "$M"
 flutter pub get
 sh tools/android_notifications.sh
+sh tools/android_local_auth.sh
 dart run flutter_launcher_icons
 echo "Done. Next: flutter test   then   flutter run   (phone plugged in, USB debugging on)"

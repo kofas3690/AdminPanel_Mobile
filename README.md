@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.10.0)
+# AdminPanel mobile (companion app, 0.11.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -14,6 +14,14 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 - **While the app is closed:** *Alerts, Notification settings, Alerts while the app is closed*. Android runs a check about every 15 minutes (it chooses the exact time to save battery, so allow up to 15 to 30 minutes of delay), asks the panel what is new for this phone and shows a notification with the title only. It needs notification permission (Android asks) and the pinned connection to the panel to be reachable from the phone at that moment (for an SSH tunnel plus `adb reverse` setup, that means only while the tunnel is up, so for real use pair over Wi-Fi or a VPN). Unpairing stops the checks.
 - **Updating from 0.6.0:** this version uses newer plugins, so the project needs Flutter 3.38.1 or newer (`flutter upgrade`; `flutter pub get` will say if it is too old). Then, once, run `.\tools\android_notifications.ps1` (Windows) or `sh tools/android_notifications.sh` (Linux/macOS). It enables Android *core library desugaring* in `android/app/build.gradle(.kts)`, which the notification plugin requires. `setup.ps1` and `setup.sh` do this for you on a fresh project.
 - Push delivery (instant) is not built yet; the panel already records a provider for each phone, so it can be added without changing the screens.
+
+## Safe operations (0.11.0, no panel change)
+- **One confirmation for every risky action.** A sheet shows which server (nickname and real hostname), what will happen, who is affected and whether it can be undone, then asks you to go ahead. It is used for starting, stopping and restarting services, installing updates, scheduling or cancelling a restart, running or cancelling a backup, and unpairing a server.
+- **Installing updates asks you to type the server's hostname** (the name the panel itself reports). The button stays off until it matches, so you cannot install on the wrong server by tapping through.
+- **Fingerprint or screen lock** (menu, *Safety settings*, off until you turn it on). Turning it on tests it first; if the phone has no screen lock it stays off. With it on, every guarded action asks for the phone's own identity check right before anything is sent. A cancelled or failed check sends nothing. Turning it off also asks for the check, unless the phone cannot do one (so you are never locked out of your own settings).
+- **Stale screens fail closed.** Just before sending, the app asks the panel for your current rights. If they were reduced while the screen was open, the action is refused and nothing is sent. If the panel cannot be reached for that question, the action goes ahead and the panel itself still refuses anything not allowed.
+- One-time Android step (the check needs `FlutterFragmentActivity` and the `USE_BIOMETRIC` permission): `setup.ps1` / `setup.sh` do it for new projects; on an existing project run `tools\android_local_auth.ps1` (Windows) or `sh tools/android_local_auth.sh`, then `flutter pub get` and rebuild. Without it the app still works; turning the check on explains what is missing.
+- Not in this step (needs new panel endpoints): maintenance mode and the list of services that depend on the one you are stopping.
 
 ## Backups (0.10.0, needs panel 6.7.0)
 - **Backups** tile on the dashboard (shown only when the panel says it has `backups` and you may view). It shows whether the machine is protected (the same rules as the alert center), the last good backup, the last attempt if it failed, how many copies exist, the destination and its free space, the schedule, what is backed up, and a history of recent runs (tap one for details).
@@ -78,6 +86,7 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 - `lib/servers_page.dart` server picker, manage servers, revoked screen
 - `lib/history.dart` performance-history model (tolerant parsing, gaps, growth, thresholds) and the offline file cache
 - `lib/performance_page.dart` the Performance screen and its chart painter
+- `lib/confirm.dart` the confirmation sheet; `lib/safety.dart` the fingerprint switch and typed-name rule; `lib/device_auth.dart` the phone's identity check; `lib/safety_page.dart` Safety settings
 - `lib/backups.dart` backup models, idempotency keys; `lib/backups_page.dart` the Backups screen
 - `lib/pair_page.dart` QR scan or typed details
 - `lib/services_page.dart` the services list and the per-service sheet (logs and buttons)

@@ -2,10 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'backups_page.dart';
+import 'confirm.dart';
 import 'models.dart';
 import 'notifications_page.dart';
 import 'performance_page.dart';
 import 'profiles.dart';
+import 'safety.dart';
+import 'safety_page.dart';
 import 'servers.dart';
 import 'servers_page.dart';
 import 'services_page.dart';
@@ -16,9 +19,10 @@ import 'version.dart';
 class DashboardPage extends StatefulWidget {
   final ServerProfile profile;
   final ServerManager manager;
+  final Safety safety;
   final ThemeMode mode;
   final Future<void> Function(ThemeMode) onMode;
-  const DashboardPage({super.key, required this.profile, required this.manager, required this.mode, required this.onMode});
+  const DashboardPage({super.key, required this.profile, required this.manager, required this.safety, required this.mode, required this.onMode});
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
@@ -33,6 +37,23 @@ class _DashboardPageState extends State<DashboardPage> {
   bool _synced = false;
 
   Pairing get _pairing => widget.profile.pairing;
+
+  /// Everything the confirmation sheet needs about this server. The hostname is what the panel itself reports (not the nickname),
+  /// and `fresh` asks the panel for the current rights at the last moment.
+  Guard get _guard => Guard(
+        safety: widget.safety,
+        serverName: widget.profile.name,
+        hostname: (s?.hostname.isNotEmpty ?? false) ? s!.hostname : widget.profile.name,
+        fresh: () async {
+          try {
+            final c = await client.capabilities();
+            if (mounted) setState(() => caps = c);
+            return c;
+          } catch (_) {
+            return null;
+          }
+        },
+      );
   Future<void> _revoked() => widget.manager.revoke(widget.profile.id); // 401: only this server loses its sign-in
 
   @override
@@ -78,7 +99,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _openBackups() => Navigator.push(context, MaterialPageRoute(builder: (_) => BackupsPage(
-        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, onRevoked: _revoked)));
+        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, guard: _guard, onRevoked: _revoked)));
 
   void _openPerformance([String? metric]) => Navigator.push(context, MaterialPageRoute(builder: (_) => PerformancePage(
         client: client, serverId: widget.profile.id, serverName: widget.profile.name, cache: widget.manager.cache,
@@ -88,13 +109,13 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openEvent(AppEvent e) {
     switch (e.screen) {
       case 'service':
-        Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
+        Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
       case 'performance':
         if (_canHistory) _openPerformance('${e.params['metric'] ?? ''}');
       case 'backups':
         if (_canBackups) _openBackups();
       case 'updates':
-        Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart)));
+        Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard)));
       default:
         showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => Padding(
           padding: EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -125,18 +146,16 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _signOut() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Unpair ${widget.profile.name}?'),
-        content: Text('This phone is removed from that panel and its sign-in is deleted from the phone. Your other servers are not affected.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('Unpair')),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    final ok = await confirmAction(context, _guard, ConfirmSpec(
+      title: 'Unpair ${widget.profile.name}?', action: 'Unpair', destructive: true,
+      authReason: 'Unpair ${widget.profile.name}',
+      impacts: const [
+        'This phone is removed from that panel and its sign-in is deleted from the phone.',
+        'Your other servers are not affected.',
+        'To use this server again you pair it again with a new code.',
+      ],
+    ));
+    if (!ok || !mounted) return;
     try { await client.unpair(); } on ApiError catch (_) {}   // best effort; this phone forgets the server either way
     await widget.manager.remove(widget.profile.id);
   }
@@ -222,6 +241,8 @@ class _DashboardPageState extends State<DashboardPage> {
             onSelected: (v) {
               if (v == 'out') {
                 _signOut();
+              } else if (v == 'safety') {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => SafetyPage(safety: widget.safety)));
               } else if (v == 'servers') {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => ManageServersPage(manager: widget.manager)));
               } else {
@@ -234,6 +255,7 @@ class _DashboardPageState extends State<DashboardPage> {
               PopupMenuItem(value: 'dark', child: _themeRow('Dark', ThemeMode.dark)),
               const PopupMenuDivider(),
               const PopupMenuItem(value: 'servers', child: Text('Manage servers')),
+              const PopupMenuItem(value: 'safety', child: Text('Safety settings')),
               const PopupMenuItem(value: 'out', child: Text('Unpair this server')),
             ],
           ),
@@ -276,13 +298,13 @@ class _DashboardPageState extends State<DashboardPage> {
               Expanded(child: ActionTile(
                 icon: Icons.dns_rounded, color: context.c.brand, title: 'Services',
                 subtitle: _canServices ? 'Logs, start, stop, restart' : 'Status and logs',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard))),
               )),
               SizedBox(width: 12),
               Expanded(child: ActionTile(
                 icon: Icons.system_update_alt_rounded, color: d.rebootRequired ? context.c.warn : context.c.ok, title: 'Updates',
                 subtitle: d.rebootRequired ? 'A restart is needed' : 'Install updates, schedule a restart',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard))),
               )),
             ]),
             if (_canHistory || _canBackups) ...[
