@@ -8,4 +8,6 @@ Backups (panel 6.7.0): `backups_idle`, `backups_failed`, `backups_running`, `bac
 
 Maintenance (panel 6.8.0): `maintenance_empty`, `maintenance_started` (201), `maintenance_active`, `maintenance_done`, `maintenance_scheduled`, `units_dependents`, `notifications_with_held` (events carry `muted`). Produced by the panel's real route code; service names are scripted.
 
+Approvals (panel 6.10.0): `approvals_empty`, `approvals_requested` (201), `approvals_pending_admin`, `approvals_approved`, `approvals_rejected`, `approvals_own_403`, `approvals_failed_409`, `approvals_policy_set`. Produced by the panel's real route code with the reboot, update and backup commands replaced by recorders.
+
 Records (panel 6.9.0): `audit_page`, `audit_filtered`, `timeline`, `incidents`. Produced by the panel's real route code over a scripted audit log and alert history.

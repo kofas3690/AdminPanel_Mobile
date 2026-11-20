@@ -17,7 +17,8 @@ class BackupsPage extends StatefulWidget {
   final bool canRun; // the backup_run capability
   final Guard guard;
   final Future<void> Function() onRevoked; // the panel said 401
-  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, required this.guard, required this.onRevoked});
+  final VoidCallback? onRequestApproval; // set when the panel makes backups approval-only for phones
+  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, required this.guard, required this.onRevoked, this.onRequestApproval});
   @override
   State<BackupsPage> createState() => _BackupsPageState();
 }
@@ -186,6 +187,12 @@ class _BackupsPageState extends State<BackupsPage> {
 
   Widget _runButton(BackupOverview v) {
     if (!widget.canRun) {
+      if (widget.onRequestApproval != null) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(width: double.infinity, child: FilledButton.tonalIcon(onPressed: widget.onRequestApproval, icon: const Icon(Icons.how_to_reg_rounded), label: const Text('Ask for approval to back up'))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('Backups from the phone need a second administrator to approve.', style: TextStyle(color: context.c.muted, fontSize: 13))),
+        ]);
+      }
       return Text('Your role cannot start backups from the phone.', style: TextStyle(color: context.c.muted, fontSize: 13));
     }
     final enabled = v.canRun && !acting;

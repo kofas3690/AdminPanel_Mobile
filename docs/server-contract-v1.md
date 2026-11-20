@@ -144,6 +144,12 @@ Capability: `features.metrics_history` and `capabilities.view`. Call: `GET /api/
 - The last good answer per server and range is saved in the app's cache folder and shown, labelled with its age, when the panel can't be reached. A 404 means the panel is older than 6.6.0; the tile is only shown when the capability says the feature exists.
 - Unknown fields are ignored; a reply without `from`, `to` and `step_seconds` is treated as "not a history answer".
 
+## Approvals (panel 6.10.0)
+`features.approvals`; `capabilities.approval_request` (operators and admins, full phone), `approval_decide` (admins, full phone), `approval_needed_updates` and `approval_needed_backup` (the policy; when true `updates_run` / `backup_run` are false for phones).
+- `GET /approvals` returns `pending[]`, `recent[]`, `policy {updates_install, backup_run}` and `ttl_seconds`. Each item: `id`, `action` (`reboot`, `updates_install`, `backup_run`), `label`, `note`, `state` (`pending`, `done`, `failed`, `rejected`, `cancelled`, `expired`), `requester`, `created`, `expires`, `seconds_left`, `decider`, `decided`, `result`, `mine`, `can_approve`, `can_cancel`. The app never treats an unknown state as pending and shows `can_approve` / `can_cancel` as the panel says.
+- `POST /approvals` (`action`, `note`), `POST /approvals/{id}/approve | reject | cancel`, `PUT /approvals/policy` (`updates_install`, `backup_run`); all need an `Idempotency-Key`, which the app keeps until it has a definite answer. 403 for your own request, 409 when no longer pending or when the action could not run (for example while apt is running).
+- No alert is sent for a new request; the screen polls every 15 seconds and the dashboard tile reads the count when the dashboard loads.
+
 ## Records (panel 6.9.0)
 Administrators only (`capabilities.audit_view`, `features.audit`, `features.timeline`).
 - `GET /audit?actor=&action=&result=ok|failed|denied&q=&range=1h|24h|7d|30d|&from=&to=&cursor=&limit=` returns `items` (newest first: `id`, `t`, `actor`, `action`, `label`, `result`, `target`, `via`, `phone`, `request_id`, `ip`, `ip_masked`, `detail` with whitelisted keys only), `matching`, `next_cursor` (opaque, stable), `capped`, `window`, and on the first page `actors` and `actions` for the pickers. `limit` is at most 100.

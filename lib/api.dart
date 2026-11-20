@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'backups.dart';
 import 'maintenance.dart';
+import 'approvals.dart';
 import 'records.dart';
 import 'models.dart';
 
@@ -136,6 +137,26 @@ class PanelClient {
 
   /// Ends the window in progress, or cancels a planned one.
   Future<void> endMaintenance(int id, String key) => _send('POST', '$_m/$id/end', headers: {'Idempotency-Key': key});
+
+  static const _a = '/api/mobile/v1/approvals';
+
+  Future<ApprovalsOverview> approvals() async {
+    final o = ApprovalsOverview.tryParse(await _send('GET', _a));
+    if (o == null) throw const ApiError(0, 'The panel sent an approvals answer this app does not understand.');
+    return o;
+  }
+
+  /// Asks for [action] (one of [approvalActionNames]) to be approved by a different administrator. [key] makes a retry safe.
+  Future<void> requestApproval(String key, String action, {String note = ''}) =>
+      _send('POST', _a, headers: {'Idempotency-Key': key}, body: {'action': action, if (note.isNotEmpty) 'note': note});
+
+  /// Approving runs the action on the server right away. The panel refuses your own request.
+  Future<void> approve(int id, String key) => _send('POST', '$_a/$id/approve', headers: {'Idempotency-Key': key});
+  Future<void> rejectApproval(int id, String key) => _send('POST', '$_a/$id/reject', headers: {'Idempotency-Key': key});
+  Future<void> cancelApproval(int id, String key) => _send('POST', '$_a/$id/cancel', headers: {'Idempotency-Key': key});
+
+  Future<void> setApprovalPolicy(String key, {bool? updates, bool? backup}) =>
+      _send('PUT', '$_a/policy', headers: {'Idempotency-Key': key}, body: {if (updates != null) 'updates_install': updates, if (backup != null) 'backup_run': backup});
 
   /// Running services that need [unit]. Null when the panel cannot say (older panel or an error): never blocks an action.
   Future<Dependents?> dependents(String unit) async {

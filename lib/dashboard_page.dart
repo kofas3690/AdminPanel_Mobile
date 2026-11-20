@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'approvals_page.dart';
 import 'backups_page.dart';
 import 'records_page.dart';
 import 'confirm.dart';
@@ -101,6 +102,23 @@ class _DashboardPageState extends State<DashboardPage> {
         client: client, serverName: widget.profile.name, canManage: caps?.maintenance ?? false, guard: _guard,
         onRevoked: _revoked, onChanged: _loadMaint)));
 
+  bool get _canApprovals => (caps?.feature('approvals') ?? false) && ((caps?.approvalRequest ?? false) || (caps?.approvalDecide ?? false));
+  int? approvalsWaiting; // pending requests this phone could act on (the tile only; a failure just hides the number)
+
+  Future<void> _loadApprovals() async {
+    if (!_canApprovals) return;
+    try {
+      final o = await client.approvals();
+      if (mounted) setState(() => approvalsWaiting = o.pending.length);
+    } catch (_) {
+      // a convenience: never an error on the dashboard
+    }
+  }
+
+  void _openApprovals([String? initial]) => Navigator.push(context, MaterialPageRoute(builder: (_) => ApprovalsPage(
+        client: client, serverName: widget.profile.name, guard: _guard, canRequest: caps?.approvalRequest ?? false, canDecide: caps?.approvalDecide ?? false,
+        initialRequest: initial, onRevoked: _revoked, onChanged: _loadApprovals)));
+
   bool get _canRecords => (caps?.feature('audit') ?? false) && (caps?.auditView ?? false);
   void _openRecords() => Navigator.push(context, MaterialPageRoute(builder: (_) => RecordsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
 
@@ -141,7 +159,8 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _openBackups() => Navigator.push(context, MaterialPageRoute(builder: (_) => BackupsPage(
-        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, guard: _guard, onRevoked: _revoked)));
+        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, guard: _guard, onRevoked: _revoked,
+        onRequestApproval: (caps?.approvalNeededBackup ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('backup_run') : null)));
 
   void _openPerformance([String? metric]) => Navigator.push(context, MaterialPageRoute(builder: (_) => PerformancePage(
         client: client, serverId: widget.profile.id, serverName: widget.profile.name, cache: widget.manager.cache,
@@ -158,10 +177,12 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canBackups) _openBackups();
       case 'maintenance':
         if (_canMaintenance) _openMaintenance();
+      case 'approvals':
+        if (_canApprovals) _openApprovals();
       case 'audit':
         if (_canRecords) _openRecords();
       case 'updates':
-        Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard)));
+        Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
       default:
         showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => Padding(
           padding: EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -179,6 +200,7 @@ class _DashboardPageState extends State<DashboardPage> {
     if (caps == null) await _loadCaps();
     await _loadCounts();
     unawaited(_loadMaint());
+    unawaited(_loadApprovals());
     try {
       final r = await client.summary();
       final c = caps;
@@ -215,6 +237,7 @@ class _DashboardPageState extends State<DashboardPage> {
   // Until the panel has answered, nothing can be changed (the safe default).
   bool get _canBackupRun => caps?.backupRun ?? false;
   bool get _canServices => caps?.serviceActions ?? false;
+  VoidCallback? get _updatesApproval => (caps?.approvalNeededUpdates ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('updates_install') : null;
   bool get _canRunUpdates => caps?.updatesRun ?? false;
   bool get _canScheduleRestart => caps?.restartSchedule ?? false;
 
@@ -372,7 +395,7 @@ class _DashboardPageState extends State<DashboardPage> {
               Expanded(child: ActionTile(
                 icon: Icons.system_update_alt_rounded, color: d.rebootRequired ? context.c.warn : context.c.ok, title: 'Updates',
                 subtitle: d.rebootRequired ? 'A restart is needed' : 'Install updates, schedule a restart',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval))),
               )),
             ]),
             if (_canHistory || _canBackups) ...[
@@ -414,6 +437,18 @@ class _DashboardPageState extends State<DashboardPage> {
                         onTap: _openRecords,
                       )
                     : const SizedBox.shrink()),
+              ]),
+            ],
+            if (_canApprovals) ...[
+              SizedBox(height: 12),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: ActionTile(
+                  icon: Icons.how_to_reg_rounded, color: (approvalsWaiting ?? 0) > 0 ? context.c.warn : context.c.brand, title: 'Approvals',
+                  subtitle: (approvalsWaiting ?? 0) > 0 ? '$approvalsWaiting waiting' : 'Two people must agree',
+                  onTap: _openApprovals,
+                )),
+                SizedBox(width: 12),
+                const Expanded(child: SizedBox.shrink()),
               ]),
             ],
             if (d.backupLine != null && !_canBackups) ...[

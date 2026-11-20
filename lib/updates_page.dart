@@ -11,7 +11,8 @@ class UpdatesPage extends StatefulWidget {
   final bool canRunUpdates; // check and install
   final bool canScheduleRestart; // book or cancel a restart
   final Guard guard;
-  const UpdatesPage({super.key, required this.client, required this.canRunUpdates, required this.canScheduleRestart, required this.guard});
+  final VoidCallback? onRequestApproval; // set when the panel makes installing updates approval-only for phones
+  const UpdatesPage({super.key, required this.client, required this.canRunUpdates, required this.canScheduleRestart, required this.guard, this.onRequestApproval});
   @override
   State<UpdatesPage> createState() => _UpdatesPageState();
 }
@@ -191,6 +192,12 @@ class _UpdatesPageState extends State<UpdatesPage> {
                       Expanded(child: OutlinedButton(onPressed: busy || running ? null : () => _run('update'), child: Text('Check'))),
                       SizedBox(width: 10),
                       Expanded(flex: 2, child: FilledButton(onPressed: busy || running || (o?.packages.isEmpty ?? true) ? null : () => _run('upgrade'), child: Text('Install updates'))),
+                    ])
+                  else if (widget.onRequestApproval != null)
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: double.infinity, child: FilledButton.tonalIcon(onPressed: widget.onRequestApproval, icon: Icon(Icons.how_to_reg_rounded), label: Text('Ask for approval to install updates'))),
+                      SizedBox(height: 6),
+                      Text('Installing updates from the phone needs a second administrator to approve.', style: TextStyle(color: context.c.muted, fontSize: 13)),
                     ])
                   else
                     Notice('Look only: this phone cannot install updates.', color: context.c.muted),
