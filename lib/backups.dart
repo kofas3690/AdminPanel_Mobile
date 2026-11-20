@@ -1,0 +1,157 @@
+import 'dart:math';
+import 'models.dart';
+
+/// Backup management (panel 6.7.0, contract section 12). Everything is tolerant: a missing or odd field is
+/// "unknown", never a made-up value, and anything the app does not understand cannot start a backup.
+int? _i(Object? v) => v is num && v.isFinite ? v.toInt() : null;
+String? _s(Object? v) => v is String && v.isNotEmpty ? v : null;
+bool _b(Object? v) => v == true;
+
+const maxBackupRows = 100; // the panel sends at most 50; this only bounds a misbehaving server
+
+/// A fresh key for one action. 8 to 64 letters, digits, dots, dashes, underscores (what the panel accepts).
+/// The same key is re-sent when the connection drops, so the panel can answer "already done" instead of starting twice.
+String newIdempotencyKey([Random? rng]) {
+  final r = rng ?? Random.secure();
+  const hex = '0123456789abcdef';
+  return 'ap-${List.generate(24, (_) => hex[r.nextInt(16)]).join()}';
+}
+
+String fmtDuration(int? s) {
+  if (s == null || s < 0) return 'unknown';
+  if (s < 60) return '$s s';
+  if (s < 3600) return '${s ~/ 60} min ${s % 60} s';
+  return '${s ~/ 3600} h ${(s % 3600) ~/ 60} min';
+}
+
+/// "Every day at 02:00", "Every week at 02:00" or "Off".
+String scheduleText(String schedule, int? hour) {
+  final at = hour == null ? '' : ' at ${hour.toString().padLeft(2, '0')}:00';
+  switch (schedule) {
+    case 'daily':
+      return 'Every day$at';
+    case 'weekly':
+      return 'Every week$at';
+    case 'off':
+      return 'Off';
+    default:
+      return schedule.isEmpty ? 'Unknown' : schedule;
+  }
+}
+
+class BackupRun {
+  final int t; // Unix seconds on the panel's clock: when it finished
+  final int ageSeconds;
+  final bool ok, cancelled, available; // available: the copy still exists on the destination
+  final String? name, error, warning, destination;
+  final int? size, started, seconds, pruned;
+  const BackupRun({
+    required this.t, required this.ageSeconds, required this.ok, this.cancelled = false, this.available = false,
+    this.name, this.error, this.warning, this.destination, this.size, this.started, this.seconds, this.pruned,
+  });
+
+  static BackupRun? tryParse(Object? j) {
+    if (j is! Map) return null;
+    final t = _i(j['t']);
+    if (t == null) return null;
+    return BackupRun(
+      t: t, ageSeconds: _i(j['age_seconds']) ?? 0, ok: _b(j['ok']), cancelled: _b(j['cancelled']), available: _b(j['available']),
+      name: _s(j['name']), error: _s(j['error']), warning: _s(j['warning']), destination: _s(j['destination']),
+      size: _i(j['size']), started: _i(j['started']), seconds: _i(j['seconds']), pruned: _i(j['pruned']),
+    );
+  }
+
+  String get outcome => cancelled ? 'Cancelled' : ok ? 'Succeeded' : 'Failed';
+}
+
+class BackupHealth {
+  final String level; // ok | warning | critical | off
+  final String title, detail;
+  const BackupHealth(this.level, this.title, this.detail);
+}
+
+class BackupConfig {
+  final String schedule;
+  final int? hour, keep;
+  final List<String> sources;
+  final String destinationLabel;
+  final bool destinationReady;
+  const BackupConfig({this.schedule = 'off', this.hour, this.keep, this.sources = const [], this.destinationLabel = '', this.destinationReady = false});
+}
+
+class BackupOverview {
+  final String state; // idle | starting | running (anything else is treated as busy-unknown and cannot be started)
+  final bool enabled, canRun;
+  final String? blockedReason;
+  final BackupConfig config;
+  final int? runningSince, elapsedSeconds, partialBytes;
+  final BackupRun? last, lastSuccess;
+  final BackupHealth health;
+  final int copiesCount, copiesBytes;
+  final int? newestT, oldestT, diskFree, diskTotal;
+  final int keep;
+  final bool removesOldest;
+
+  const BackupOverview({
+    required this.state, this.enabled = false, this.canRun = false, this.blockedReason, this.config = const BackupConfig(),
+    this.runningSince, this.elapsedSeconds, this.partialBytes, this.last, this.lastSuccess,
+    this.health = const BackupHealth('warning', 'Backup status unknown', ''),
+    this.copiesCount = 0, this.copiesBytes = 0, this.newestT, this.oldestT, this.diskFree, this.diskTotal,
+    this.keep = 0, this.removesOldest = false,
+  });
+
+  bool get busy => state != 'idle';
+  bool get running => state == 'running';
+
+  static BackupOverview? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['state'] is! String) return null;
+    final c = d['config'] is Map ? d['config'] as Map : const {};
+    final dest = c['destination'] is Map ? c['destination'] as Map : const {};
+    final src = c['sources'] is List ? c['sources'] as List : const [];
+    final run = d['running'] is Map ? d['running'] as Map : null;
+    final h = d['health'] is Map ? d['health'] as Map : const {};
+    final cp = d['copies'] is Map ? d['copies'] as Map : const {};
+    final rt = d['retention'] is Map ? d['retention'] as Map : const {};
+    final state = d['state'] as String;
+    return BackupOverview(
+      state: state,
+      enabled: _b(d['enabled']),
+      canRun: _b(d['can_run']) && state == 'idle', // never start unless the panel says it is safe AND nothing is running
+      blockedReason: _s(d['run_blocked_reason']),
+      config: BackupConfig(
+        schedule: _s(c['schedule']) ?? 'off', hour: _i(c['hour']), keep: _i(c['keep']),
+        sources: [for (final s in src) if (s is String) s],
+        destinationLabel: _s(dest['label']) ?? '', destinationReady: _b(dest['ready']),
+      ),
+      runningSince: run == null ? null : _i(run['since']),
+      elapsedSeconds: run == null ? null : _i(run['elapsed_seconds']),
+      partialBytes: run == null ? null : _i(run['partial_bytes']),
+      last: BackupRun.tryParse(d['last']),
+      lastSuccess: BackupRun.tryParse(d['last_success']),
+      health: BackupHealth(_s(h['level']) ?? 'warning', _s(h['title']) ?? 'Backup status unknown', _s(h['detail']) ?? ''),
+      copiesCount: _i(cp['count']) ?? 0, copiesBytes: _i(cp['bytes']) ?? 0,
+      newestT: _i(cp['newest_t']), oldestT: _i(cp['oldest_t']),
+      diskFree: _i(cp['disk_free_bytes']), diskTotal: _i(cp['disk_total_bytes']),
+      keep: _i(rt['keep']) ?? 0, removesOldest: _b(rt['next_run_removes_oldest']),
+    );
+  }
+}
+
+class BackupHistory {
+  final List<BackupRun> items;
+  final int count;
+  const BackupHistory(this.items, this.count);
+
+  static BackupHistory? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['items'] is! List) return null;
+    final out = <BackupRun>[];
+    for (final e in d['items'] as List) {
+      final r = BackupRun.tryParse(e);
+      if (r != null) out.add(r);
+      if (out.length >= maxBackupRows) break;
+    }
+    return BackupHistory(out, _i(d['count']) ?? out.length);
+  }
+}

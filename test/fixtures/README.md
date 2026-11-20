@@ -1,0 +1,7 @@
+These files are real answers captured from a panel 6.6.0 test server (tests run against its own code), not hand-written mock-ups.
+Each file is {"status", "request_id_header", "body"}. Regenerate them with the panel's contract test when the contract changes.
+Names, tokens and ids in them are throw-away test values.
+
+Performance history: `metrics_history_1h` (1 hour with a 6-minute hole, one failed temperature reading and a temperature that stops partway), `metrics_history_empty` (a panel that has recorded nothing yet), `error_range_422` (a bad `range`). The timestamps are the moment the fixtures were captured; tests only use them relative to each other.
+
+Backups (panel 6.7.0): `backups_idle`, `backups_failed`, `backups_running`, `backups_run_started`, `backups_history`, `backups_copy`, `backups_cancel_none` (409). Produced by the panel's real route code over a scripted backup helper (no real archives), so sizes and names are synthetic.

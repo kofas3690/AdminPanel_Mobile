@@ -1,0 +1,45 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:adminpanel_mobile/ui.dart';
+
+Widget host(AppColors c, Brightness b) => MaterialApp(
+      theme: buildTheme(c, b),
+      home: Scaffold(
+        body: ListView(children: [
+          const Panel(child: Text('panel')),
+          const Pill('Running', Color(0xFF16A34A)),
+          const IconBadge(Icons.dns_rounded, Color(0xFF2563EB)),
+          const SectionTitle('Title'),
+          const Ring(percent: 78, label: 'Memory', caption: '3 GB of 4 GB'),
+          const Ring(percent: null, label: 'CPU'),
+          const Notice('Something went wrong'),
+          ActionTile(icon: Icons.dns_rounded, color: const Color(0xFF2563EB), title: 'Services', subtitle: 'Logs', onTap: () {}),
+          Builder(builder: (context) => unitPill(context, 'failed', 'failed')),
+        ]),
+      ),
+    );
+
+void main() {
+  for (final entry in {'light': [AppColors.light, Brightness.light], 'dark': [AppColors.dark, Brightness.dark]}.entries) {
+    testWidgets('shared widgets build in the ${entry.key} theme', (tester) async {
+      await tester.pumpWidget(host(entry.value[0] as AppColors, entry.value[1] as Brightness));
+      expect(find.text('panel'), findsOneWidget);
+      expect(find.text('78%'), findsOneWidget);
+      expect(find.text('Failed'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('the two palettes differ and blend', () {
+    expect(AppColors.light.bg, isNot(AppColors.dark.bg));
+    final mid = AppColors.light.lerp(AppColors.dark, 0.5);
+    expect(mid.bg, isNot(AppColors.light.bg));
+    expect(AppColors.light.lerp(null, 0.5).bg, AppColors.light.bg);
+  });
+
+  test('ring colour warns at 75 and fails at 90', () {
+    expect(Ring.colorFor(AppColors.light, 10), AppColors.light.brand);
+    expect(Ring.colorFor(AppColors.light, 80), AppColors.light.warn);
+    expect(Ring.colorFor(AppColors.light, 95), AppColors.light.bad);
+  });
+}

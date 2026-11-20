@@ -1,0 +1,311 @@
+import 'package:flutter/material.dart';
+import 'api.dart';
+import 'models.dart';
+import 'pair_page.dart';
+import 'profiles.dart';
+import 'servers.dart';
+import 'ui.dart';
+
+Color statusColor(BuildContext context, String s) => switch (s) {
+      'ok' => context.c.ok,
+      'warning' => context.c.warn,
+      'critical' || 'revoked' => context.c.bad,
+      _ => context.c.muted,
+    };
+
+String _checked(ServerProfile s) {
+  if (s.checkedAt == 0) return '';
+  final age = DateTime.now().millisecondsSinceEpoch ~/ 1000 - s.checkedAt;
+  return ' - ${formatAge(age < 0 ? 0 : age)}';
+}
+
+/// The server switcher: every paired server with its last known health, all refreshed when it opens.
+Future<void> showServerPicker(BuildContext context, ServerManager m) {
+  final nav = Navigator.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _PickerSheet(manager: m, nav: nav),
+  );
+}
+
+class _PickerSheet extends StatefulWidget {
+  final ServerManager manager;
+  final NavigatorState nav;
+  const _PickerSheet({required this.manager, required this.nav});
+  @override
+  State<_PickerSheet> createState() => _PickerSheetState();
+}
+
+class _PickerSheetState extends State<_PickerSheet> {
+  @override
+  void initState() { super.initState(); widget.manager.refreshAll(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.manager;
+    return SafeArea(
+      child: ListenableBuilder(
+        listenable: m,
+        builder: (context, _) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 8, 4),
+              child: Row(children: [
+                Expanded(child: Text('Servers', style: TextStyle(color: context.c.ink, fontSize: 20, fontWeight: FontWeight.w800))),
+                IconButton(tooltip: 'Check all now', icon: const Icon(Icons.refresh_rounded), onPressed: () => m.refreshAll(force: true)),
+              ]),
+            ),
+            Flexible(
+              child: ListView(shrinkWrap: true, padding: EdgeInsets.fromLTRB(12, 0, 12, 8), children: [
+                for (final s in m.servers) _row(context, m, s),
+              ]),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Row(children: [
+                Expanded(child: OutlinedButton.icon(
+                  icon: const Icon(Icons.add_rounded), label: Text('Add server'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    widget.nav.push(MaterialPageRoute(builder: (_) => PairPage(
+                      onPaired: (p) => m.tryAdd(p), check: (p) => m.plan(p.host, p.fingerprint).error)));
+                  },
+                )),
+                SizedBox(width: 10),
+                Expanded(child: OutlinedButton.icon(
+                  icon: const Icon(Icons.tune_rounded), label: Text('Manage'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    widget.nav.push(MaterialPageRoute(builder: (_) => ManageServersPage(manager: m)));
+                  },
+                )),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, ServerManager m, ServerProfile s) {
+    final isActive = s.id == m.activeId;
+    final busy = m.checking.contains(s.id);
+    return Padding(
+      padding: EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: isActive ? Palette.tint(context.c.brand) : context.c.card,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () { Navigator.pop(context); m.select(s.id); },
+          child: Padding(
+            padding: EdgeInsets.all(12),
+            child: Row(children: [
+              IconBadge(s.iconData, s.tint),
+              SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15)),
+                SizedBox(height: 2),
+                Text(busy ? 'Checking...' : '${s.pairing.host}${_checked(s)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+              ])),
+              SizedBox(width: 8),
+              Pill(statusLabel(s.status), statusColor(context, s.status)),
+              if (isActive) Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_circle_rounded, color: context.c.brand, size: 20)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rename, recolour, re-pair or unpair each server on its own.
+class ManageServersPage extends StatelessWidget {
+  final ServerManager manager;
+  const ManageServersPage({super.key, required this.manager});
+
+  Future<void> _unpair(BuildContext context, ServerProfile s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Unpair ${s.name}?'),
+        content: Text('This phone is removed from that panel and its sign-in is deleted from the phone. Your other servers are not affected. To use it again you pair again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: context.c.bad), onPressed: () => Navigator.pop(c, true), child: Text('Unpair')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (!s.revoked) {
+      final c = PanelClient(s.pairing.host, s.pairing.fingerprint, token: s.pairing.token);
+      try { await c.unpair(); } catch (_) {} // best effort: the phone forgets the server either way
+      c.close();
+    }
+    await manager.remove(s.id);
+  }
+
+  void _edit(BuildContext context, ServerProfile s) => showModalBottomSheet<void>(
+        context: context, isScrollControlled: true, showDragHandle: true,
+        builder: (_) => _EditSheet(manager: manager, profile: s),
+      );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text('Manage servers')),
+        body: ListenableBuilder(
+          listenable: manager,
+          builder: (context, _) => ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+            for (final s in manager.servers)
+              Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: Panel(
+                  padding: EdgeInsets.fromLTRB(12, 12, 4, 12),
+                  child: Row(children: [
+                    IconBadge(s.iconData, s.tint),
+                    SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15.5)),
+                      SizedBox(height: 2),
+                      Text('${s.pairing.host}${s.pairing.user.isEmpty ? '' : ' - ${s.pairing.user}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+                      SizedBox(height: 6),
+                      Wrap(spacing: 6, children: [
+                        Pill(statusLabel(s.status), statusColor(context, s.status)),
+                        if (s.pairing.readOnly) Pill('Look only', context.c.muted),
+                        if (s.id == manager.activeId) Pill('On screen', context.c.brand),
+                      ]),
+                    ])),
+                    PopupMenuButton<String>(
+                      onSelected: (v) {
+                        if (v == 'edit') {
+                          _edit(context, s);
+                        } else if (v == 'repair') {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => PairPage(
+                            repair: s, onPaired: (p) => manager.tryAdd(p, replaceId: s.id),
+                            check: (p) => manager.plan(p.host, p.fingerprint, replaceId: s.id).error)));
+                        } else {
+                          _unpair(context, s);
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Rename, colour and icon')),
+                        PopupMenuItem(value: 'repair', child: Text('Re-pair')),
+                        PopupMenuItem(value: 'unpair', child: Text('Unpair')),
+                      ],
+                    ),
+                  ]),
+                ),
+              ),
+            SizedBox(height: 6),
+            FilledButton.icon(
+              icon: const Icon(Icons.add_rounded), label: Text('Add server'),
+              onPressed: manager.servers.length >= maxServers ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PairPage(
+                onPaired: (p) => manager.tryAdd(p), check: (p) => manager.plan(p.host, p.fingerprint).error))),
+            ),
+            SizedBox(height: 12),
+            Notice('Each server is separate: its own sign-in, alerts and cached data. A server whose panel refuses this phone shows as Revoked and the others keep working. The certificate a server was paired with never changes unless you choose Re-pair.', color: context.c.muted),
+          ]),
+        ),
+      );
+}
+
+class _EditSheet extends StatefulWidget {
+  final ServerManager manager;
+  final ServerProfile profile;
+  const _EditSheet({required this.manager, required this.profile});
+  @override
+  State<_EditSheet> createState() => _EditSheetState();
+}
+
+class _EditSheetState extends State<_EditSheet> {
+  late final TextEditingController name = TextEditingController(text: widget.profile.name);
+  late int color = widget.profile.color % serverColors.length;
+  late int icon = widget.profile.icon % serverIcons.length;
+
+  @override
+  void dispose() { name.dispose(); super.dispose(); }
+
+  Future<void> _save() async {
+    final nav = Navigator.of(context);
+    await widget.manager.rename(widget.profile.id, name.text);
+    await widget.manager.restyle(widget.profile.id, color: color, icon: icon);
+    nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextField(controller: name, maxLength: 40, decoration: InputDecoration(labelText: 'Name')),
+          SizedBox(height: 8),
+          Text('Colour', style: TextStyle(color: context.c.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          SizedBox(height: 8),
+          Wrap(spacing: 12, children: [
+            for (var i = 0; i < serverColors.length; i++)
+              GestureDetector(
+                onTap: () => setState(() => color = i),
+                child: Container(
+                  width: 36, height: 36,
+                  decoration: BoxDecoration(color: serverColors[i], shape: BoxShape.circle, border: Border.all(color: color == i ? context.c.ink : Colors.transparent, width: 3)),
+                ),
+              ),
+          ]),
+          SizedBox(height: 16),
+          Text('Icon', style: TextStyle(color: context.c.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          SizedBox(height: 8),
+          Wrap(spacing: 12, children: [
+            for (var i = 0; i < serverIcons.length; i++)
+              GestureDetector(
+                onTap: () => setState(() => icon = i),
+                child: Container(
+                  width: 44, height: 44,
+                  decoration: BoxDecoration(
+                    color: icon == i ? Palette.tint(serverColors[color]) : Colors.transparent, borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: icon == i ? serverColors[color] : context.c.border)),
+                  child: Icon(serverIcons[i], color: serverColors[color]),
+                ),
+              ),
+          ]),
+          SizedBox(height: 20),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: _save, child: Text('Save'))),
+        ]),
+      );
+}
+
+/// Shown instead of the dashboard when the panel refused this phone's sign-in (401): revoked on the panel, or the
+/// person was removed. Only this server is affected; the others are one tap away.
+class RevokedPage extends StatelessWidget {
+  final ServerManager manager;
+  final ServerProfile profile;
+  const RevokedPage({super.key, required this.manager, required this.profile});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: Text(profile.name, overflow: TextOverflow.ellipsis),
+          actions: [if (manager.servers.length > 1) IconButton(tooltip: 'Servers', icon: const Icon(Icons.swap_horiz_rounded), onPressed: () => showServerPicker(context, manager))],
+        ),
+        body: Padding(
+          padding: EdgeInsets.fromLTRB(24, 32, 24, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Align(alignment: Alignment.centerLeft, child: IconBadge(Icons.lock_person_rounded, context.c.bad, size: 56)),
+            SizedBox(height: 18),
+            Text('This phone was signed out', style: TextStyle(color: context.c.ink, fontSize: 24, fontWeight: FontWeight.w800)),
+            SizedBox(height: 8),
+            Text('${profile.pairing.host} no longer accepts this phone. It was probably unpaired on the panel or the account was removed. Your other servers are not affected.', style: TextStyle(color: context.c.muted, fontSize: 14.5, height: 1.4)),
+            SizedBox(height: 24),
+            FilledButton.icon(
+              icon: const Icon(Icons.qr_code_scanner_rounded), label: Text('Pair again'),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PairPage(
+                repair: profile, onPaired: (p) => manager.tryAdd(p, replaceId: profile.id),
+                check: (p) => manager.plan(p.host, p.fingerprint, replaceId: profile.id).error))),
+            ),
+            SizedBox(height: 10),
+            OutlinedButton(onPressed: () => manager.remove(profile.id), child: Text('Remove this server from the phone')),
+          ]),
+        ),
+      );
+}
