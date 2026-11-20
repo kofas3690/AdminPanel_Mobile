@@ -98,6 +98,13 @@ else:
             ts = [p["t"] for p in m["points"]]; assert ts == sorted(ts), "points must be in time order"
         st, bad, _ = call(pin, "GET", "/api/mobile/v1/metrics/history?range=5y", token=token); assert st == 422 and bad["ok"] is False, (st, bad)
         print("metrics history ok:", m["coverage"]["samples"], "samples in 24h, collector stale:", m["collector"]["stale"])
+    if d["features"].get("backups"):   # read-only: this check never starts or cancels a backup
+        st, bo, _ = call(pin, "GET", "/api/mobile/v1/backups", token=token); assert st == 200 and bo["ok"], (st, bo)
+        b = bo["data"]; assert b["state"] in ("idle", "starting", "running") and all(k in b for k in ("can_run", "config", "health", "copies", "retention")), list(b)
+        assert "dest_path" not in str(b), "host paths must not reach the phone"
+        st, bh, _ = call(pin, "GET", "/api/mobile/v1/backups/history?limit=5", token=token); assert st == 200 and len(bh["data"]["items"]) <= 5, (st, bh)
+        st, bad, _ = call(pin, "POST", "/api/mobile/v1/backups/run", token=token); assert st in (400, 403), (st, bad)   # no Idempotency-Key (or no right): refused, nothing started
+        print("backups ok:", b["state"], "copies:", b["copies"]["count"])
     st, e, _ = call(pin, "GET", "/api/mobile/v1/capabilities"); assert st == 401 and e["ok"] is False and e["error"]["code"] == "unauthorized", (st, e)
 st, _, _ = call(pin, "POST", "/api/mobile/unpair", token=token); assert st == 200
 st, _, _ = call(pin, "GET", "/api/mobile/summary", token=token); assert st == 401, "token must be dead after unpair"

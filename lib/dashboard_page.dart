@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'backups_page.dart';
 import 'models.dart';
 import 'notifications_page.dart';
 import 'performance_page.dart';
@@ -57,6 +58,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   bool get _canHistory => (caps?.feature('metrics_history') ?? false) && (caps?.view ?? false);
+  bool get _canBackups => (caps?.feature('backups') ?? false) && (caps?.view ?? false);
   bool get _canAlerts => (caps?.feature('notifications') ?? false) && (caps?.view ?? false);
 
   Future<void> _loadCounts() async {
@@ -75,6 +77,9 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  void _openBackups() => Navigator.push(context, MaterialPageRoute(builder: (_) => BackupsPage(
+        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, onRevoked: _revoked)));
+
   void _openPerformance([String? metric]) => Navigator.push(context, MaterialPageRoute(builder: (_) => PerformancePage(
         client: client, serverId: widget.profile.id, serverName: widget.profile.name, cache: widget.manager.cache,
         onRevoked: _revoked, initialMetric: metric == null || metric.isEmpty ? null : metric)));
@@ -86,6 +91,8 @@ class _DashboardPageState extends State<DashboardPage> {
         Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
       case 'performance':
         if (_canHistory) _openPerformance('${e.params['metric'] ?? ''}');
+      case 'backups':
+        if (_canBackups) _openBackups();
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart)));
       default:
@@ -108,7 +115,7 @@ class _DashboardPageState extends State<DashboardPage> {
       final r = await client.summary();
       final c = caps;
       final tooOld = c != null && !versionAtLeast(appVersion, c.minAppVersion);
-      if (mounted) setState(() { s = r; error = tooOld ? 'This panel needs AdminPanel Mobile ${c.minAppVersion} or newer. Update the app.' : null; });
+      if (mounted) setState(() { s = r; error = tooOld ? 'This panel needs AdminPanel Mobile ${c?.minAppVersion} or newer. Update the app.' : null; });
       await widget.manager.setStatus(widget.profile.id, statusFor(r), hostname: r.hostname);
     } on ApiError catch (e) {
       if (e.unauthorised) { await _revoked(); return; }   // revoked, expired or person removed
@@ -140,6 +147,7 @@ class _DashboardPageState extends State<DashboardPage> {
       ]);
 
   // Until the panel has answered, nothing can be changed (the safe default).
+  bool get _canBackupRun => caps?.backupRun ?? false;
   bool get _canServices => caps?.serviceActions ?? false;
   bool get _canRunUpdates => caps?.updatesRun ?? false;
   bool get _canScheduleRestart => caps?.restartSchedule ?? false;
@@ -277,19 +285,29 @@ class _DashboardPageState extends State<DashboardPage> {
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart))),
               )),
             ]),
-            if (_canHistory) ...[
+            if (_canHistory || _canBackups) ...[
               SizedBox(height: 12),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: ActionTile(
-                  icon: Icons.show_chart_rounded, color: const Color(0xFF7C3AED), title: 'Performance',
-                  subtitle: 'CPU, memory, disk and load over time',
-                  onTap: _openPerformance,
-                )),
+                Expanded(child: _canHistory
+                    ? ActionTile(
+                        icon: Icons.show_chart_rounded, color: const Color(0xFF7C3AED), title: 'Performance',
+                        subtitle: 'CPU, memory, disk and load over time',
+                        onTap: _openPerformance,
+                      )
+                    : const SizedBox.shrink()),
                 SizedBox(width: 12),
-                const Expanded(child: SizedBox.shrink()),
+                Expanded(child: _canBackups
+                    ? ActionTile(
+                        icon: Icons.backup_rounded,
+                        color: (d.backupLine ?? '').contains('FAILED') ? context.c.bad : context.c.brand,
+                        title: 'Backups',
+                        subtitle: d.backupLine ?? (_canBackupRun ? 'History, back up now' : 'Status and history'),
+                        onTap: _openBackups,
+                      )
+                    : const SizedBox.shrink()),
               ]),
             ],
-            if (d.backupLine != null) ...[
+            if (d.backupLine != null && !_canBackups) ...[
               SizedBox(height: 12),
               Panel(child: Row(children: [
                 IconBadge(Icons.backup_rounded, d.backupLine!.contains('FAILED') ? context.c.bad : context.c.brand),

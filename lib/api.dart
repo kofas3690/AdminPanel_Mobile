@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
+import 'backups.dart';
 import 'models.dart';
 
 class ApiError implements Exception {
@@ -40,11 +41,12 @@ class PanelClient {
 
   static String _short(String? f) => f == null || f.length < 16 ? '?' : '${f.substring(0, 16)}...';
 
-  Future<dynamic> _send(String method, String path, {Object? body, bool auth = true}) async {
+  Future<dynamic> _send(String method, String path, {Object? body, bool auth = true, Map<String, String>? headers}) async {
     try {
       final req = await _http.openUrl(method, Uri.parse('https://$host$path')).timeout(const Duration(seconds: 15));
       req.headers.set('Accept', 'application/json');
       if (auth && token != null) req.headers.set('Authorization', 'Bearer $token');
+      headers?.forEach((k, v) => req.headers.set(k, v));
       if (body != null) {
         req.headers.contentType = ContentType.json;
         req.add(utf8.encode(jsonEncode(body)));
@@ -85,6 +87,25 @@ class PanelClient {
   }
 
   static const _n = '/api/mobile/v1/notifications';
+  static const _b = '/api/mobile/v1/backups';
+
+  Future<BackupOverview> backups() async {
+    final o = BackupOverview.tryParse(await _send('GET', _b));
+    if (o == null) throw const ApiError(0, 'The panel sent a backup answer this app does not understand.');
+    return o;
+  }
+
+  Future<BackupHistory> backupHistory({int limit = 20}) async {
+    final h = BackupHistory.tryParse(await _send('GET', '$_b/history?limit=$limit'));
+    if (h == null) throw const ApiError(0, 'The panel sent a backup history this app does not understand.');
+    return h;
+  }
+
+  /// Starts a backup. [key] makes it safe to repeat: the panel never starts a second job for the same key.
+  Future<void> startBackup(String key) => _send('POST', '$_b/run', headers: {'Idempotency-Key': key});
+
+  /// Stops the running backup safely. Same key rule as [startBackup].
+  Future<void> cancelBackup(String key) => _send('POST', '$_b/cancel', headers: {'Idempotency-Key': key});
 
   /// [range] is 1h, 6h, 24h or 7d. Returns the decoded answer untouched, so the caller can keep it as the offline copy.
   Future<dynamic> metricsHistory(String range) =>

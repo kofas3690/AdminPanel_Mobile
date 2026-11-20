@@ -118,6 +118,15 @@ The panel keeps a log of events (section 7). It watches its own alert engine and
 - The single flat pairing of app 0.2 to 0.7 migrates once into the profile `srv0` (schema 2).
 - Adding fields to the server's replies never needs a migration; the app's parsers are tolerant.
 
+## Backups (panel 6.7.0)
+Capability: `features.backups` and `capabilities.view` to look; `capabilities.backup_run` to start or cancel. Calls under `/api/mobile/v1/backups` (field list and rules: the panel's docs/mobile-api-v1.md, section 12). What the app relies on:
+- `state` is `idle`, `starting` or `running`. The app enables **Back up now** only when `can_run` is true AND the state is `idle`; any unknown state counts as busy.
+- Starting and cancelling send an `Idempotency-Key`. The app makes the key when the person confirms and keeps it while the answer is unknown (connection dropped), so a retry repeats the same request; the panel replies with `Idempotent-Replay: true` instead of starting a second job. A definite answer (success or an error from the panel) discards the key.
+- 409 is a normal answer ("already running", "no backup is running", "started from a terminal"); its message is shown as is.
+- While busy the page polls every 3 s, otherwise every 20 s. `partial_bytes` and `elapsed_seconds` are display only; there is no percentage.
+- The history shows `ok`, `cancelled` and failures; `available` tells whether the copy still exists. Nothing about paths, credentials or archive contents is ever sent, and the app does not verify or restore.
+- A 404 means the panel is older than 6.7.0; the tile is only shown when the capability exists.
+
 ## Performance history (panel 6.6.0)
 Capability: `features.metrics_history` and `capabilities.view`. Call: `GET /api/mobile/v1/metrics/history?range=1h|6h|24h|7d` (full field list and rules: the panel's docs/mobile-api-v1.md, section 11). What the app relies on and how it behaves:
 - Times are the panel's Unix seconds. The app draws axis times in the phone's time zone and judges freshness with `current.age_seconds`, `collector.stale` and the envelope's `server_time`, never by comparing a panel timestamp with the phone's clock.

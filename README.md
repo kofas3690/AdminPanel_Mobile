@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.9.0)
+# AdminPanel mobile (companion app, 0.10.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -14,6 +14,12 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 - **While the app is closed:** *Alerts, Notification settings, Alerts while the app is closed*. Android runs a check about every 15 minutes (it chooses the exact time to save battery, so allow up to 15 to 30 minutes of delay), asks the panel what is new for this phone and shows a notification with the title only. It needs notification permission (Android asks) and the pinned connection to the panel to be reachable from the phone at that moment (for an SSH tunnel plus `adb reverse` setup, that means only while the tunnel is up, so for real use pair over Wi-Fi or a VPN). Unpairing stops the checks.
 - **Updating from 0.6.0:** this version uses newer plugins, so the project needs Flutter 3.38.1 or newer (`flutter upgrade`; `flutter pub get` will say if it is too old). Then, once, run `.\tools\android_notifications.ps1` (Windows) or `sh tools/android_notifications.sh` (Linux/macOS). It enables Android *core library desugaring* in `android/app/build.gradle(.kts)`, which the notification plugin requires. `setup.ps1` and `setup.sh` do this for you on a fresh project.
 - Push delivery (instant) is not built yet; the panel already records a provider for each phone, so it can be added without changing the screens.
+
+## Backups (0.10.0, needs panel 6.7.0)
+- **Backups** tile on the dashboard (shown only when the panel says it has `backups` and you may view). It shows whether the machine is protected (the same rules as the alert center), the last good backup, the last attempt if it failed, how many copies exist, the destination and its free space, the schedule, what is backed up, and a history of recent runs (tap one for details).
+- **Back up now** and **Cancel backup** appear only for roles that may run backups, always after a confirmation. Each action carries one `Idempotency-Key`; if the connection drops the same key is re-sent, so a retry can never start two backups. While a backup runs the page refreshes every 3 seconds and shows time elapsed and size written so far (no percentage: the total is not known in advance).
+- Cancel only works for backups started by the panel or the timer; the panel explains when it cannot. The app never sees host paths, share passwords or what is inside a copy, and does not verify or restore from the phone.
+- An alert about a failed or overdue backup opens this screen.
 
 ## Performance history (0.9.0, needs panel 6.6.0)
 - **Performance** tile on the dashboard (shown only when the panel says it has `metrics_history` and you may view). Ranges 1 h, 6 h, 24 h and 7 d, one chart each for CPU, memory, disk usage, load average and temperature, with lowest / average / highest from the panel's raw one-minute readings, a summary table (the accessible alternative to the charts) and a tap or drag on any chart to read a value.
@@ -72,6 +78,7 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 - `lib/servers_page.dart` server picker, manage servers, revoked screen
 - `lib/history.dart` performance-history model (tolerant parsing, gaps, growth, thresholds) and the offline file cache
 - `lib/performance_page.dart` the Performance screen and its chart painter
+- `lib/backups.dart` backup models, idempotency keys; `lib/backups_page.dart` the Backups screen
 - `lib/pair_page.dart` QR scan or typed details
 - `lib/services_page.dart` the services list and the per-service sheet (logs and buttons)
 - `lib/updates_page.dart` updates, install progress and the scheduled restart
