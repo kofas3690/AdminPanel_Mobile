@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.8.0)
+# AdminPanel mobile (companion app, 0.9.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -14,6 +14,14 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 - **While the app is closed:** *Alerts, Notification settings, Alerts while the app is closed*. Android runs a check about every 15 minutes (it chooses the exact time to save battery, so allow up to 15 to 30 minutes of delay), asks the panel what is new for this phone and shows a notification with the title only. It needs notification permission (Android asks) and the pinned connection to the panel to be reachable from the phone at that moment (for an SSH tunnel plus `adb reverse` setup, that means only while the tunnel is up, so for real use pair over Wi-Fi or a VPN). Unpairing stops the checks.
 - **Updating from 0.6.0:** this version uses newer plugins, so the project needs Flutter 3.38.1 or newer (`flutter upgrade`; `flutter pub get` will say if it is too old). Then, once, run `.\tools\android_notifications.ps1` (Windows) or `sh tools/android_notifications.sh` (Linux/macOS). It enables Android *core library desugaring* in `android/app/build.gradle(.kts)`, which the notification plugin requires. `setup.ps1` and `setup.sh` do this for you on a fresh project.
 - Push delivery (instant) is not built yet; the panel already records a provider for each phone, so it can be added without changing the screens.
+
+## Performance history (0.9.0, needs panel 6.6.0)
+- **Performance** tile on the dashboard (shown only when the panel says it has `metrics_history` and you may view). Ranges 1 h, 6 h, 24 h and 7 d, one chart each for CPU, memory, disk usage, load average and temperature, with lowest / average / highest from the panel's raw one-minute readings, a summary table (the accessible alternative to the charts) and a tap or drag on any chart to read a value.
+- **Honest data:** a metric the server does not have (temperature in most VMs) says *Unavailable*, never 0. A gap in the recording (panel stopped, machine off) stays a gap with no line across it. The panel's own warning levels are drawn as dashed lines, display only. Disk shows its growth per day once there are 6 hours of readings.
+- **Offline:** the last good answer for each server and range is kept as a small file in the app's cache folder (no secrets, deleted with the server). When the panel can't be reached the screen shows it labelled *saved data from N min ago* and the chart is greyed after the last real reading. It never looks live when it is not.
+- **Time:** timestamps come from the panel's clock; axis times are shown in your phone's time. How old something is comes from the panel's own clock, and a note appears if the two clocks differ by more than 2 minutes.
+- **From an alert:** opening a *Disk high* or *Memory high* alert goes straight to that chart.
+- Refreshes every minute while open, and by pulling down.
 
 ## Several servers (0.8.0)
 - **Server picker:** tap the server name in the top bar. Every paired server is listed with its colour, icon and last known health (Healthy, Warning, Critical, Offline, Revoked). Opening the list checks all of them at once; a server that is offline or refuses the phone never hides or logs out the others.
@@ -62,6 +70,8 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 - `lib/profiles.dart` the server profile (ID, name, colour, icon, pairing, last status), migration and parsing helpers
 - `lib/servers.dart` the server list: add, switch, rename, re-pair, revoke, remove, refresh all
 - `lib/servers_page.dart` server picker, manage servers, revoked screen
+- `lib/history.dart` performance-history model (tolerant parsing, gaps, growth, thresholds) and the offline file cache
+- `lib/performance_page.dart` the Performance screen and its chart painter
 - `lib/pair_page.dart` QR scan or typed details
 - `lib/services_page.dart` the services list and the per-service sheet (logs and buttons)
 - `lib/updates_page.dart` updates, install progress and the scheduled restart
@@ -69,6 +79,7 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 - `lib/dashboard_page.dart` the dashboard, refreshes every 15 s, signs out by itself if the token is revoked
 - `test/models_test.dart` parsing, pinning, summary, services and updates tests
 - `test/ui_test.dart` builds the shared widgets in both themes
+- `test/history_test.dart` real 6.6.0 history answers: gaps, missing metrics, tolerant parsing, the offline cache
 - `test/servers_test.dart` migration, three servers paired/switched/unpaired, 401 isolation, immutable fingerprint, limits, storage failures
 
 ## Not yet tested

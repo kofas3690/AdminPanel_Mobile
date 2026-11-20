@@ -86,6 +86,10 @@ class PanelClient {
 
   static const _n = '/api/mobile/v1/notifications';
 
+  /// [range] is 1h, 6h, 24h or 7d. Returns the decoded answer untouched, so the caller can keep it as the offline copy.
+  Future<dynamic> metricsHistory(String range) =>
+      _send('GET', '/api/mobile/v1/metrics/history?range=${Uri.encodeQueryComponent(range)}');
+
   /// Newest first; with [after] it is oldest first and only newer events (what the background check uses).
   Future<NotificationPage> notifications({String severity = '', String type = '', bool unread = false, int? after, String? cursor, bool forMe = false, int limit = 50}) async {
     final q = <String, String>{'limit': '$limit', if (severity.isNotEmpty) 'severity': severity, if (type.isNotEmpty) 'type': type,

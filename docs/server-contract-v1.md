@@ -117,3 +117,12 @@ The panel keeps a log of events (section 7). It watches its own alert engine and
 - A server's certificate fingerprint changes only through an explicit re-pair (with a warning); pairing the same address again with a different certificate is refused.
 - The single flat pairing of app 0.2 to 0.7 migrates once into the profile `srv0` (schema 2).
 - Adding fields to the server's replies never needs a migration; the app's parsers are tolerant.
+
+## Performance history (panel 6.6.0)
+Capability: `features.metrics_history` and `capabilities.view`. Call: `GET /api/mobile/v1/metrics/history?range=1h|6h|24h|7d` (full field list and rules: the panel's docs/mobile-api-v1.md, section 11). What the app relies on and how it behaves:
+- Times are the panel's Unix seconds. The app draws axis times in the phone's time zone and judges freshness with `current.age_seconds`, `collector.stale` and the envelope's `server_time`, never by comparing a panel timestamp with the phone's clock.
+- `points` hold bucket averages (`step_seconds` wide, about 240 at most). A hole longer than two steps is a gap and is not connected. `null` means not recorded or not available, and is never drawn as 0.
+- `summary` is exact (from the raw one-minute samples); `available` says whether the machine has the metric at all.
+- `thresholds` are the panel's alert levels, display only. A metric without one (CPU, load, temperature) gets no line.
+- The last good answer per server and range is saved in the app's cache folder and shown, labelled with its age, when the panel can't be reached. A 404 means the panel is older than 6.6.0; the tile is only shown when the capability says the feature exists.
+- Unknown fields are ignored; a reply without `from`, `to` and `step_seconds` is treated as "not a history answer".

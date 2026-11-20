@@ -90,6 +90,14 @@ else:
         st, dv, _ = call(pin, "POST", "/api/mobile/v1/notifications/devices", {"provider": "poll", "platform": "android", "app_version": "0.7.0"}, token=token); assert st == 200 and dv["data"]["registered"], (st, dv)
         st, dv, _ = call(pin, "DELETE", "/api/mobile/v1/notifications/devices/me", token=token); assert st == 200 and dv["data"]["registered"] is False, (st, dv)
         print("notifications ok:", un["data"]["unread"], "unread, latest", un["data"]["latest_seq"])
+    if d["features"].get("metrics_history"):
+        for rng in ("1h", "24h"):
+            st, mh, _ = call(pin, "GET", "/api/mobile/v1/metrics/history?range=" + rng, token=token); assert st == 200 and mh["ok"], (st, mh)
+            m = mh["data"]; assert m["range"] == rng and m["to"] > m["from"] and m["step_seconds"] >= 60 and len(m["points"]) <= 241, m["range"]
+            assert all(k in m for k in ("summary", "available", "current", "host", "thresholds", "coverage", "collector")), list(m)
+            ts = [p["t"] for p in m["points"]]; assert ts == sorted(ts), "points must be in time order"
+        st, bad, _ = call(pin, "GET", "/api/mobile/v1/metrics/history?range=5y", token=token); assert st == 422 and bad["ok"] is False, (st, bad)
+        print("metrics history ok:", m["coverage"]["samples"], "samples in 24h, collector stale:", m["collector"]["stale"])
     st, e, _ = call(pin, "GET", "/api/mobile/v1/capabilities"); assert st == 401 and e["ok"] is False and e["error"]["code"] == "unauthorized", (st, e)
 st, _, _ = call(pin, "POST", "/api/mobile/unpair", token=token); assert st == 200
 st, _, _ = call(pin, "GET", "/api/mobile/summary", token=token); assert st == 401, "token must be dead after unpair"

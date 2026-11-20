@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'models.dart';
 import 'notifications_page.dart';
+import 'performance_page.dart';
 import 'profiles.dart';
 import 'servers.dart';
 import 'servers_page.dart';
@@ -55,6 +56,7 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  bool get _canHistory => (caps?.feature('metrics_history') ?? false) && (caps?.view ?? false);
   bool get _canAlerts => (caps?.feature('notifications') ?? false) && (caps?.view ?? false);
 
   Future<void> _loadCounts() async {
@@ -73,11 +75,17 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  void _openPerformance([String? metric]) => Navigator.push(context, MaterialPageRoute(builder: (_) => PerformancePage(
+        client: client, serverId: widget.profile.id, serverName: widget.profile.name, cache: widget.manager.cache,
+        onRevoked: _revoked, initialMetric: metric == null || metric.isEmpty ? null : metric)));
+
   /// An alert opened from the list: go to the screen it is about (the panel checks the rights again on every action).
   void _openEvent(AppEvent e) {
     switch (e.screen) {
       case 'service':
         Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
+      case 'performance':
+        if (_canHistory) _openPerformance('${e.params['metric'] ?? ''}');
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart)));
       default:
@@ -269,6 +277,18 @@ class _DashboardPageState extends State<DashboardPage> {
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart))),
               )),
             ]),
+            if (_canHistory) ...[
+              SizedBox(height: 12),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: ActionTile(
+                  icon: Icons.show_chart_rounded, color: const Color(0xFF7C3AED), title: 'Performance',
+                  subtitle: 'CPU, memory, disk and load over time',
+                  onTap: _openPerformance,
+                )),
+                SizedBox(width: 12),
+                const Expanded(child: SizedBox.shrink()),
+              ]),
+            ],
             if (d.backupLine != null) ...[
               SizedBox(height: 12),
               Panel(child: Row(children: [
