@@ -6,6 +6,7 @@ import 'backups.dart';
 import 'maintenance.dart';
 import 'approvals.dart';
 import 'distro.dart';
+import 'freespace.dart';
 import 'preset_edit.dart';
 import 'presets.dart';
 import 'push.dart';
@@ -166,6 +167,13 @@ class PanelClient {
   static const _p = '/api/mobile/v1/presets';
   static const _t = '/api/mobile/v1/temporary';
   static const _push = '/api/mobile/v1/push';
+
+  /// What could give disk space back, and how full the disk is (panel 6.27.0). Read only.
+  Future<FreeSpace> freeSpace() async {
+    final o = FreeSpace.tryParse(await _send('GET', '$_v1/freespace'));
+    if (o == null) throw const ApiError(0, 'The panel sent a free-space answer this app does not understand.');
+    return o;
+  }
 
   Future<PresetsOverview> presets() async {
     final o = PresetsOverview.tryParse(await _send('GET', _p));

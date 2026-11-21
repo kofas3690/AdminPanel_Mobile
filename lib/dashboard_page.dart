@@ -12,6 +12,7 @@ import 'backups_page.dart';
 import 'records_page.dart';
 import 'confirm.dart';
 import 'fleet_page.dart';
+import 'freespace_page.dart';
 import 'health.dart';
 import 'health_page.dart';
 import 'more_page.dart';
@@ -140,6 +141,9 @@ class _DashboardPageState extends State<DashboardPage> {
         client: client, serverName: widget.profile.name, guard: _guard, canRequest: caps?.approvalRequest ?? false, canDecide: caps?.approvalDecide ?? false,
         initialRequest: initial, onRevoked: _revoked, onChanged: _loadApprovals)));
 
+  bool get _canFreeSpace => caps?.feature('freespace') ?? false;
+  void _openFreeSpace() => Navigator.push(context, MaterialPageRoute(builder: (_) => FreeSpacePage(
+      client: client, serverName: widget.profile.name, onRevoked: _revoked, onHistory: _canHistory ? () => _openPerformance('disk') : null)));
   bool get _canPresets => (caps?.feature('presets') ?? false) && (caps?.presetsRun ?? false);
   void _openPresets() => Navigator.push(context, MaterialPageRoute(builder: (_) => PresetsPage(client: client, serverName: widget.profile.name, guard: _guard, onRevoked: _revoked)));
 
@@ -183,6 +187,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   /// An alert opened from the list: go to the screen it is about (the panel checks the rights again on every action).
   void _openEvent(AppEvent e) {
+    if (e.type == 'disk_high' && _canFreeSpace) { _openFreeSpace(); return; } // a full disk: what could give space back, with the history one tap away
     switch (e.screen) {
       case 'service':
         Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, dependents: _canDependents, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
@@ -300,6 +305,7 @@ class _DashboardPageState extends State<DashboardPage> {
         MoreItem(Icons.system_update_alt_rounded, 'Updates', 'Install updates, schedule a restart', _openUpdates),
         if (_canPresets) MoreItem(Icons.terminal_rounded, 'Command presets', 'Quick commands set up on the server', _openPresets, color: context.c.brand),
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
+        if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),
         if (_canHistory) MoreItem(Icons.show_chart_rounded, 'Performance', 'CPU, memory, disk and load over time', _openPerformance, color: const Color(0xFF7C3AED)),
       ]),
       MoreSection('Safety', [

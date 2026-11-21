@@ -17,3 +17,5 @@ Records (panel 6.9.0): `audit_page`, `audit_filtered`, `timeline`, `incidents`. 
 Push alerts (panel 6.12.0): `push_info`, `push_test`, `push_test_unset` (409), `push_test_fail` (502), and `capabilities_{admin,operator,readonly}_612`. Produced by the panel's real route code against a throw-away local ntfy server.
 
 Distribution logo (panel 6.20.0): `distro` (an SVG logo), `distro_none` (no logo). Produced by the panel's real route code; the logo file is a tiny synthetic SVG.
+
+Free-space overview (panel 6.27.0): `freespace_627`. Produced by the panel's real route code (`mobilefreespace.py`) over a scripted answer from the root helper.
