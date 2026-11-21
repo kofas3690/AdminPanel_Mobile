@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.21.1)
+# AdminPanel mobile (companion app, 0.21.2)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -14,6 +14,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 - **While the app is closed:** *Alerts, Notification settings, Alerts while the app is closed*. Android runs a check about every 15 minutes (it chooses the exact time to save battery, so allow up to 15 to 30 minutes of delay), asks the panel what is new for this phone and shows a notification with the title only. It needs notification permission (Android asks) and the pinned connection to the panel to be reachable from the phone at that moment (for an SSH tunnel plus `adb reverse` setup, that means only while the tunnel is up, so for real use pair over Wi-Fi or a VPN). Unpairing stops the checks.
 - **Updating from 0.6.0:** this version uses newer plugins, so the project needs Flutter 3.38.1 or newer (`flutter upgrade`; `flutter pub get` will say if it is too old). Then, once, run `.\tools\android_notifications.ps1` (Windows) or `sh tools/android_notifications.sh` (Linux/macOS). It enables Android *core library desugaring* in `android/app/build.gradle(.kts)`, which the notification plugin requires. `setup.ps1` and `setup.sh` do this for you on a fresh project.
 - Push delivery (instant) is not built yet; the panel already records a provider for each phone, so it can be added without changing the screens.
+
+## Dark theme colours (0.21.2, app only)
+- The dark theme is now neutral charcoal instead of navy: the page is a soft vertical gradient from #202020 (top) to #191919 (bottom), cards are #262626 with a #343434 edge. The colours are in `AppColors.dark` and `AppColors.darkTop` (lib/ui.dart); the light theme is unchanged.
 
 ## Dials (0.21.1, app only)
 - The Overview rings are now the approved gradient dials: a thin 270-degree arc (cyan, green, yellow; orange and pink from 75 percent), fine dots around it, a soft glow in the dark theme, an icon, a light-weight number, and the name and amount beside it. Memory and Disk show what is used and "of total"; CPU shows a word (Low, Normal, High, Very high).

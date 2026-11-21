@@ -43,6 +43,7 @@ class _AppState extends State<App> {
         theme: buildTheme(AppColors.light, Brightness.light),
         darkTheme: buildTheme(AppColors.dark, Brightness.dark),
         themeMode: mode,
+        builder: appBackground,
         debugShowCheckedModeBanner: false,
         home: Gate(store: store, mode: mode, onMode: _setMode),
       );

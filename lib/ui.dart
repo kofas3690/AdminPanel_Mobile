@@ -17,9 +17,12 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   static const dark = AppColors(
-    bg: Color(0xFF0B1220), card: Color(0xFF131C2E), border: Color(0xFF24324B), ink: Color(0xFFE6EDF7), muted: Color(0xFF93A3BA),
-    brand: Color(0xFF60A5FA), ok: Color(0xFF4ADE80), warn: Color(0xFFFBBF24), bad: Color(0xFFF87171), code: Color(0xFF0E1626),
+    bg: Color(0xFF191919), card: Color(0xFF262626), border: Color(0xFF343434), ink: Color(0xFFEDEDED), muted: Color(0xFF9A9A9A),
+    brand: Color(0xFF60A5FA), ok: Color(0xFF4ADE80), warn: Color(0xFFFBBF24), bad: Color(0xFFF87171), code: Color(0xFF141414),
   );
+
+  /// The dark theme's page is a soft vertical gradient from this colour (top) to [dark].bg (bottom).
+  static const darkTop = Color(0xFF202020);
 
   @override
   AppColors copyWith({Color? bg, Color? card, Color? border, Color? ink, Color? muted, Color? brand, Color? ok, Color? warn, Color? bad, Color? code}) =>
@@ -49,6 +52,16 @@ class Palette {
   static Color tint(Color c) => c.withAlpha(34);
 }
 
+/// Puts the dark theme's gradient behind every page (the pages themselves are transparent in the dark theme). Light is untouched.
+Widget appBackground(BuildContext context, Widget? child) {
+  final page = child ?? const SizedBox.shrink();
+  if (Theme.of(context).brightness != Brightness.dark) return page;
+  return DecoratedBox(
+    decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.darkTop, Color(0xFF191919)])),
+    child: page,
+  );
+}
+
 ThemeData buildTheme(AppColors c, Brightness brightness) {
   final scheme = ColorScheme.fromSeed(seedColor: c.brand, brightness: brightness)
       .copyWith(primary: c.brand, surface: c.card, onSurface: c.ink, error: c.bad);
@@ -57,10 +70,10 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: c.bg,
+    scaffoldBackgroundColor: brightness == Brightness.dark ? Colors.transparent : c.bg, // dark: the gradient behind every page (see appBackground)
     extensions: <ThemeExtension<dynamic>>[c],
     appBarTheme: AppBarTheme(
-      backgroundColor: c.bg, foregroundColor: c.ink, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
+      backgroundColor: brightness == Brightness.dark ? Colors.transparent : c.bg, foregroundColor: c.ink, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
       systemOverlayStyle: brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(color: c.ink, fontSize: 20, fontWeight: FontWeight.w700),
     ),
