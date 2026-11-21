@@ -299,3 +299,30 @@ class StatTile extends StatelessWidget {
         ),
       );
 }
+
+/// The top of a tab screen (Services, Alerts, Backups) in the approved mockups: the server chip and the alert bell on one
+/// row, then a large title with an optional subtitle and small actions. Pass the same [topBar] the Home tab uses.
+/// Leaves room for the status bar itself, because the tab screens sit directly under the system bar.
+class TabHeader extends StatelessWidget {
+  final Widget topBar;
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+  const TabHeader({super.key, required this.topBar, required this.title, this.subtitle, this.actions = const []});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 8 + MediaQuery.of(context).padding.top, 16, 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        topBar,
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: Padding(padding: const EdgeInsets.only(left: 4), child: Text(title, style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800)))),
+          ...actions,
+        ]),
+        if (subtitle != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 0), child: Text(subtitle!, style: TextStyle(color: c.muted, fontSize: 13.5))),
+      ]),
+    );
+  }
+}

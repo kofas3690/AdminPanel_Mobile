@@ -18,7 +18,8 @@ class BackupsPage extends StatefulWidget {
   final Guard guard;
   final Future<void> Function() onRevoked; // the panel said 401
   final VoidCallback? onRequestApproval; // set when the panel makes backups approval-only for phones
-  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, required this.guard, required this.onRevoked, this.onRequestApproval});
+  final Widget? topBar; // set when shown as the Backups tab: the server chip and bell row, with a large title instead of an app bar
+  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
   @override
   State<BackupsPage> createState() => _BackupsPageState();
 }
@@ -275,11 +276,14 @@ class _BackupsPageState extends State<BackupsPage> {
   @override
   Widget build(BuildContext context) {
     final v = o;
+    final embedded = widget.topBar != null;
     return Scaffold(
-      appBar: AppBar(title: Text('Backups - ${widget.serverName}', overflow: TextOverflow.ellipsis)),
+      appBar: embedded ? null : AppBar(title: Text('Backups - ${widget.serverName}', overflow: TextOverflow.ellipsis)),
       body: RefreshIndicator(
         onRefresh: () => _load(),
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+        child: ListView(padding: EdgeInsets.fromLTRB(embedded ? 0 : 16, embedded ? 0 : 8, embedded ? 0 : 16, 28), children: [
+          if (embedded) TabHeader(topBar: widget.topBar!, title: 'Backups', subtitle: widget.serverName),
+          Padding(padding: EdgeInsets.symmetric(horizontal: embedded ? 16 : 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(v == null ? error! : 'Could not refresh: $error\nWhat you see may be out of date.')),
           if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!, color: context.c.brand)),
           if (v == null && loading) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
@@ -307,6 +311,7 @@ class _BackupsPageState extends State<BackupsPage> {
                 ],
               ])),
           ],
+          ])),
         ]),
       ),
     );

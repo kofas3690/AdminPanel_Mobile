@@ -11,7 +11,8 @@ class ServicesPage extends StatefulWidget {
   final String initialQuery; // set when opened from an alert
   final Guard guard;
   final bool dependents; // the panel can say what depends on a service
-  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.dependents = false, this.initialQuery = ''});
+  final Widget? topBar; // set when shown as the Services tab: the server chip and bell row, with a large title instead of an app bar
+  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.dependents = false, this.initialQuery = '', this.topBar});
   @override
   State<ServicesPage> createState() => _ServicesPageState();
 }
@@ -44,15 +45,19 @@ class _ServicesPageState extends State<ServicesPage> {
     }
   }
 
+  int _count(UnitFilter f) => f == UnitFilter.all ? all.length : f == UnitFilter.failed ? all.where((u) => u.failed).length : all.where((u) => u.type == 'service').length;
+
   String _label(UnitFilter f) => switch (f) { UnitFilter.services => 'Services', UnitFilter.failed => 'Failed', UnitFilter.all => 'All units' };
 
   @override
   Widget build(BuildContext context) {
     final shown = filterUnits(all, query, filter);
     final failedCount = all.where((u) => u.failed).length;
+    final embedded = widget.topBar != null;
     return Scaffold(
-      appBar: AppBar(title: Text('Services')),
+      appBar: embedded ? null : AppBar(title: Text('Services')),
       body: Column(children: [
+        if (embedded) TabHeader(topBar: widget.topBar!, title: 'Services', subtitle: loading ? null : '${all.where((u) => u.type == 'service').length} services - $failedCount failed'),
         Padding(
           padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: TextField(
@@ -68,7 +73,7 @@ class _ServicesPageState extends State<ServicesPage> {
               Padding(
                 padding: EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Text(f == UnitFilter.failed && failedCount > 0 ? '${_label(f)} ($failedCount)' : _label(f)),
+                  label: Text('${_label(f)} ${_count(f)}'),
                   selected: filter == f,
                   onSelected: (_) => setState(() => filter = f),
                 ),

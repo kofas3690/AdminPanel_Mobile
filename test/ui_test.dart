@@ -6,6 +6,7 @@ Widget host(AppColors c, Brightness b) => MaterialApp(
       theme: buildTheme(c, b),
       home: Scaffold(
         body: ListView(children: [
+          const TabHeader(topBar: Text('server chip'), title: 'Backups', subtitle: 'atlas-web-01', actions: [Icon(Icons.tune_rounded)]),
           const Panel(child: Text('panel')),
           const Pill('Running', Color(0xFF16A34A)),
           const IconBadge(Icons.dns_rounded, Color(0xFF2563EB)),
@@ -24,6 +25,8 @@ void main() {
     testWidgets('shared widgets build in the ${entry.key} theme', (tester) async {
       await tester.pumpWidget(host(entry.value[0] as AppColors, entry.value[1] as Brightness));
       expect(find.text('panel'), findsOneWidget);
+      expect(find.text('Backups'), findsOneWidget);
+      expect(find.text('server chip'), findsOneWidget);
       expect(find.text('78%'), findsOneWidget);
       expect(find.text('Failed'), findsOneWidget);
       expect(tester.takeException(), isNull);

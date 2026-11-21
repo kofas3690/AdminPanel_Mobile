@@ -235,8 +235,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
   String? _caption(Usage? u) => u == null || u.total <= 0 ? null : '${formatBytes(u.used)} of ${formatBytes(u.total)}';
 
+  Widget _topBar() => Row(children: [_serverChip(), const Spacer(), if (_canAlerts) _bell()]);
+
   Widget _backupsPage() => BackupsPage(
-        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, guard: _guard, onRevoked: _revoked,
+        topBar: _topBar(), client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, guard: _guard, onRevoked: _revoked,
         onRequestApproval: (caps?.approvalNeededBackup ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('backup_run') : null);
 
   void _openUpdates() => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(
@@ -350,7 +352,7 @@ class _DashboardPageState extends State<DashboardPage> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-          Row(children: [_serverChip(), const Spacer(), if (_canAlerts) _bell()]),
+          _topBar(),
           const SizedBox(height: 14),
           Padding(padding: const EdgeInsets.only(left: 4), child: Text('Overview', style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800))),
           if (d != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 6), child: Text('${d.hostname}${d.os.isEmpty ? '' : ' - ${d.os}'} - up ${formatUptime(d.uptime)}', style: TextStyle(color: c.muted, fontSize: 13.5))),
@@ -440,12 +442,12 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _tabBody() {
     switch (tab) {
       case 1:
-        return ServicesPage(key: const ValueKey('tab-services'), client: client, canChange: _canServices, guard: _guard, dependents: _canDependents);
+        return ServicesPage(key: const ValueKey('tab-services'), client: client, canChange: _canServices, guard: _guard, dependents: _canDependents, topBar: _topBar());
       case 2:
         return _canAlerts
             ? NotificationsPage(
                 key: const ValueKey('tab-alerts'), client: client, onForget: _revoked, onOpen: _openEvent, onCountsChanged: _loadCounts,
-                onAlerts: (on) => widget.manager.setAlerts(widget.profile.id, on))
+                onAlerts: (on) => widget.manager.setAlerts(widget.profile.id, on), topBar: _topBar())
             : _noTab('Alerts are not available on this panel. Update the panel to 6.5.0 or newer.');
       case 3:
         return _canBackups ? KeyedSubtree(key: const ValueKey('tab-backups'), child: _backupsPage()) : _noTab('Backups are not available on this panel. Update the panel to 6.7.0 or newer.');
