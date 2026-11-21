@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'backups.dart';
 import 'maintenance.dart';
 import 'approvals.dart';
+import 'presets.dart';
+import 'temp_access.dart';
 import 'records.dart';
 import 'models.dart';
 
@@ -157,6 +159,37 @@ class PanelClient {
 
   Future<void> setApprovalPolicy(String key, {bool? updates, bool? backup}) =>
       _send('PUT', '$_a/policy', headers: {'Idempotency-Key': key}, body: {if (updates != null) 'updates_install': updates, if (backup != null) 'backup_run': backup});
+
+  static const _p = '/api/mobile/v1/presets';
+  static const _t = '/api/mobile/v1/temporary';
+
+  Future<PresetsOverview> presets() async {
+    final o = PresetsOverview.tryParse(await _send('GET', _p));
+    if (o == null) throw const ApiError(0, 'The panel sent a presets answer this app does not understand.');
+    return o;
+  }
+
+  /// Runs the preset the administrator defined under [id]. No command text is ever sent. [key] makes a retry safe.
+  Future<PresetResult> runPreset(String id, String key) async {
+    final r = PresetResult.tryParse(await _send('POST', '$_p/${Uri.encodeComponent(id)}/run', headers: {'Idempotency-Key': key}));
+    if (r == null) throw const ApiError(0, 'The panel sent a preset result this app does not understand.');
+    return r;
+  }
+
+  Future<TempOverview> tempAccess() async {
+    final o = TempOverview.tryParse(await _send('GET', _t));
+    if (o == null) throw const ApiError(0, 'The panel sent a temporary-access answer this app does not understand.');
+    return o;
+  }
+
+  /// Makes a read-only pairing QR that works once and ends by itself [minutes] after the other phone pairs.
+  Future<TempCreated> createTempAccess(String key, {required int minutes, String name = '', String address = ''}) async {
+    final r = TempCreated.tryParse(await _send('POST', _t, headers: {'Idempotency-Key': key}, body: {'minutes': minutes, if (name.isNotEmpty) 'name': name, if (address.isNotEmpty) 'address': address}));
+    if (r == null) throw const ApiError(0, 'The panel sent a pairing code this app does not understand.');
+    return r;
+  }
+
+  Future<void> revokeTempAccess(String id, String key) => _send('POST', '$_t/${Uri.encodeComponent(id)}/revoke', headers: {'Idempotency-Key': key});
 
   /// Running services that need [unit]. Null when the panel cannot say (older panel or an error): never blocks an action.
   Future<Dependents?> dependents(String unit) async {

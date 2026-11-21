@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'approvals_page.dart';
+import 'presets_page.dart';
+import 'temp_access_page.dart';
 import 'backups_page.dart';
 import 'records_page.dart';
 import 'confirm.dart';
@@ -123,6 +125,13 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openApprovals([String? initial]) => Navigator.push(context, MaterialPageRoute(builder: (_) => ApprovalsPage(
         client: client, serverName: widget.profile.name, guard: _guard, canRequest: caps?.approvalRequest ?? false, canDecide: caps?.approvalDecide ?? false,
         initialRequest: initial, onRevoked: _revoked, onChanged: _loadApprovals)));
+
+  bool get _canPresets => (caps?.feature('presets') ?? false) && (caps?.presetsRun ?? false);
+  void _openPresets() => Navigator.push(context, MaterialPageRoute(builder: (_) => PresetsPage(client: client, serverName: widget.profile.name, guard: _guard, onRevoked: _revoked)));
+
+  bool get _canTemp => (caps?.feature('temp_access') ?? false) && (caps?.tempAccess ?? false);
+  void _openTemp() => Navigator.push(context, MaterialPageRoute(builder: (_) => TempAccessPage(
+        client: client, serverName: widget.profile.name, hostHint: _pairing.host, guard: _guard, onRevoked: _revoked)));
 
   bool get _canRecords => (caps?.feature('audit') ?? false) && (caps?.auditView ?? false);
   void _openRecords() => Navigator.push(context, MaterialPageRoute(builder: (_) => RecordsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
@@ -265,12 +274,14 @@ class _DashboardPageState extends State<DashboardPage> {
         if (many) MoreItem(Icons.grid_view_rounded, 'Fleet overview', 'All servers at a glance', () => Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager)))),
         if (s != null) MoreItem(Icons.favorite_rounded, 'Health score', 'Why it is ${healthScore(s!).score}', _openHealth, color: context.c.ok),
         MoreItem(Icons.system_update_alt_rounded, 'Updates', 'Install updates, schedule a restart', _openUpdates),
+        if (_canPresets) MoreItem(Icons.terminal_rounded, 'Command presets', 'Quick commands set up on the server', _openPresets, color: context.c.brand),
         if (_canHistory) MoreItem(Icons.show_chart_rounded, 'Performance', 'CPU, memory, disk and load over time', _openPerformance, color: const Color(0xFF7C3AED)),
       ]),
       MoreSection('Safety', [
         MoreItem(Icons.fingerprint_rounded, 'Ask for fingerprint or PIN', 'Before updates, restarts, backups and reboots', () => Navigator.push(context, MaterialPageRoute(builder: (_) => SafetyPage(safety: widget.safety))), color: context.c.ok),
         if (_canMaintenance) MoreItem(Icons.construction_rounded, 'Maintenance mode', maint?.active != null ? 'In progress' : 'Plan work, hold alerts', _openMaintenance, color: context.c.warn),
         if (_canApprovals) MoreItem(Icons.how_to_reg_rounded, 'Approvals', (approvalsWaiting ?? 0) > 0 ? '$approvalsWaiting waiting' : 'Two people must agree', _openApprovals, color: (approvalsWaiting ?? 0) > 0 ? context.c.warn : context.c.brand),
+        if (_canTemp) MoreItem(Icons.qr_code_2_rounded, 'Temporary access', 'Read-only QR for another phone', _openTemp, color: context.c.brand),
       ]),
       MoreSection('Alerts and records', [
         if (_canRecords) MoreItem(Icons.fact_check_outlined, 'Activity', 'Audit log and incident timeline', _openRecords),

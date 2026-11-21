@@ -259,6 +259,7 @@ class Capabilities {
   final String serverVersion, minAppVersion, role, effectiveRole;
   final bool view, serviceActions, updatesRun, restartSchedule, backupRun, rebootNow, auditView, maintenance;
   final bool approvalRequest, approvalDecide, approvalNeededUpdates, approvalNeededBackup; // two-person approval (panel 6.10.0)
+  final bool presetsRun, tempAccess; // command presets and temporary read-only access (panel 6.11.0)
   final Map<String, bool> features;
   final int? serverEpoch;
   final bool legacy; // true when the panel is older than 6.4.0 and the answer was guessed from the role
@@ -268,6 +269,7 @@ class Capabilities {
     this.view = true, this.serviceActions = false, this.updatesRun = false, this.restartSchedule = false,
     this.backupRun = false, this.rebootNow = false, this.auditView = false, this.maintenance = false, this.features = const {},
     this.approvalRequest = false, this.approvalDecide = false, this.approvalNeededUpdates = false, this.approvalNeededBackup = false,
+    this.presetsRun = false, this.tempAccess = false,
     this.serverEpoch, this.legacy = false,
   });
 
@@ -295,6 +297,7 @@ class Capabilities {
       view: c['view'] != false, serviceActions: b('service_actions'), updatesRun: b('updates_run'),
       restartSchedule: b('restart_schedule'), backupRun: b('backup_run'), rebootNow: b('reboot_now'), auditView: b('audit_view'), maintenance: b('maintenance'),
       approvalRequest: b('approval_request'), approvalDecide: b('approval_decide'), approvalNeededUpdates: b('approval_needed_updates'), approvalNeededBackup: b('approval_needed_backup'),
+      presetsRun: b('presets_run'), tempAccess: b('temp_access'),
       features: {for (final e in f.entries) '${e.key}': e.value == true},
       serverEpoch: t is Map && t['epoch'] is int ? t['epoch'] as int : null,
     );
