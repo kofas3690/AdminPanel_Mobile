@@ -33,15 +33,17 @@ Future<bool> widgetEnabled() async {
 }
 
 Future<void> _write(Map<String, String> data) async {
-  try {
-    for (final e in data.entries) {
+  // One value that cannot be saved must not stop the others (a half-written widget shows zeros), and one widget that cannot
+  // be redrawn must not stop the rest.
+  for (final e in data.entries) {
+    try {
       await HomeWidget.saveWidgetData<String>(e.key, e.value);
-    }
-    for (final p in _providers) {
+    } catch (_) {}
+  }
+  for (final p in _providers) {
+    try {
       await HomeWidget.updateWidget(androidName: p);
-    }
-  } catch (_) {
-    // no widget on the home screen, or the native part is not installed: nothing to do
+    } catch (_) {}
   }
 }
 

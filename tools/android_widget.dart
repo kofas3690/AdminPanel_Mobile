@@ -208,7 +208,14 @@ private fun updatedLine(c: Context): String {
     return if (old) "Not updated since \$clock" else "Updated \$clock - tap to open"
 }
 
-class HealthWidgetProvider : AppWidgetProvider() {
+// Resizing a widget (the launcher's handles) redraws it; the layouts stretch with the widget.
+abstract class ResizableProvider : AppWidgetProvider() {
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle) {
+        try { onUpdate(context, manager, intArrayOf(id)) } catch (e: Exception) { }
+    }
+}
+
+class HealthWidgetProvider : ResizableProvider() {
     override fun onDisabled(context: Context) { markOffIfNone(context) }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -232,7 +239,7 @@ class HealthWidgetProvider : AppWidgetProvider() {
     }
 }
 
-class FleetWidgetProvider : AppWidgetProvider() {
+class FleetWidgetProvider : ResizableProvider() {
     override fun onDisabled(context: Context) { markOffIfNone(context) }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -241,7 +248,7 @@ class FleetWidgetProvider : AppWidgetProvider() {
             try {
                 val v = RemoteViews(context.packageName, resId(context, "widget_fleet", "layout"))
                 val total = text(context, "fl_total", "0").toIntOrNull() ?: 0
-                v.setTextViewText(resId(context, "fl_title", "id"), if (total == 0) "AdminPanel - open the app" else "Fleet - \$total server" + (if (total == 1) "" else "s"))
+                v.setTextViewText(resId(context, "fl_title", "id"), if (total == 0) "AdminPanel - open the app to load" else "Fleet - \$total server" + (if (total == 1) "" else "s"))
                 v.setTextViewText(resId(context, "fl_healthy", "id"), text(context, "fl_healthy", "0"))
                 v.setTextViewText(resId(context, "fl_warning", "id"), text(context, "fl_warning", "0"))
                 v.setTextViewText(resId(context, "fl_offline", "id"), text(context, "fl_offline", "0"))
@@ -255,7 +262,7 @@ class FleetWidgetProvider : AppWidgetProvider() {
     }
 }
 
-class ResourcesWidgetProvider : AppWidgetProvider() {
+class ResourcesWidgetProvider : ResizableProvider() {
     override fun onDisabled(context: Context) { markOffIfNone(context) }
 
     private fun one(context: Context, v: RemoteViews, img: String, valueId: String, key: String, textKey: String, kind: Int) {
@@ -271,7 +278,8 @@ class ResourcesWidgetProvider : AppWidgetProvider() {
             try {
                 val v = RemoteViews(context.packageName, resId(context, "widget_resources", "layout"))
                 val name = text(context, "hw_name")
-                v.setTextViewText(resId(context, "rs_title", "id"), if (name.isEmpty()) "AdminPanel - open the app" else name)
+                val hasData = (text(context, "rs_cpu", "-1").toIntOrNull() ?: -1) >= 0 || (text(context, "rs_mem", "-1").toIntOrNull() ?: -1) >= 0
+                v.setTextViewText(resId(context, "rs_title", "id"), if (name.isNotEmpty()) name else if (hasData) "AdminPanel" else "AdminPanel - open the app")
                 one(context, v, "rs_cpu_img", "rs_cpu_val", "rs_cpu", "rs_cpu_text", 1)
                 one(context, v, "rs_mem_img", "rs_mem_val", "rs_mem", "rs_mem_text", 2)
                 one(context, v, "rs_disk_img", "rs_disk_val", "rs_disk", "rs_disk_text", 3)
@@ -313,8 +321,10 @@ const healthLayout = '''<?xml version="1.0" encoding="utf-8"?>
         android:textStyle="bold"/>
     <ImageView
         android:id="@+id/hw_ring"
-        android:layout_width="76dp"
-        android:layout_height="76dp"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scaleType="fitCenter"
         android:layout_marginTop="2dp"
         android:layout_marginBottom="2dp"
         android:contentDescription="Health score"/>
@@ -414,19 +424,22 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
         android:textStyle="bold"/>
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:layout_marginTop="4dp"
         android:orientation="horizontal">
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical">
             <ImageView
                 android:id="@+id/rs_cpu_img"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:scaleType="fitCenter"
                 android:contentDescription="CPU"/>
             <TextView
                 android:layout_width="wrap_content"
@@ -445,14 +458,16 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical">
             <ImageView
                 android:id="@+id/rs_mem_img"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:scaleType="fitCenter"
                 android:contentDescription="Memory"/>
             <TextView
                 android:layout_width="wrap_content"
@@ -471,14 +486,16 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical">
             <ImageView
                 android:id="@+id/rs_disk_img"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:scaleType="fitCenter"
                 android:contentDescription="Disk"/>
             <TextView
                 android:layout_width="wrap_content"
@@ -515,6 +532,8 @@ String info(String layout, int cw, int ch, int minW, int minH) => '''<?xml versi
     android:minHeight="${minH}dp"
     android:targetCellWidth="$cw"
     android:targetCellHeight="$ch"
+    android:minResizeWidth="${minW ~/ 2}dp"
+    android:minResizeHeight="${minH ~/ 2}dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"/>
