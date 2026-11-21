@@ -49,6 +49,31 @@ private const val PREFS = "HomeWidgetPreferences"
 private fun text(c: Context, key: String, def: String = ""): String =
     try { c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, def) ?: def } catch (e: Exception) { def }
 
+private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+// Putting a widget on the home screen switches the feature on (unless the person switched it off in the app, which is remembered).
+private fun markOn(c: Context) {
+    try {
+        val p = prefs(c)
+        if (!p.contains("widget_enabled")) p.edit().putString("widget_enabled", "true").apply()
+    } catch (e: Exception) {
+    }
+}
+
+// When the last widget is removed, the feature is off again and what was saved for it is wiped.
+private fun markOffIfNone(c: Context) {
+    try {
+        val m = AppWidgetManager.getInstance(c)
+        val n = m.getAppWidgetIds(android.content.ComponentName(c, HealthWidgetProvider::class.java)).size +
+            m.getAppWidgetIds(android.content.ComponentName(c, FleetWidgetProvider::class.java)).size
+        if (n > 0) return
+        val e = prefs(c).edit()
+        for (k in listOf("hw_name", "hw_score", "hw_level", "fl_total", "fl_healthy", "fl_warning", "fl_offline", "fl_alerts", "fl_time")) e.remove(k)
+        e.remove("widget_enabled").apply()
+    } catch (ex: Exception) {
+    }
+}
+
 private fun resId(c: Context, name: String, type: String): Int = c.resources.getIdentifier(name, type, c.packageName)
 
 private fun openApp(c: Context): PendingIntent {
@@ -91,7 +116,10 @@ private fun updatedLine(c: Context): String {
 }
 
 class HealthWidgetProvider : AppWidgetProvider() {
+    override fun onDisabled(context: Context) { markOffIfNone(context) }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (ids.isNotEmpty()) markOn(context)
         for (id in ids) {
             try {
                 val v = RemoteViews(context.packageName, resId(context, "widget_health", "layout"))
@@ -112,7 +140,10 @@ class HealthWidgetProvider : AppWidgetProvider() {
 }
 
 class FleetWidgetProvider : AppWidgetProvider() {
+    override fun onDisabled(context: Context) { markOffIfNone(context) }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (ids.isNotEmpty()) markOn(context)
         for (id in ids) {
             try {
                 val v = RemoteViews(context.packageName, resId(context, "widget_fleet", "layout"))

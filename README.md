@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.20.0)
+# AdminPanel mobile (companion app, 0.20.1)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -18,7 +18,7 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Home-screen widgets (0.20.0, no panel change, Android)
 Two widgets, as in the mockups: **Health** (the name and health ring of the server you opened last) and **Fleet** (how many servers are Healthy, Warning or Offline, and the number of active alerts, with the time of the last update). They show **status only**: a name, a score and four counts. The address, the sign-in, alert text and service names never reach the home screen, and tapping a widget just opens the app.
 - **Set up once** (setup.sh and setup.ps1 now do it for you; on an existing project run it yourself): `flutter pub get`, then `dart run tools/android_widget.dart`. It writes the Kotlin provider, the layouts and the two receivers into `android/`, and is safe to run again. Then `flutter run`.
-- **Switch on:** *More, Home-screen widget*. It is off until you do (nothing is saved for the widgets before that). Switching it off wipes what was saved. Then press and hold an empty spot on the home screen, choose Widgets, AdminPanel, and drag one out.
+- **Switch on:** putting a widget on the home screen switches it on by itself (0.20.1); nothing is saved for the widgets before that. You can also use *More, Home-screen widget*: switching it off wipes what was saved and stays off even with a widget on the screen; removing the last widget switches it off again. To add one, press and hold an empty spot on the home screen, choose Widgets, AdminPanel, and drag one out. If a widget you placed with 0.20.0 still says "open the app", open *More, Home-screen widget* once and switch it on (or run `dart run tools/android_widget.dart` and rebuild).
 - **Refresh:** whenever you open the app or change server, and about every 15 to 30 minutes in the background (the same Android check that looks for alerts now also refreshes the widgets while the switch is on). A widget older than 3 hours says "Not updated since HH:mm". Android may delay background work to save battery.
 - If you ever turn on resource shrinking for release builds, keep the widget layouts (they are looked up by name); debug and normal release builds are not affected.
 

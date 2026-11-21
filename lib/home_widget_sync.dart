@@ -11,9 +11,22 @@ int _lastPush = 0;
 
 int _now() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
+bool _poked = false;
+
+/// On or off. When it was never set, the widgets are asked to redraw once: if any is on the home screen, the native side
+/// switches the feature on (putting a widget there is the person's choice), otherwise it stays off.
 Future<bool> widgetEnabled() async {
   try {
-    return await HomeWidget.getWidgetData<String>(_enabledKey, defaultValue: 'false') == 'true';
+    var v = await HomeWidget.getWidgetData<String>(_enabledKey, defaultValue: '');
+    if ((v ?? '').isEmpty && !_poked) {
+      _poked = true;
+      for (final p in _providers) {
+        await HomeWidget.updateWidget(androidName: p);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      v = await HomeWidget.getWidgetData<String>(_enabledKey, defaultValue: '');
+    }
+    return v == 'true';
   } catch (_) {
     return false;
   }
