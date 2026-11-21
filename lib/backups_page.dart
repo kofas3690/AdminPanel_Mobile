@@ -300,6 +300,14 @@ class _BackupsPageState extends State<BackupsPage> {
                 for (final s in v.config.sources) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(s, style: TextStyle(color: context.c.ink, fontSize: 13.5, fontFamily: 'monospace'))),
               ])),
             ],
+            if (v.config.hasLeftOut) ...[
+              const SectionTitle('Left out of backups'),
+              BackupLeftOutCard(config: v.config),
+            ],
+            if (v.trend.length >= 2) ...[
+              const SectionTitle('Backup size'),
+              BackupSizeCard(trend: v.trend, growth: v.growth),
+            ],
             const SectionTitle('History'),
             if (hist == null || hist!.items.isEmpty)
               Panel(child: Text('No backups recorded yet.', style: TextStyle(color: context.c.muted)))
@@ -315,6 +323,66 @@ class _BackupsPageState extends State<BackupsPage> {
         ]),
       ),
     );
+  }
+}
+
+/// What every backup skips, and the folders the administrator chose to skip in the web panel (read only).
+class BackupLeftOutCard extends StatelessWidget {
+  final BackupConfig config;
+  const BackupLeftOutCard({super.key, required this.config});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (config.leftOutStandard.isNotEmpty) ...[
+        Text('Always left out (tools and caches that are downloaded again)', style: TextStyle(color: c.muted, fontSize: 12.5)),
+        const SizedBox(height: 4),
+        Text(config.leftOutStandard.join(', '), style: TextStyle(color: c.ink, fontSize: 13.5, fontFamily: 'monospace')),
+      ],
+      if (config.leftOutChosen.isNotEmpty) ...[
+        if (config.leftOutStandard.isNotEmpty) const SizedBox(height: 10),
+        Text('Chosen on the web panel', style: TextStyle(color: c.muted, fontSize: 12.5)),
+        const SizedBox(height: 4),
+        for (final s in config.leftOutChosen) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(s, style: TextStyle(color: c.ink, fontSize: 13.5, fontFamily: 'monospace'))),
+      ],
+    ]));
+  }
+}
+
+/// The sizes of the last successful copies as small bars, and a plain warning when the newest is much bigger than usual.
+class BackupSizeCard extends StatelessWidget {
+  final List<SizePoint> trend;
+  final SizeGrowth? growth;
+  const BackupSizeCard({super.key, required this.trend, this.growth});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final biggest = trend.fold<int>(1, (a, p) => p.size > a ? p.size : a);
+    final jumped = growth?.jumped ?? false;
+    return Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (jumped) Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(
+          'The newest backup (${formatBytes(growth!.newest)}) is ${growth!.ratio == null ? 'much' : '${growth!.ratio!.toStringAsFixed(1)} times'} bigger than usual (about ${formatBytes(growth!.typical)}). '
+          'Something large may have been added. On the web panel, Backups, "What makes a backup big" shows where.',
+          style: TextStyle(color: c.warn, fontSize: 13.5, fontWeight: FontWeight.w700)),
+      ),
+      SizedBox(
+        height: 64,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (var i = 0; i < trend.length; i++) Expanded(child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: FractionallySizedBox(
+              heightFactor: (trend[i].size / biggest).clamp(0.04, 1.0).toDouble(),
+              alignment: Alignment.bottomCenter,
+              child: DecoratedBox(decoration: BoxDecoration(color: jumped && i == trend.length - 1 ? c.warn : c.brand, borderRadius: BorderRadius.circular(4))),
+            ),
+          )),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      Text('Last ${trend.length} backups: ${formatBytes(trend.first.size)} to ${formatBytes(trend.last.size)}', style: TextStyle(color: c.muted, fontSize: 12.5)),
+    ]));
   }
 }
 

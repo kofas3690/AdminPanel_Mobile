@@ -76,7 +76,24 @@ class BackupConfig {
   final List<String> sources;
   final String destinationLabel;
   final bool destinationReady;
-  const BackupConfig({this.schedule = 'off', this.hour, this.keep, this.sources = const [], this.destinationLabel = '', this.destinationReady = false});
+  final List<String> leftOutStandard, leftOutChosen; // folder names every backup skips; full paths the administrator chose to skip (panel 6.29.0)
+  const BackupConfig({this.schedule = 'off', this.hour, this.keep, this.sources = const [], this.destinationLabel = '', this.destinationReady = false,
+      this.leftOutStandard = const [], this.leftOutChosen = const []});
+  bool get hasLeftOut => leftOutStandard.isNotEmpty || leftOutChosen.isNotEmpty;
+}
+
+/// The size of one successful copy, for the size trend.
+class SizePoint {
+  final int t, size;
+  const SizePoint(this.t, this.size);
+}
+
+/// Is the newest copy much bigger than usual? (panel 6.29.0: at least twice the median of the earlier ones and 50 MB more)
+class SizeGrowth {
+  final int newest, typical;
+  final double? ratio;
+  final bool jumped;
+  const SizeGrowth({required this.newest, required this.typical, this.ratio, this.jumped = false});
 }
 
 class BackupOverview {
@@ -91,13 +108,15 @@ class BackupOverview {
   final int? newestT, oldestT, diskFree, diskTotal;
   final int keep;
   final bool removesOldest;
+  final List<SizePoint> trend; // the last successful copies, oldest first; empty from a panel older than 6.29.0
+  final SizeGrowth? growth;
 
   const BackupOverview({
     required this.state, this.enabled = false, this.canRun = false, this.blockedReason, this.config = const BackupConfig(),
     this.runningSince, this.elapsedSeconds, this.partialBytes, this.last, this.lastSuccess,
     this.health = const BackupHealth('warning', 'Backup status unknown', ''),
     this.copiesCount = 0, this.copiesBytes = 0, this.newestT, this.oldestT, this.diskFree, this.diskTotal,
-    this.keep = 0, this.removesOldest = false,
+    this.keep = 0, this.removesOldest = false, this.trend = const [], this.growth,
   });
 
   bool get busy => state != 'idle';
@@ -114,6 +133,19 @@ class BackupOverview {
     final cp = d['copies'] is Map ? d['copies'] as Map : const {};
     final rt = d['retention'] is Map ? d['retention'] as Map : const {};
     final state = d['state'] as String;
+    final lo = c['left_out'] is Map ? c['left_out'] as Map : const {};
+    List<String> names(Object? v) => v is List ? [for (final x in v) if (x is String && x.isNotEmpty) x].take(60).toList() : const [];
+    final st = d['size_trend'] is Map ? d['size_trend'] as Map : const {};
+    final pts = <SizePoint>[];
+    for (final e in st['points'] is List ? st['points'] as List : const []) {
+      final size = e is Map ? _i(e['size']) : null;
+      if (size != null && size > 0) pts.add(SizePoint(_i((e as Map)['t']) ?? 0, size));
+      if (pts.length >= 20) break; // the panel sends ten; this only bounds a misbehaving server
+    }
+    final g = st['growth'] is Map ? st['growth'] as Map : null;
+    final newest = g == null ? null : _i(g['newest']);
+    final typical = g == null ? null : _i(g['typical']);
+    final ratio = g != null && g['ratio'] is num && (g['ratio'] as num).isFinite ? (g['ratio'] as num).toDouble() : null;
     return BackupOverview(
       state: state,
       enabled: _b(d['enabled']),
@@ -123,6 +155,7 @@ class BackupOverview {
         schedule: _s(c['schedule']) ?? 'off', hour: _i(c['hour']), keep: _i(c['keep']),
         sources: [for (final s in src) if (s is String) s],
         destinationLabel: _s(dest['label']) ?? '', destinationReady: _b(dest['ready']),
+        leftOutStandard: names(lo['standard']), leftOutChosen: names(lo['chosen']),
       ),
       runningSince: run == null ? null : _i(run['since']),
       elapsedSeconds: run == null ? null : _i(run['elapsed_seconds']),
@@ -134,6 +167,8 @@ class BackupOverview {
       newestT: _i(cp['newest_t']), oldestT: _i(cp['oldest_t']),
       diskFree: _i(cp['disk_free_bytes']), diskTotal: _i(cp['disk_total_bytes']),
       keep: _i(rt['keep']) ?? 0, removesOldest: _b(rt['next_run_removes_oldest']),
+      trend: pts,
+      growth: newest == null || typical == null ? null : SizeGrowth(newest: newest, typical: typical, ratio: ratio, jumped: g!['jumped'] == true),
     );
   }
 }
