@@ -52,10 +52,21 @@ class Palette {
   static Color tint(Color c) => c.withAlpha(34);
 }
 
-/// Puts the dark theme's gradient behind every page (the pages themselves are transparent in the dark theme). Light is untouched.
+/// The widest a page is allowed to be, in logical pixels. On a tablet (or a phone turned sideways) lists and cards would
+/// otherwise stretch across the whole screen; beyond this width the app stays this wide and centred. A phone is narrower,
+/// so nothing changes there.
+const double kMaxPageWidth = 840;
+
+/// Centres [page] and keeps it at most [kMaxPageWidth] wide. Narrower screens get the page unchanged.
+Widget limitWidth(Widget page) => LayoutBuilder(builder: (context, box) {
+      if (!box.hasBoundedWidth || !box.hasBoundedHeight || box.maxWidth <= kMaxPageWidth) return page;
+      return Center(child: SizedBox(width: kMaxPageWidth, height: box.maxHeight, child: page));
+    });
+
+/// Puts the dark theme's gradient behind every page (the pages themselves are transparent in the dark theme), and keeps every page within [kMaxPageWidth].
 Widget appBackground(BuildContext context, Widget? child) {
-  final page = child ?? const SizedBox.shrink();
-  if (Theme.of(context).brightness != Brightness.dark) return page;
+  final page = limitWidth(child ?? const SizedBox.shrink());
+  if (Theme.of(context).brightness != Brightness.dark) return ColoredBox(color: context.c.bg, child: page);
   return DecoratedBox(
     decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.darkTop, Color(0xFF191919)])),
     child: page,

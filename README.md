@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.24.1)
+# AdminPanel mobile (companion app, 0.25.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -17,6 +17,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
+
+## Tablets and landscape (0.25.0)
+On a tablet, or a phone turned sideways, the app no longer stretches across the whole screen: a page is at most 840 dp wide and centred, and the Home screen puts the CPU, memory and disk dials beside the tiles instead of in one long column. A normal phone held upright looks exactly as before. Works with any panel version.
 
 ## Test fix (0.24.1)
 The Safety layout test from 0.22.5 expected a text width the screen cannot give (it measured 186 dp, the test wanted more than 200). Only the test changed; the app is the same as 0.24.0.

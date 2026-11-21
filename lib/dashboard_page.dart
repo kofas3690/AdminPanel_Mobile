@@ -370,7 +370,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _overview(Summary? d) {
     final c = context.c;
-    Widget pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
+    final wide = MediaQuery.of(context).size.width >= 700;   // a tablet, or a phone turned sideways
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
@@ -391,79 +391,102 @@ class _DashboardPageState extends State<DashboardPage> {
           ])),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (d == null && error == null) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
-          if (d != null) ...[
-            _banner(d),
-            const SizedBox(height: 12),
-            Panel(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              child: Column(children: [
-                Dial(percent: d.cpu, label: 'CPU', value: Dial.busyWord(d.cpu), icon: Icons.memory_rounded),
-                const SizedBox(height: 14),
-                _usageDial(d.mem, 'Memory', Icons.developer_board_rounded),
-                const SizedBox(height: 14),
-                _usageDial(d.disk, 'Disk', Icons.storage_rounded),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            if (maint?.active != null) ...[
-              InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: _openMaintenance,
-                child: Panel(child: Row(children: [
-                  IconBadge(Icons.construction_rounded, c.warn, size: 40),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Maintenance in progress', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
-                    Text(maint!.muting ? 'New alerts are being held. Tap for details.' : 'Tap for details.', style: TextStyle(color: c.muted, fontSize: 13)),
-                  ])),
-                  Icon(Icons.chevron_right_rounded, color: c.muted),
-                ])),
-              ),
-              const SizedBox(height: 12),
-            ],
-            pair(
-              StatTile(icon: Icons.dns_rounded, color: c.brand, value: 'Services', caption: _canServices ? 'Logs, start, stop' : 'Status and logs', onTap: () => setState(() => tab = 1)),
-              StatTile(icon: Icons.system_update_alt_rounded, color: d.rebootRequired ? c.warn : c.ok, value: d.rebootRequired ? 'Restart needed' : 'Updates', caption: 'Install, schedule restart', onTap: _openUpdates),
-            ),
-            pair(
-              StatTile(
-                icon: Icons.backup_rounded, color: (d.backupLine ?? '').contains('FAILED') ? c.bad : c.ok,
-                value: d.backupLine ?? 'Backups', caption: 'Status and history', onTap: _canBackups ? () => setState(() => tab = 3) : null,
-              ),
-              StatTile(
-                icon: Icons.notifications_none_rounded, color: d.critical > 0 ? c.bad : d.warning > 0 ? c.warn : c.brand,
-                value: d.critical + d.warning == 0 ? 'No alerts' : '${d.critical + d.warning} ${d.critical + d.warning == 1 ? 'alert' : 'alerts'}',
-                caption: 'Open the alert list', onTap: _canAlerts ? () => setState(() => tab = 2) : null,
-              ),
-            ),
-            const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('QUICK ACTIONS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.6))),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              ActionChip(avatar: const Icon(Icons.refresh_rounded, size: 18), label: const Text('Refresh'), onPressed: _load),
-              if (_canRecords) ActionChip(avatar: const Icon(Icons.timeline_rounded, size: 18), label: const Text('Timeline'), onPressed: _openRecords),
-              if (_canHistory) ActionChip(avatar: const Icon(Icons.show_chart_rounded, size: 18), label: const Text('History'), onPressed: _openPerformance),
-              ActionChip(avatar: const Icon(Icons.favorite_border_rounded, size: 18), label: const Text('Health'), onPressed: _openHealth),
-            ]),
-            if (d.alerts.isNotEmpty) ...[
-              const SectionTitle('Needs attention'),
-              Panel(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(children: [
-                  for (var i = 0; i < d.alerts.length; i++) ...[
-                    if (i > 0) const Divider(),
-                    ListTile(
-                      dense: true,
-                      leading: Icon(Icons.circle, size: 12, color: d.alerts[i].severity == 'critical' ? c.bad : c.warn),
-                      title: Text(d.alerts[i].title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
-                      subtitle: d.alerts[i].detail.isEmpty ? null : Text(d.alerts[i].detail, style: TextStyle(color: c.muted)),
-                    ),
-                  ],
-                ]),
-              ),
-            ],
-          ],
+          if (d != null) ..._overviewBody(d, wide),
         ]),
       ),
     );
+  }
+
+  /// The Overview cards below the status line. On a wide screen (a tablet, or a phone turned sideways) the dials sit
+  /// beside the tiles; on a narrow one everything is one column, as it always was.
+  List<Widget> _overviewBody(Summary d, bool wide) {
+    final c = context.c;
+    Widget pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
+    final dials =
+        Panel(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Column(children: [
+            Dial(percent: d.cpu, label: 'CPU', value: Dial.busyWord(d.cpu), icon: Icons.memory_rounded),
+            const SizedBox(height: 14),
+            _usageDial(d.mem, 'Memory', Icons.developer_board_rounded),
+            const SizedBox(height: 14),
+            _usageDial(d.disk, 'Disk', Icons.storage_rounded),
+          ]),
+        );
+    final Widget? maintCard = maint?.active == null ? null :
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: _openMaintenance,
+            child: Panel(child: Row(children: [
+              IconBadge(Icons.construction_rounded, c.warn, size: 40),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Maintenance in progress', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800)),
+                Text(maint!.muting ? 'New alerts are being held. Tap for details.' : 'Tap for details.', style: TextStyle(color: c.muted, fontSize: 13)),
+              ])),
+              Icon(Icons.chevron_right_rounded, color: c.muted),
+            ])),
+          );
+    final tiles = <Widget>[
+      pair(
+        StatTile(icon: Icons.dns_rounded, color: c.brand, value: 'Services', caption: _canServices ? 'Logs, start, stop' : 'Status and logs', onTap: () => setState(() => tab = 1)),
+        StatTile(icon: Icons.system_update_alt_rounded, color: d.rebootRequired ? c.warn : c.ok, value: d.rebootRequired ? 'Restart needed' : 'Updates', caption: 'Install, schedule restart', onTap: _openUpdates),
+      ),
+      pair(
+        StatTile(
+          icon: Icons.backup_rounded, color: (d.backupLine ?? '').contains('FAILED') ? c.bad : c.ok,
+          value: d.backupLine ?? 'Backups', caption: 'Status and history', onTap: _canBackups ? () => setState(() => tab = 3) : null,
+        ),
+        StatTile(
+          icon: Icons.notifications_none_rounded, color: d.critical > 0 ? c.bad : d.warning > 0 ? c.warn : c.brand,
+          value: d.critical + d.warning == 0 ? 'No alerts' : '${d.critical + d.warning} ${d.critical + d.warning == 1 ? 'alert' : 'alerts'}',
+          caption: 'Open the alert list', onTap: _canAlerts ? () => setState(() => tab = 2) : null,
+        ),
+      ),
+    ];
+    return [
+      _banner(d),
+      const SizedBox(height: 12),
+      if (wide)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(flex: 5, child: dials),
+            const SizedBox(width: 12),
+            Expanded(flex: 6, child: Column(children: [if (maintCard != null) ...[maintCard, const SizedBox(height: 12)], ...tiles])),
+          ]),
+        )
+      else ...[
+        dials,
+        const SizedBox(height: 12),
+        if (maintCard != null) ...[maintCard, const SizedBox(height: 12)],
+        ...tiles,
+      ],
+      const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('QUICK ACTIONS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.6))),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        ActionChip(avatar: const Icon(Icons.refresh_rounded, size: 18), label: const Text('Refresh'), onPressed: _load),
+        if (_canRecords) ActionChip(avatar: const Icon(Icons.timeline_rounded, size: 18), label: const Text('Timeline'), onPressed: _openRecords),
+        if (_canHistory) ActionChip(avatar: const Icon(Icons.show_chart_rounded, size: 18), label: const Text('History'), onPressed: _openPerformance),
+        ActionChip(avatar: const Icon(Icons.favorite_border_rounded, size: 18), label: const Text('Health'), onPressed: _openHealth),
+      ]),
+      if (d.alerts.isNotEmpty) ...[
+        const SectionTitle('Needs attention'),
+        Panel(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(children: [
+            for (var i = 0; i < d.alerts.length; i++) ...[
+              if (i > 0) const Divider(),
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.circle, size: 12, color: d.alerts[i].severity == 'critical' ? c.bad : c.warn),
+                title: Text(d.alerts[i].title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+                subtitle: d.alerts[i].detail.isEmpty ? null : Text(d.alerts[i].detail, style: TextStyle(color: c.muted)),
+              ),
+            ],
+          ]),
+        ),
+      ],
+    ];
   }
 
   Widget _noTab(String text) => SafeArea(child: Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.c.muted)))));
