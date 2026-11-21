@@ -326,3 +326,24 @@ class TabHeader extends StatelessWidget {
     );
   }
 }
+
+/// An app bar that only holds the back arrow (the screen's name is the large [PageHeading] below it), as in the mockups.
+AppBar plainBar() => AppBar(scrolledUnderElevation: 0);
+
+/// A large screen title with an optional one-line subtitle, the first thing in a pushed screen's list.
+class PageHeading extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  const PageHeading(this.title, {super.key, this.subtitle});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800)),
+        if (subtitle != null && subtitle!.isNotEmpty) Text(subtitle!, style: TextStyle(color: c.muted, fontSize: 13.5)),
+      ]),
+    );
+  }
+}

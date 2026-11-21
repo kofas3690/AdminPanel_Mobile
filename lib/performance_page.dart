@@ -220,10 +220,11 @@ class _PerformancePageState extends State<PerformancePage> {
     final d = h;
     final shown = metric == 'all' ? metricKeys : [metric];
     return Scaffold(
-      appBar: AppBar(title: Text('Performance - ${widget.serverName}', overflow: TextOverflow.ellipsis)),
+      appBar: plainBar(),
       body: RefreshIndicator(
         onRefresh: () => _load(),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
+          PageHeading('Performance', subtitle: widget.serverName),
           SegmentedButton<String>(
             showSelectedIcon: false,
             segments: [for (final r in historyRanges) ButtonSegment(value: r, label: Text(rangeLabels[r]!))],

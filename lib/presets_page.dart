@@ -129,11 +129,11 @@ class _PresetsPageState extends State<PresetsPage> {
     final o = ov;
     final c = context.c;
     return Scaffold(
-      appBar: AppBar(title: Text('Command presets - ${widget.serverName}', overflow: TextOverflow.ellipsis)),
+      appBar: plainBar(),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 28), children: [
-          Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text('Defined on the server. No free text.', style: TextStyle(color: c.muted, fontSize: 13.5))),
+          const PageHeading('Command presets', subtitle: 'Defined on the server. No free text.'),
           if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!)),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (loading && o == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),

@@ -261,10 +261,11 @@ class _MaintenancePageState extends State<MaintenancePage> {
   Widget build(BuildContext context) {
     final v = o;
     return Scaffold(
-      appBar: AppBar(title: Text('Maintenance - ${widget.serverName}', overflow: TextOverflow.ellipsis)),
+      appBar: plainBar(),
       body: RefreshIndicator(
         onRefresh: () => _load(),
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
+          PageHeading('Maintenance', subtitle: widget.serverName),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(v == null ? error! : 'Could not refresh: $error\nWhat you see may be out of date.')),
           if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!, color: context.c.brand)),
           if (v == null && loading) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),

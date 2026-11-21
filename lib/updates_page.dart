@@ -168,12 +168,13 @@ class _UpdatesPageState extends State<UpdatesPage> {
     final running = job?.running ?? false;
     final needsRestart = (rb?.required ?? o?.rebootRequired) == true;
     return Scaffold(
-      appBar: AppBar(title: Text('Updates and restart')),
+      appBar: plainBar(),
       body: loading
           ? Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _loadAll,
               child: ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
+                PageHeading('Updates', subtitle: o == null ? 'Software updates and restart' : '${o.packages.length} package${o.packages.length == 1 ? '' : 's'}${running ? ' - installing now' : ''}'),
                 if (error != null) Padding(padding: EdgeInsets.only(bottom: 12), child: Notice(error!)),
                 Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [

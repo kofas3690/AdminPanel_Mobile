@@ -21,8 +21,9 @@ class _RecordsPageState extends State<RecordsPage> {
   int tab = 0;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text('Records - ${widget.serverName}', overflow: TextOverflow.ellipsis)),
+        appBar: plainBar(),
         body: Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 0), child: Align(alignment: Alignment.centerLeft, child: PageHeading('Activity', subtitle: widget.serverName))),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: SizedBox(width: double.infinity, child: SegmentedButton<int>(

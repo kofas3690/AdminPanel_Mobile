@@ -200,11 +200,11 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
     final o = ov;
     final c = context.c;
     return Scaffold(
-      appBar: AppBar(title: Text('Approvals - ${widget.serverName}', overflow: TextOverflow.ellipsis)),
+      appBar: plainBar(),
       body: RefreshIndicator(
         onRefresh: () => _load(),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 28), children: [
-          Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text('Two people must agree before these run.', style: TextStyle(color: c.muted, fontSize: 13.5))),
+          const PageHeading('Approvals', subtitle: 'Two people must agree before these run.'),
           if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!, color: c.brand)),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (loading && o == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
