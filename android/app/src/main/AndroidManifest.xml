@@ -44,6 +44,12 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fleet_info"/>
         </receiver>
+            <receiver android:name="gh.adminpanel.adminpanel_mobile.ResourcesWidgetProvider" android:exported="false" android:label="AdminPanel resources">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_resources_info"/>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

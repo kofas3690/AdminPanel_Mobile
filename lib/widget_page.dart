@@ -68,7 +68,9 @@ class _WidgetPageState extends State<WidgetPage> {
         ])),
         const SectionTitle('What it shows'),
         Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Health widget: the name and health score of the server you opened last, as a ring.', style: TextStyle(color: c.ink, fontSize: 14)),
+          Text('Health widget: the name and health score of the server you opened last, as a gradient dial.', style: TextStyle(color: c.ink, fontSize: 14)),
+          const SizedBox(height: 6),
+          Text('Resources widget: CPU, memory and disk of that server as three dials, with the amount used.', style: TextStyle(color: c.ink, fontSize: 14)),
           const SizedBox(height: 8),
           Text('Fleet widget: how many servers are healthy, warning or offline, and the number of active alerts.', style: TextStyle(color: c.ink, fontSize: 14)),
           const SizedBox(height: 8),

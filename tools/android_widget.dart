@@ -1,7 +1,7 @@
-// Adds the two Android home-screen widgets (Health ring, Fleet counts) to the generated android/ project.
+// Adds the three Android home-screen widgets (Health dial, Fleet counts, Resources dials) to the generated android/ project.
 // Run inside the adminpanel_mobile folder:  dart run tools/android_widget.dart      Safe to run again (it rewrites its own files).
-// It writes plain Android files (Kotlin, layouts, drawables, widget descriptions) and adds two <receiver> entries to
-// AndroidManifest.xml. It does not touch anything else and needs no extra Gradle setting.
+// It writes plain Android files (Kotlin, layouts, drawables, widget descriptions) and adds <receiver> entries to
+// AndroidManifest.xml (only the ones it does not have yet). It does not touch anything else and needs no extra Gradle setting.
 import 'dart:io';
 
 const marker = 'adminpanel-widgets';
@@ -33,9 +33,13 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.BlurMaskFilter
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.SweepGradient
+import android.graphics.Typeface
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -65,10 +69,11 @@ private fun markOffIfNone(c: Context) {
     try {
         val m = AppWidgetManager.getInstance(c)
         val n = m.getAppWidgetIds(android.content.ComponentName(c, HealthWidgetProvider::class.java)).size +
-            m.getAppWidgetIds(android.content.ComponentName(c, FleetWidgetProvider::class.java)).size
+            m.getAppWidgetIds(android.content.ComponentName(c, FleetWidgetProvider::class.java)).size +
+            m.getAppWidgetIds(android.content.ComponentName(c, ResourcesWidgetProvider::class.java)).size
         if (n > 0) return
         val e = prefs(c).edit()
-        for (k in listOf("hw_name", "hw_score", "hw_level", "fl_total", "fl_healthy", "fl_warning", "fl_offline", "fl_alerts", "fl_time")) e.remove(k)
+        for (k in listOf("rs_cpu", "rs_cpu_text", "rs_mem", "rs_mem_text", "rs_disk", "rs_disk_text", "hw_name", "hw_score", "hw_level", "fl_total", "fl_healthy", "fl_warning", "fl_offline", "fl_alerts", "fl_time")) e.remove(k)
         e.remove("widget_enabled").apply()
     } catch (ex: Exception) {
     }
@@ -82,27 +87,115 @@ private fun openApp(c: Context): PendingIntent {
     return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 }
 
-private fun levelColor(level: String): Int = when (level) {
-    "ok" -> Color.parseColor("#16A34A")
-    "warning" -> Color.parseColor("#D97706")
-    "critical" -> Color.parseColor("#DC2626")
-    else -> Color.parseColor("#94A3B8")
+private fun rgb(hex: String): Int = Color.parseColor(hex)
+
+private val COOL = intArrayOf(rgb("#22D3EE"), rgb("#34D399"), rgb("#FACC15"))
+private val WARM = intArrayOf(rgb("#22D3EE"), rgb("#4ADE80"), rgb("#FACC15"), rgb("#FB923C"), rgb("#F472B6"))
+private val AMBER = intArrayOf(rgb("#FACC15"), rgb("#FB923C"))
+private val RED = intArrayOf(rgb("#FB923C"), rgb("#F43F5E"))
+private val GREY = intArrayOf(rgb("#6B7280"), rgb("#6B7280"))
+
+// Health: calm colours when well, amber when it needs a look, red when critical. Resources: calm until 75 percent busy, then warm.
+private fun levelColors(level: String): IntArray = when (level) {
+    "ok" -> COOL
+    "warning" -> AMBER
+    "critical" -> RED
+    else -> GREY
 }
 
-private fun ring(percent: Int, color: Int, size: Int): Bitmap {
+private fun busyColors(percent: Int): IntArray = if (percent >= 75) WARM else COOL
+
+private fun mixInt(a: Int, b: Int, f: Float): Int = (a + (b - a) * f).toInt()
+
+private fun sample(cols: IntArray, t: Float): Int {
+    val x = t.coerceIn(0f, 1f) * (cols.size - 1)
+    val i = Math.min(x.toInt(), cols.size - 2)
+    val f = x - i
+    val a = cols[i]
+    val b = cols[i + 1]
+    return Color.rgb(mixInt(Color.red(a), Color.red(b), f), mixInt(Color.green(a), Color.green(b), f), mixInt(Color.blue(a), Color.blue(b), f))
+}
+
+// Small line icons: 1 processor, 2 memory, 3 disk, 0 none.
+private fun icon(cv: Canvas, kind: Int, cx: Float, cy: Float, u: Float) {
+    if (kind == 0) return
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = u * 0.16f
+    p.color = rgb("#9A9A9A")
+    when (kind) {
+        1 -> { cv.drawRect(cx - u * 0.5f, cy - u * 0.5f, cx + u * 0.5f, cy + u * 0.5f, p); cv.drawRect(cx - u * 0.22f, cy - u * 0.22f, cx + u * 0.22f, cy + u * 0.22f, p) }
+        2 -> { cv.drawRect(cx - u * 0.65f, cy - u * 0.35f, cx + u * 0.65f, cy + u * 0.35f, p); cv.drawLine(cx - u * 0.3f, cy, cx + u * 0.3f, cy, p) }
+        else -> { cv.drawRect(cx - u * 0.55f, cy - u * 0.45f, cx + u * 0.55f, cy + u * 0.45f, p); cv.drawLine(cx - u * 0.55f, cy + u * 0.12f, cx + u * 0.55f, cy + u * 0.12f, p) }
+    }
+}
+
+// The gauge from the app's Overview: a thin gradient arc that opens at the bottom (270 degrees), fine dots around it, a soft glow,
+// a small icon, the number in a light weight and a small unit under it. percent below 0 draws an empty dial.
+private fun dial(size: Int, percent: Int, cols: IntArray, number: String, unit: String, iconKind: Int): Bitmap {
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    val stroke = size * 0.11f
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = stroke
-    paint.strokeCap = Paint.Cap.ROUND
-    val box = RectF(stroke / 2, stroke / 2, size - stroke / 2, size - stroke / 2)
-    paint.color = Color.parseColor("#E2E8F0")
-    canvas.drawArc(box, 0f, 360f, false, paint)
-    if (percent > 0) {
-        paint.color = color
-        canvas.drawArc(box, -90f, 360f * percent.coerceAtMost(100) / 100f, false, paint)
+    val cv = Canvas(bmp)
+    val s = size.toFloat()
+    val cx = s / 2
+    val cy = s / 2
+    val stroke = s * 0.055f
+    val r = s / 2 - s * 0.12f
+    val box = RectF(cx - r, cy - r, cx + r, cy + r)
+    val f = if (percent < 0) 0f else percent.coerceAtMost(100) / 100f
+    val dots = Paint(Paint.ANTI_ALIAS_FLAG)
+    for (i in 0 until 46) {
+        val t = i / 45f
+        val a = Math.toRadians(135.0 + 270.0 * t)
+        val lit = f > 0f && t <= f
+        dots.color = if (lit) sample(cols, t) else rgb("#9A9A9A")
+        dots.alpha = if (lit) 200 else 70
+        cv.drawCircle(cx + (Math.cos(a) * (r + s * 0.09f)).toFloat(), cy + (Math.sin(a) * (r + s * 0.09f)).toFloat(), if (lit) s * 0.012f else s * 0.01f, dots)
+    }
+    val track = Paint(Paint.ANTI_ALIAS_FLAG)
+    track.style = Paint.Style.STROKE
+    track.strokeWidth = stroke
+    track.strokeCap = Paint.Cap.ROUND
+    track.color = rgb("#343434")
+    track.alpha = 150
+    cv.drawArc(box, 135f, 270f, false, track)
+    if (f > 0f) {
+        val pos = FloatArray(cols.size + 1)
+        val col = IntArray(cols.size + 1)
+        for (i in cols.indices) { pos[i] = 0.75f * i / (cols.size - 1); col[i] = cols[i] }
+        pos[cols.size] = 1f
+        col[cols.size] = cols[cols.size - 1]
+        val shader = SweepGradient(cx, cy, col, pos)
+        val m = Matrix()
+        m.postRotate(135f, cx, cy)
+        shader.setLocalMatrix(m)
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+        glow.style = Paint.Style.STROKE
+        glow.strokeWidth = stroke * 2f
+        glow.strokeCap = Paint.Cap.ROUND
+        glow.shader = shader
+        glow.alpha = 90
+        glow.maskFilter = BlurMaskFilter(s * 0.05f, BlurMaskFilter.Blur.NORMAL)
+        cv.drawArc(box, 135f, 270f * f, false, glow)
+        val arc = Paint(Paint.ANTI_ALIAS_FLAG)
+        arc.style = Paint.Style.STROKE
+        arc.strokeWidth = stroke
+        arc.strokeCap = Paint.Cap.ROUND
+        arc.shader = shader
+        cv.drawArc(box, 135f, 270f * f, false, arc)
+    }
+    icon(cv, iconKind, cx, cy - s * 0.2f, s * 0.07f)
+    val num = Paint(Paint.ANTI_ALIAS_FLAG)
+    num.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    num.color = rgb("#EDEDED")
+    num.textAlign = Paint.Align.CENTER
+    num.textSize = if (number.length > 3) s * 0.2f else s * 0.27f
+    cv.drawText(number, cx, cy + s * 0.08f, num)
+    if (unit.isNotEmpty()) {
+        val un = Paint(Paint.ANTI_ALIAS_FLAG)
+        un.color = rgb("#9A9A9A")
+        un.textAlign = Paint.Align.CENTER
+        un.textSize = s * 0.095f
+        cv.drawText(unit, cx, cy + s * 0.24f, un)
     }
     return bmp
 }
@@ -127,9 +220,9 @@ class HealthWidgetProvider : AppWidgetProvider() {
                 val score = text(context, "hw_score", "-1").toIntOrNull() ?: -1
                 val level = text(context, "hw_level", "none")
                 v.setTextViewText(resId(context, "hw_name", "id"), if (name.isEmpty()) "AdminPanel" else name)
-                v.setTextViewText(resId(context, "hw_score", "id"), if (score < 0) (if (level == "offline") "Off" else "-") else "\$score%")
                 v.setTextViewText(resId(context, "hw_caption", "id"), if (level == "none") "Open the app" else if (level == "offline") "Not reachable" else "Health")
-                v.setImageViewBitmap(resId(context, "hw_ring", "id"), ring(if (score < 0) 0 else score, levelColor(level), 240))
+                val shown = if (score < 0) (if (level == "offline") "Off" else "-") else score.toString()
+                v.setImageViewBitmap(resId(context, "hw_ring", "id"), dial(300, score, levelColors(level), shown, if (score < 0) "" else "%", 0))
                 v.setOnClickPendingIntent(resId(context, "hw_root", "id"), openApp(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -161,11 +254,40 @@ class FleetWidgetProvider : AppWidgetProvider() {
         }
     }
 }
+
+class ResourcesWidgetProvider : AppWidgetProvider() {
+    override fun onDisabled(context: Context) { markOffIfNone(context) }
+
+    private fun one(context: Context, v: RemoteViews, img: String, valueId: String, key: String, textKey: String, kind: Int) {
+        val p = text(context, key, "-1").toIntOrNull() ?: -1
+        val t = text(context, textKey, "")
+        v.setImageViewBitmap(resId(context, img, "id"), dial(300, p, if (p < 0) GREY else busyColors(p), if (p < 0) "-" else p.toString(), if (p < 0) "" else "%", kind))
+        v.setTextViewText(resId(context, valueId, "id"), t)
+    }
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (ids.isNotEmpty()) markOn(context)
+        for (id in ids) {
+            try {
+                val v = RemoteViews(context.packageName, resId(context, "widget_resources", "layout"))
+                val name = text(context, "hw_name")
+                v.setTextViewText(resId(context, "rs_title", "id"), if (name.isEmpty()) "AdminPanel - open the app" else name)
+                one(context, v, "rs_cpu_img", "rs_cpu_val", "rs_cpu", "rs_cpu_text", 1)
+                one(context, v, "rs_mem_img", "rs_mem_val", "rs_mem", "rs_mem_text", 2)
+                one(context, v, "rs_disk_img", "rs_disk_val", "rs_disk", "rs_disk_text", 3)
+                v.setTextViewText(resId(context, "rs_updated", "id"), updatedLine(context))
+                v.setOnClickPendingIntent(resId(context, "rs_root", "id"), openApp(context))
+                manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+            }
+        }
+    }
+}
 ''';
 
 const bg = '''<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#F7F8FB"/>
+    <gradient android:angle="270" android:startColor="#202020" android:endColor="#191919"/>
     <corners android:radius="22dp"/>
 </shape>
 ''';
@@ -186,35 +308,22 @@ const healthLayout = '''<?xml version="1.0" encoding="utf-8"?>
         android:maxLines="1"
         android:ellipsize="end"
         android:text="AdminPanel"
-        android:textColor="#0F172A"
+        android:textColor="#EDEDED"
         android:textSize="12sp"
         android:textStyle="bold"/>
-    <FrameLayout
-        android:layout_width="64dp"
-        android:layout_height="64dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="4dp">
-        <ImageView
-            android:id="@+id/hw_ring"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="Health score"/>
-        <TextView
-            android:id="@+id/hw_score"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="-"
-            android:textColor="#0F172A"
-            android:textSize="16sp"
-            android:textStyle="bold"/>
-    </FrameLayout>
+    <ImageView
+        android:id="@+id/hw_ring"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:contentDescription="Health score"/>
     <TextView
         android:id="@+id/hw_caption"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Open the app"
-        android:textColor="#64748B"
+        android:textColor="#9A9A9A"
         android:textSize="11sp"/>
 </LinearLayout>
 ''';
@@ -238,7 +347,7 @@ String fleetColumn(String id, String color, String label) => '''
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="$label"
-                android:textColor="#64748B"
+                android:textColor="#9A9A9A"
                 android:textSize="11sp"/>
         </LinearLayout>''';
 
@@ -258,7 +367,7 @@ String fleetLayout() => '''<?xml version="1.0" encoding="utf-8"?>
         android:maxLines="1"
         android:ellipsize="end"
         android:text="AdminPanel - open the app"
-        android:textColor="#0F172A"
+        android:textColor="#EDEDED"
         android:textSize="12sp"
         android:textStyle="bold"/>
     <LinearLayout
@@ -266,10 +375,10 @@ String fleetLayout() => '''<?xml version="1.0" encoding="utf-8"?>
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:orientation="horizontal">
-${fleetColumn('fl_healthy', '#16A34A', 'Healthy')}
-${fleetColumn('fl_warning', '#D97706', 'Warning')}
-${fleetColumn('fl_offline', '#64748B', 'Offline')}
-${fleetColumn('fl_alerts', '#DC2626', 'Alerts')}
+${fleetColumn('fl_healthy', '#4ADE80', 'Healthy')}
+${fleetColumn('fl_warning', '#FBBF24', 'Warning')}
+${fleetColumn('fl_offline', '#9A9A9A', 'Offline')}
+${fleetColumn('fl_alerts', '#F87171', 'Alerts')}
     </LinearLayout>
     <TextView
         android:id="@+id/fl_updated"
@@ -279,7 +388,122 @@ ${fleetColumn('fl_alerts', '#DC2626', 'Alerts')}
         android:gravity="end"
         android:maxLines="1"
         android:text="Tap to open"
-        android:textColor="#64748B"
+        android:textColor="#9A9A9A"
+        android:textSize="10sp"/>
+</LinearLayout>
+''';
+
+const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rs_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <TextView
+        android:id="@+id/rs_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text="AdminPanel - open the app"
+        android:textColor="#EDEDED"
+        android:textSize="12sp"
+        android:textStyle="bold"/>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/rs_cpu_img"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:contentDescription="CPU"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CPU"
+                android:textColor="#9A9A9A"
+                android:textSize="10sp"/>
+            <TextView
+                android:id="@+id/rs_cpu_val"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="#EDEDED"
+                android:textSize="11sp"/>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/rs_mem_img"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:contentDescription="Memory"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Memory"
+                android:textColor="#9A9A9A"
+                android:textSize="10sp"/>
+            <TextView
+                android:id="@+id/rs_mem_val"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="#EDEDED"
+                android:textSize="11sp"/>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/rs_disk_img"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:contentDescription="Disk"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Disk"
+                android:textColor="#9A9A9A"
+                android:textSize="10sp"/>
+            <TextView
+                android:id="@+id/rs_disk_val"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="#EDEDED"
+                android:textSize="11sp"/>
+        </LinearLayout>
+    </LinearLayout>
+    <TextView
+        android:id="@+id/rs_updated"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:maxLines="1"
+        android:text="Tap to open"
+        android:textColor="#9A9A9A"
         android:textSize="10sp"/>
 </LinearLayout>
 ''';
@@ -315,8 +539,10 @@ void main() {
   write('$res/drawable/widget_bg.xml', bg);
   write('$res/layout/widget_health.xml', healthLayout);
   write('$res/layout/widget_fleet.xml', fleetLayout());
+  write('$res/layout/widget_resources.xml', resourcesLayout);
   write('$res/xml/widget_health_info.xml', info('widget_health', 2, 2, 110, 110));
   write('$res/xml/widget_fleet_info.xml', info('widget_fleet', 4, 2, 250, 110));
+  write('$res/xml/widget_resources_info.xml', info('widget_resources', 4, 2, 250, 130));
 
   final mf = File('android/app/src/main/AndroidManifest.xml');
   if (!mf.existsSync()) {
@@ -324,17 +550,26 @@ void main() {
     exit(1);
   }
   var t = mf.readAsStringSync();
-  if (!t.contains(marker)) {
-    final add = '\n        <!-- $marker -->${receiver(pkg, 'HealthWidgetProvider', 'AdminPanel health', 'widget_health_info')}${receiver(pkg, 'FleetWidgetProvider', 'AdminPanel fleet', 'widget_fleet_info')}\n    ';
-    if (!t.contains('</application>')) {
-      stderr.writeln('No </application> in AndroidManifest.xml.');
-      exit(1);
-    }
-    t = t.replaceFirst('</application>', '$add</application>');
+  if (!t.contains('</application>')) {
+    stderr.writeln('No </application> in AndroidManifest.xml.');
+    exit(1);
+  }
+  final wanted = {
+    'HealthWidgetProvider': receiver(pkg, 'HealthWidgetProvider', 'AdminPanel health', 'widget_health_info'),
+    'FleetWidgetProvider': receiver(pkg, 'FleetWidgetProvider', 'AdminPanel fleet', 'widget_fleet_info'),
+    'ResourcesWidgetProvider': receiver(pkg, 'ResourcesWidgetProvider', 'AdminPanel resources', 'widget_resources_info'),
+  };
+  var add = '';
+  for (final e in wanted.entries) {
+    if (!t.contains('$pkg.${e.key}"')) add += e.value;
+  }
+  if (add.isEmpty) {
+    stdout.writeln('AndroidManifest.xml already has the widgets.');
+  } else {
+    final head = t.contains(marker) ? '' : '\n        <!-- $marker -->';
+    t = t.replaceFirst('</application>', '$head$add\n    </application>');
     mf.writeAsStringSync(t);
     stdout.writeln('Patched AndroidManifest.xml');
-  } else {
-    stdout.writeln('AndroidManifest.xml already has the widgets.');
   }
-  stdout.writeln('Done. Run flutter run, then add the AdminPanel widget from your home screen.');
+  stdout.writeln('Done. Run flutter run, then add an AdminPanel widget (Health, Fleet or Resources) from your home screen.');
 }

@@ -6,7 +6,7 @@ import 'widget_data.dart';
 /// Pushes status to the Android home-screen widgets. Off until the person switches it on (More, Home-screen widget).
 /// Every call is safe: a missing plugin, a missing widget or a failed server only means the widget keeps its last numbers.
 const _enabledKey = 'widget_enabled';
-const _providers = ['HealthWidgetProvider', 'FleetWidgetProvider'];
+const _providers = ['HealthWidgetProvider', 'FleetWidgetProvider', 'ResourcesWidgetProvider'];
 int _lastPush = 0;
 
 int _now() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
