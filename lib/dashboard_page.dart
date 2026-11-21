@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'approvals_page.dart';
+import 'distro.dart';
+import 'distro_mark.dart';
 import 'presets_page.dart';
 import 'widget_page.dart';
 import 'push_page.dart';
@@ -42,6 +44,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   Summary? s;
   Capabilities? caps;
+  DistroInfo? distro;      // the server's logo and name, loaded once
   NotifyCounts? counts;
   String? error;
   Timer? timer;
@@ -82,10 +85,19 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void dispose() { timer?.cancel(); client.close(); super.dispose(); }
 
+  /// The logo is decoration: any failure just means the screen shows no logo.
+  Future<void> _loadDistro() async {
+    try {
+      final d = await client.distro();
+      if (d != null && mounted) setState(() => distro = d);
+    } catch (_) {}
+  }
+
   Future<void> _loadCaps() async {
     try {
       final c = await client.capabilities();
       if (mounted) setState(() => caps = c);
+      if (distro == null && c.feature('distro')) unawaited(_loadDistro());
     } on ApiError catch (e) {
       if (e.unauthorised) { await _revoked(); return; }
       if (e.oldPanel && mounted) setState(() => caps = Capabilities.legacy(role: _pairing.role, readOnly: _pairing.readOnly));
@@ -367,7 +379,10 @@ class _DashboardPageState extends State<DashboardPage> {
           _topBar(),
           const SizedBox(height: 14),
           Padding(padding: const EdgeInsets.only(left: 4), child: Text('Overview', style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800))),
-          if (d != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 6), child: Text('${d.hostname}${d.os.isEmpty ? '' : ' - ${d.os}'} - up ${formatUptime(d.uptime)}', style: TextStyle(color: c.muted, fontSize: 13.5))),
+          if (d != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 6), child: Row(children: [
+            if (distro?.hasLogo ?? false) Padding(padding: const EdgeInsets.only(right: 8), child: DistroMark(distro, size: 20)),
+            Expanded(child: Text('${d.hostname}${d.os.isEmpty ? '' : ' - ${d.os}'} - up ${formatUptime(d.uptime)}', style: TextStyle(color: c.muted, fontSize: 13.5))),
+          ])),
           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 10), child: Row(children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: error != null ? c.bad : paused ? c.muted : c.ok, shape: BoxShape.circle)),
             const SizedBox(width: 8),

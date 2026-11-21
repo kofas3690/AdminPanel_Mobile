@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.22.5)
+# AdminPanel mobile (companion app, 0.23.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -17,6 +17,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
+
+## Distribution logo (0.23.0, needs panel 6.20.0)
+The Overview shows the logo of the server's Linux distribution (Ubuntu, Debian, Mint, ...) beside the host name, when the panel has one. It comes over the same pinned connection (`GET /api/mobile/v1/distro`, contract section 19) as an SVG or PNG of at most 200 KB; anything odd means no logo, and an older panel simply shows none. New package: `flutter_svg` (run `flutter pub get`, or `tools\verify.ps1`).
 
 ## Safety screen layout (0.22.5, app only)
 The text beside the fingerprint switch was squeezed into a narrow column on phones with large fonts. The row is now a plain icon, text and switch, so the text uses the whole width. If the screen shows the red box about a one-time Android step, run `tools\android_local_auth.ps1` (or `.sh`) once in this folder and rebuild with `flutter clean` then `flutter run`.

@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'backups.dart';
 import 'maintenance.dart';
 import 'approvals.dart';
+import 'distro.dart';
 import 'presets.dart';
 import 'push.dart';
 import 'temp_access.dart';
@@ -177,6 +178,9 @@ class PanelClient {
     if (r == null) throw const ApiError(0, 'The panel sent a preset result this app does not understand.');
     return r;
   }
+
+  /// The server's distribution name and logo (panel 6.20.0). Null when the panel is older or answers something unexpected.
+  Future<DistroInfo?> distro() async => DistroInfo.tryParse(await _send('GET', '$_v1/distro'));
 
   Future<PushInfo> pushInfo() async {
     final o = PushInfo.tryParse(await _send('GET', _push));
