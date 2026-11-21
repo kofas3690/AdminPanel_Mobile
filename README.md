@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.24.0)
+# AdminPanel mobile (companion app, 0.24.1)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -17,6 +17,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
+
+## Test fix (0.24.1)
+The Safety layout test from 0.22.5 expected a text width the screen cannot give (it measured 186 dp, the test wanted more than 200). Only the test changed; the app is the same as 0.24.0.
 
 ## Edit presets from the phone (0.24.0, needs panel 6.24.0)
 Administrators on a full phone can add, change, reorder and delete command presets: Command presets, then **Edit presets**. It is **off by default** on the server, because presets are commands that run as root; an administrator turns it on in the web panel (Command presets, "Let administrators edit these presets from the phone app"). The command is typed with the full path of a program (`/usr/bin/df -h`); the app splits it into parts the way the web editor does and the panel checks every entry again, refusing shells, interpreters and anything unsafe, and saying why in words. Every save asks for the usual confirmation (and your fingerprint or screen lock when that is on) and is in the audit log with this phone. Code: `lib/preset_edit.dart`, `lib/preset_editor_page.dart`; tests in `test/preset_edit_test.dart`.

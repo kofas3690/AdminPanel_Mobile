@@ -283,7 +283,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(Switch), findsOneWidget);
       final w = t.getSize(find.textContaining('Before service changes')).width;
-      expect(w, greaterThan(200), reason: 'the explanation should not be squeezed into a narrow column (was $w)');
+      // 360 dp wide at 1.4x text: the room left of the icon and the switch measured 186 dp; the old SwitchListTile left far less.
+      expect(w, greaterThan(160), reason: 'the explanation should not be squeezed into a narrow column (was $w)');
     });
   });
 }
