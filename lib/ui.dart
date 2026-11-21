@@ -171,6 +171,107 @@ class ActionTile extends StatelessWidget {
       );
 }
 
+/// The gauge from the approved dial design: a thin gradient arc that opens at the bottom (270 degrees, cyan to green to
+/// yellow, turning to orange and pink when busy), a ring of fine dots around it, a soft glow in the dark theme, a small icon,
+/// the number in a light weight with a small % under it, and the name and amount beside it.
+class Dial extends StatelessWidget {
+  final double? percent;
+  final String label, value;
+  final String? unit, caption;
+  final IconData icon;
+  final double size;
+  const Dial({super.key, required this.percent, required this.label, required this.value, this.unit, this.caption, required this.icon, this.size = 92});
+
+  static const cool = [Color(0xFF22D3EE), Color(0xFF34D399), Color(0xFFFACC15)];
+  static const warm = [Color(0xFF22D3EE), Color(0xFF4ADE80), Color(0xFFFACC15), Color(0xFFFB923C), Color(0xFFF472B6)];
+
+  /// The arc colours for a reading: calm until it is busy (75 and over), then the warm set.
+  static List<Color> colorsFor(double p) => p >= 75 ? warm : cool;
+
+  /// A word for how busy the processor is, for the text beside the dial.
+  static String busyWord(double? p) => p == null ? '-' : p < 25 ? 'Low' : p < 75 ? 'Normal' : p < 90 ? 'High' : 'Very high';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final p = percent;
+    final f = p == null ? 0.0 : (p / 100).clamp(0.0, 1.0);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Row(children: [
+      SizedBox(
+        width: size, height: size,
+        child: CustomPaint(
+          painter: _DialPainter(f, p == null ? [c.muted, c.muted] : colorsFor(p), c.border, c.muted, dark),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 14, color: c.muted),
+            Text(p == null ? '-' : '${p.round()}', style: TextStyle(color: c.ink, fontSize: 27, fontWeight: FontWeight.w300, height: 1.05)),
+            Text('%', style: TextStyle(color: c.muted, fontSize: 11, height: 1)),
+          ]),
+        ),
+      ),
+      const SizedBox(width: 14),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: TextStyle(color: c.muted, fontSize: 14)),
+        const SizedBox(height: 2),
+        Text.rich(TextSpan(children: [
+          TextSpan(text: value, style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w300)),
+          if (unit != null) TextSpan(text: ' $unit', style: TextStyle(color: c.ink, fontSize: 14, fontWeight: FontWeight.w500)),
+        ])),
+        if (caption != null) Text(caption!, style: TextStyle(color: c.muted, fontSize: 12)),
+      ])),
+    ]);
+  }
+}
+
+class _DialPainter extends CustomPainter {
+  final double fraction;
+  final List<Color> colors;
+  final Color track, dot;
+  final bool glow;
+  _DialPainter(this.fraction, this.colors, this.track, this.dot, this.glow);
+
+  static const _start = 3 * math.pi / 4; // bottom left; the arc runs clockwise over the top to the bottom right
+  static const _span = 3 * math.pi / 2;
+
+  Color _at(double t) {
+    final x = t.clamp(0.0, 1.0) * (colors.length - 1);
+    final i = x.floor().clamp(0, colors.length - 2);
+    return Color.lerp(colors[i], colors[i + 1], x - i)!;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    final r = size.width / 2 - 11;
+    final rect = Rect.fromCircle(center: centre, radius: r);
+    // fine dots outside the arc; the ones the arc has reached take its colour
+    const n = 46;
+    for (var i = 0; i < n; i++) {
+      final t = i / (n - 1);
+      final a = _start + _span * t;
+      final lit = fraction > 0 && t <= fraction;
+      final paint = Paint()..color = lit ? _at(t).withAlpha(200) : dot.withAlpha(70);
+      canvas.drawCircle(centre + Offset(math.cos(a), math.sin(a)) * (r + 8.5), lit ? 1.1 : 0.9, paint);
+    }
+    final trackPaint = Paint()..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round..color = track.withAlpha(120);
+    canvas.drawArc(rect, _start, _span, false, trackPaint);
+    if (fraction <= 0) return;
+    Shader shader(int alpha) => SweepGradient(
+          startAngle: 0, endAngle: _span, colors: [for (final c in colors) c.withAlpha(alpha)], transform: const GradientRotation(_start),
+        ).createShader(rect);
+    final sweep = _span * fraction;
+    if (glow) {
+      final g = Paint()..style = PaintingStyle.stroke..strokeWidth = 11..strokeCap = StrokeCap.round..shader = shader(90)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+      canvas.drawArc(rect, _start, sweep, false, g);
+    }
+    final arc = Paint()..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round..shader = shader(255);
+    canvas.drawArc(rect, _start, sweep, false, arc);
+  }
+
+  @override
+  bool shouldRepaint(_DialPainter old) => old.fraction != fraction || old.colors != colors || old.track != track || old.dot != dot || old.glow != glow;
+}
+
 /// A circular gauge: the percentage in the middle, a label and an optional caption under it.
 class Ring extends StatelessWidget {
   final double? percent;

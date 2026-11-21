@@ -14,6 +14,9 @@ Widget host(AppColors c, Brightness b) => MaterialApp(
           const SectionTitle('Title'),
           const Ring(percent: 78, label: 'Memory', caption: '3 GB of 4 GB'),
           const Ring(percent: null, label: 'CPU'),
+          const Dial(percent: 73, label: 'Memory', value: '2.9', unit: 'GB', caption: 'of 4 GB', icon: Icons.developer_board_rounded),
+          const Dial(percent: 100, label: 'CPU', value: 'Very high', icon: Icons.memory_rounded),
+          const Dial(percent: null, label: 'Disk', value: '-', icon: Icons.storage_rounded),
           const Notice('Something went wrong'),
           ActionTile(icon: Icons.dns_rounded, color: const Color(0xFF2563EB), title: 'Services', subtitle: 'Logs', onTap: () {}),
           Builder(builder: (context) => unitPill(context, 'failed', 'failed')),
@@ -43,6 +46,13 @@ void main() {
   });
 
   test('ring colour warns at 75 and fails at 90', () {
+    expect(Dial.colorsFor(40), Dial.cool);
+    expect(Dial.colorsFor(75), Dial.warm);
+    expect(Dial.busyWord(null), '-');
+    expect(Dial.busyWord(10), 'Low');
+    expect(Dial.busyWord(50), 'Normal');
+    expect(Dial.busyWord(80), 'High');
+    expect(Dial.busyWord(95), 'Very high');
     expect(Ring.colorFor(AppColors.light, 10), AppColors.light.brand);
     expect(Ring.colorFor(AppColors.light, 80), AppColors.light.warn);
     expect(Ring.colorFor(AppColors.light, 95), AppColors.light.bad);

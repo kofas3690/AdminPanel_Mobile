@@ -238,7 +238,12 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canRunUpdates => caps?.updatesRun ?? false;
   bool get _canScheduleRestart => caps?.restartSchedule ?? false;
 
-  String? _caption(Usage? u) => u == null || u.total <= 0 ? null : '${formatBytes(u.used)} of ${formatBytes(u.total)}';
+  /// Memory or disk as a dial: the amount used beside it (number large, unit small), and "of total" under it.
+  Widget _usageDial(Usage? u, String label, IconData icon) {
+    if (u == null || u.total <= 0) return Dial(percent: u?.percent, label: label, value: '-', icon: icon);
+    final parts = formatBytes(u.used).split(' ');
+    return Dial(percent: u.percent, label: label, value: parts.first, unit: parts.length > 1 ? parts.last : null, caption: 'of ${formatBytes(u.total)}', icon: icon);
+  }
 
   Widget _topBar() => Row(children: [_serverChip(), const Spacer(), if (_canAlerts) _bell()]);
 
@@ -375,11 +380,13 @@ class _DashboardPageState extends State<DashboardPage> {
             _banner(d),
             const SizedBox(height: 12),
             Panel(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Ring(percent: d.cpu, label: 'CPU'),
-                Ring(percent: d.mem?.percent, label: 'Memory', caption: _caption(d.mem)),
-                Ring(percent: d.disk?.percent, label: 'Disk', caption: _caption(d.disk)),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(children: [
+                Dial(percent: d.cpu, label: 'CPU', value: Dial.busyWord(d.cpu), icon: Icons.memory_rounded),
+                const SizedBox(height: 14),
+                _usageDial(d.mem, 'Memory', Icons.developer_board_rounded),
+                const SizedBox(height: 14),
+                _usageDial(d.disk, 'Disk', Icons.storage_rounded),
               ]),
             ),
             const SizedBox(height: 12),
