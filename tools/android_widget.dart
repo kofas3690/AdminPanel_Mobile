@@ -117,12 +117,12 @@ private fun sample(cols: IntArray, t: Float): Int {
 }
 
 // Small line icons: 1 processor, 2 memory, 3 disk, 0 none.
-private fun icon(cv: Canvas, kind: Int, cx: Float, cy: Float, u: Float) {
+private fun icon(cv: Canvas, kind: Int, cx: Float, cy: Float, u: Float, muted: Int) {
     if (kind == 0) return
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
     p.style = Paint.Style.STROKE
     p.strokeWidth = u * 0.16f
-    p.color = rgb("#9A9A9A")
+    p.color = muted
     when (kind) {
         1 -> { cv.drawRect(cx - u * 0.5f, cy - u * 0.5f, cx + u * 0.5f, cy + u * 0.5f, p); cv.drawRect(cx - u * 0.22f, cy - u * 0.22f, cx + u * 0.22f, cy + u * 0.22f, p) }
         2 -> { cv.drawRect(cx - u * 0.65f, cy - u * 0.35f, cx + u * 0.65f, cy + u * 0.35f, p); cv.drawLine(cx - u * 0.3f, cy, cx + u * 0.3f, cy, p) }
@@ -132,7 +132,12 @@ private fun icon(cv: Canvas, kind: Int, cx: Float, cy: Float, u: Float) {
 
 // The gauge from the app's Overview: a thin gradient arc that opens at the bottom (270 degrees), fine dots around it, a soft glow,
 // a small icon, the number in a light weight and a small unit under it. percent below 0 draws an empty dial.
-private fun dial(size: Int, percent: Int, cols: IntArray, number: String, unit: String, iconKind: Int): Bitmap {
+private fun isNight(c: Context): Boolean =
+    (c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+private fun dial(night: Boolean, size: Int, percent: Int, cols: IntArray, number: String, unit: String, iconKind: Int): Bitmap {
+    val ink = rgb(if (night) "#EDEDED" else "#0F172A")
+    val muted = rgb(if (night) "#9A9A9A" else "#64748B")
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val cv = Canvas(bmp)
     val s = size.toFloat()
@@ -147,7 +152,7 @@ private fun dial(size: Int, percent: Int, cols: IntArray, number: String, unit: 
         val t = i / 45f
         val a = Math.toRadians(135.0 + 270.0 * t)
         val lit = f > 0f && t <= f
-        dots.color = if (lit) sample(cols, t) else rgb("#9A9A9A")
+        dots.color = if (lit) sample(cols, t) else muted
         dots.alpha = if (lit) 200 else 70
         cv.drawCircle(cx + (Math.cos(a) * (r + s * 0.09f)).toFloat(), cy + (Math.sin(a) * (r + s * 0.09f)).toFloat(), if (lit) s * 0.012f else s * 0.01f, dots)
     }
@@ -155,8 +160,8 @@ private fun dial(size: Int, percent: Int, cols: IntArray, number: String, unit: 
     track.style = Paint.Style.STROKE
     track.strokeWidth = stroke
     track.strokeCap = Paint.Cap.ROUND
-    track.color = rgb("#343434")
-    track.alpha = 150
+    track.color = rgb(if (night) "#343434" else "#CBD5E1")
+    track.alpha = if (night) 150 else 200
     cv.drawArc(box, 135f, 270f, false, track)
     if (f > 0f) {
         val pos = FloatArray(cols.size + 1)
@@ -175,7 +180,7 @@ private fun dial(size: Int, percent: Int, cols: IntArray, number: String, unit: 
         glow.shader = shader
         glow.alpha = 90
         glow.maskFilter = BlurMaskFilter(s * 0.05f, BlurMaskFilter.Blur.NORMAL)
-        cv.drawArc(box, 135f, 270f * f, false, glow)
+        if (night) cv.drawArc(box, 135f, 270f * f, false, glow)
         val arc = Paint(Paint.ANTI_ALIAS_FLAG)
         arc.style = Paint.Style.STROKE
         arc.strokeWidth = stroke
@@ -183,16 +188,16 @@ private fun dial(size: Int, percent: Int, cols: IntArray, number: String, unit: 
         arc.shader = shader
         cv.drawArc(box, 135f, 270f * f, false, arc)
     }
-    icon(cv, iconKind, cx, cy - s * 0.2f, s * 0.07f)
+    icon(cv, iconKind, cx, cy - s * 0.2f, s * 0.07f, muted)
     val num = Paint(Paint.ANTI_ALIAS_FLAG)
     num.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-    num.color = rgb("#EDEDED")
+    num.color = ink
     num.textAlign = Paint.Align.CENTER
     num.textSize = if (number.length > 3) s * 0.2f else s * 0.27f
     cv.drawText(number, cx, cy + s * 0.08f, num)
     if (unit.isNotEmpty()) {
         val un = Paint(Paint.ANTI_ALIAS_FLAG)
-        un.color = rgb("#9A9A9A")
+        un.color = muted
         un.textAlign = Paint.Align.CENTER
         un.textSize = s * 0.095f
         cv.drawText(unit, cx, cy + s * 0.24f, un)
@@ -229,7 +234,7 @@ class HealthWidgetProvider : ResizableProvider() {
                 v.setTextViewText(resId(context, "hw_name", "id"), if (name.isEmpty()) "AdminPanel" else name)
                 v.setTextViewText(resId(context, "hw_caption", "id"), if (level == "none") "Open the app" else if (level == "offline") "Not reachable" else "Health")
                 val shown = if (score < 0) (if (level == "offline") "Off" else "-") else score.toString()
-                v.setImageViewBitmap(resId(context, "hw_ring", "id"), dial(300, score, levelColors(level), shown, if (score < 0) "" else "%", 0))
+                v.setImageViewBitmap(resId(context, "hw_ring", "id"), dial(isNight(context), 300, score, levelColors(level), shown, if (score < 0) "" else "%", 0))
                 v.setOnClickPendingIntent(resId(context, "hw_root", "id"), openApp(context))
                 manager.updateAppWidget(id, v)
             } catch (e: Exception) {
@@ -268,7 +273,7 @@ class ResourcesWidgetProvider : ResizableProvider() {
     private fun one(context: Context, v: RemoteViews, img: String, valueId: String, key: String, textKey: String, kind: Int) {
         val p = text(context, key, "-1").toIntOrNull() ?: -1
         val t = text(context, textKey, "")
-        v.setImageViewBitmap(resId(context, img, "id"), dial(300, p, if (p < 0) GREY else busyColors(p), if (p < 0) "-" else p.toString(), if (p < 0) "" else "%", kind))
+        v.setImageViewBitmap(resId(context, img, "id"), dial(isNight(context), 300, p, if (p < 0) GREY else busyColors(p), if (p < 0) "-" else p.toString(), if (p < 0) "" else "%", kind))
         v.setTextViewText(resId(context, valueId, "id"), t)
     }
 
@@ -293,9 +298,35 @@ class ResourcesWidgetProvider : ResizableProvider() {
 }
 ''';
 
+const colorsDay = '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ap_bg_top">#FFFFFF</color>
+    <color name="ap_bg_bottom">#EEF1F6</color>
+    <color name="ap_ink">#0F172A</color>
+    <color name="ap_muted">#64748B</color>
+    <color name="ap_good">#16A34A</color>
+    <color name="ap_warn">#D97706</color>
+    <color name="ap_off">#64748B</color>
+    <color name="ap_bad">#DC2626</color>
+</resources>
+''';
+
+const colorsNight = '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ap_bg_top">#202020</color>
+    <color name="ap_bg_bottom">#191919</color>
+    <color name="ap_ink">#EDEDED</color>
+    <color name="ap_muted">#9A9A9A</color>
+    <color name="ap_good">#4ADE80</color>
+    <color name="ap_warn">#FBBF24</color>
+    <color name="ap_off">#9A9A9A</color>
+    <color name="ap_bad">#F87171</color>
+</resources>
+''';
+
 const bg = '''<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270" android:startColor="#202020" android:endColor="#191919"/>
+    <gradient android:angle="270" android:startColor="@color/ap_bg_top" android:endColor="@color/ap_bg_bottom"/>
     <corners android:radius="22dp"/>
 </shape>
 ''';
@@ -316,7 +347,7 @@ const healthLayout = '''<?xml version="1.0" encoding="utf-8"?>
         android:maxLines="1"
         android:ellipsize="end"
         android:text="AdminPanel"
-        android:textColor="#EDEDED"
+        android:textColor="@color/ap_ink"
         android:textSize="12sp"
         android:textStyle="bold"/>
     <ImageView
@@ -333,7 +364,7 @@ const healthLayout = '''<?xml version="1.0" encoding="utf-8"?>
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Open the app"
-        android:textColor="#9A9A9A"
+        android:textColor="@color/ap_muted"
         android:textSize="11sp"/>
 </LinearLayout>
 ''';
@@ -357,7 +388,7 @@ String fleetColumn(String id, String color, String label) => '''
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="$label"
-                android:textColor="#9A9A9A"
+                android:textColor="@color/ap_muted"
                 android:textSize="11sp"/>
         </LinearLayout>''';
 
@@ -377,7 +408,7 @@ String fleetLayout() => '''<?xml version="1.0" encoding="utf-8"?>
         android:maxLines="1"
         android:ellipsize="end"
         android:text="AdminPanel - open the app"
-        android:textColor="#EDEDED"
+        android:textColor="@color/ap_ink"
         android:textSize="12sp"
         android:textStyle="bold"/>
     <LinearLayout
@@ -385,10 +416,10 @@ String fleetLayout() => '''<?xml version="1.0" encoding="utf-8"?>
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:orientation="horizontal">
-${fleetColumn('fl_healthy', '#4ADE80', 'Healthy')}
-${fleetColumn('fl_warning', '#FBBF24', 'Warning')}
-${fleetColumn('fl_offline', '#9A9A9A', 'Offline')}
-${fleetColumn('fl_alerts', '#F87171', 'Alerts')}
+${fleetColumn('fl_healthy', '@color/ap_good', 'Healthy')}
+${fleetColumn('fl_warning', '@color/ap_warn', 'Warning')}
+${fleetColumn('fl_offline', '@color/ap_off', 'Offline')}
+${fleetColumn('fl_alerts', '@color/ap_bad', 'Alerts')}
     </LinearLayout>
     <TextView
         android:id="@+id/fl_updated"
@@ -398,7 +429,7 @@ ${fleetColumn('fl_alerts', '#F87171', 'Alerts')}
         android:gravity="end"
         android:maxLines="1"
         android:text="Tap to open"
-        android:textColor="#9A9A9A"
+        android:textColor="@color/ap_muted"
         android:textSize="10sp"/>
 </LinearLayout>
 ''';
@@ -419,7 +450,7 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
         android:maxLines="1"
         android:ellipsize="end"
         android:text="AdminPanel - open the app"
-        android:textColor="#EDEDED"
+        android:textColor="@color/ap_ink"
         android:textSize="12sp"
         android:textStyle="bold"/>
     <LinearLayout
@@ -445,7 +476,7 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="CPU"
-                android:textColor="#9A9A9A"
+                android:textColor="@color/ap_muted"
                 android:textSize="10sp"/>
             <TextView
                 android:id="@+id/rs_cpu_val"
@@ -453,7 +484,7 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text=""
-                android:textColor="#EDEDED"
+                android:textColor="@color/ap_ink"
                 android:textSize="11sp"/>
         </LinearLayout>
         <LinearLayout
@@ -473,7 +504,7 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Memory"
-                android:textColor="#9A9A9A"
+                android:textColor="@color/ap_muted"
                 android:textSize="10sp"/>
             <TextView
                 android:id="@+id/rs_mem_val"
@@ -481,7 +512,7 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text=""
-                android:textColor="#EDEDED"
+                android:textColor="@color/ap_ink"
                 android:textSize="11sp"/>
         </LinearLayout>
         <LinearLayout
@@ -501,7 +532,7 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Disk"
-                android:textColor="#9A9A9A"
+                android:textColor="@color/ap_muted"
                 android:textSize="10sp"/>
             <TextView
                 android:id="@+id/rs_disk_val"
@@ -509,7 +540,7 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text=""
-                android:textColor="#EDEDED"
+                android:textColor="@color/ap_ink"
                 android:textSize="11sp"/>
         </LinearLayout>
     </LinearLayout>
@@ -520,7 +551,7 @@ const resourcesLayout = '''<?xml version="1.0" encoding="utf-8"?>
         android:gravity="end"
         android:maxLines="1"
         android:text="Tap to open"
-        android:textColor="#9A9A9A"
+        android:textColor="@color/ap_muted"
         android:textSize="10sp"/>
 </LinearLayout>
 ''';
@@ -555,6 +586,8 @@ void main() {
   }
   const res = 'android/app/src/main/res';
   write('android/app/src/main/kotlin/${pkg.replaceAll('.', '/')}/AdminPanelWidgets.kt', kotlin(pkg));
+  write('$res/values/adminpanel_widget_colors.xml', colorsDay);
+  write('$res/values-night/adminpanel_widget_colors.xml', colorsNight);
   write('$res/drawable/widget_bg.xml', bg);
   write('$res/layout/widget_health.xml', healthLayout);
   write('$res/layout/widget_fleet.xml', fleetLayout());

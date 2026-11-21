@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'fleet.dart';
 import 'health.dart';
 import 'models.dart' show formatUptime;
-import 'profiles.dart';
 import 'servers.dart';
 import 'servers_page.dart' show statusColor;
 import 'ui.dart';
