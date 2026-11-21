@@ -27,12 +27,19 @@ Widget host(AppColors c, Brightness b) => MaterialApp(
 void main() {
   for (final entry in {'light': [AppColors.light, Brightness.light], 'dark': [AppColors.dark, Brightness.dark]}.entries) {
     testWidgets('shared widgets build in the ${entry.key} theme', (tester) async {
+      // a tall screen: the list builds its children lazily, so everything must fit to be found
+      tester.view.physicalSize = const Size(800, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(host(entry.value[0] as AppColors, entry.value[1] as Brightness));
       expect(find.text('panel'), findsOneWidget);
       expect(find.text('Backups'), findsOneWidget);
       expect(find.text('12 packages'), findsOneWidget);
       expect(find.text('server chip'), findsOneWidget);
       expect(find.text('78%'), findsOneWidget);
+      expect(find.text('73'), findsOneWidget); // the dial's number
+      expect(find.text('Very high'), findsOneWidget);
       expect(find.text('Failed'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
