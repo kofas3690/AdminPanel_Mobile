@@ -358,7 +358,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _overview(Summary? d) {
     final c = context.c;
-    final pair = (Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
+    Padding pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(

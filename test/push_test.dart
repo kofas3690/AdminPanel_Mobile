@@ -43,7 +43,7 @@ void main() {
       expect(i.link, '');
     });
     test('a link that is not an ntfy address is dropped', () {
-      for (final bad in ['https://evil.example/x', 'ntfy://host/topic extra', 'intent://x#Intent;end', 'ntfy://host/' + 'a' * 100, 'javascript:alert(1)']) {
+      for (final bad in ['https://evil.example/x', 'ntfy://host/topic extra', 'intent://x#Intent;end', 'ntfy://host/${'a' * 100}', 'javascript:alert(1)']) {
         final i = PushInfo.tryParse(env({'configured': true, 'topic': 'abcdefghijklmnop', 'link': bad}))!;
         expect(i.link, '', reason: bad);
       }
