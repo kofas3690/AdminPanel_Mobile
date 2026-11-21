@@ -4,6 +4,7 @@ import 'package:adminpanel_mobile/confirm.dart';
 import 'package:adminpanel_mobile/device_auth.dart';
 import 'package:adminpanel_mobile/models.dart';
 import 'package:adminpanel_mobile/safety.dart';
+import 'package:adminpanel_mobile/safety_page.dart';
 import 'package:adminpanel_mobile/store.dart';
 import 'package:adminpanel_mobile/ui.dart';
 
@@ -265,6 +266,24 @@ void main() {
       await t.tap(find.widgetWithText(FilledButton, 'Install now'));
       await t.pumpAndSettle();
       expect(got, isTrue);
+    });
+  });
+
+  group('safety page layout', () {
+    testWidgets('the text next to the switch keeps most of the width even with very large phone fonts', (t) async {
+      t.view.physicalSize = const Size(720, 1600);
+      t.view.devicePixelRatio = 2.0;
+      addTearDown(t.view.reset);
+      final s = Safety(PairingStore(kv: MemKv()), auth: FakeAuth());
+      await t.pumpWidget(MaterialApp(
+        theme: buildTheme(AppColors.dark, Brightness.dark),
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.4)), child: child!),
+        home: SafetyPage(safety: s),
+      ));
+      await t.pumpAndSettle();
+      expect(find.byType(Switch), findsOneWidget);
+      final w = t.getSize(find.textContaining('Before service changes')).width;
+      expect(w, greaterThan(200), reason: 'the explanation should not be squeezed into a narrow column (was $w)');
     });
   });
 }

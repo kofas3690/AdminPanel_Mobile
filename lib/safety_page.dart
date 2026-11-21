@@ -36,12 +36,19 @@ class _SafetyPageState extends State<SafetyPage> {
             if (problem != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(problem!)),
             Panel(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: SwitchListTile(
-                value: widget.safety.requireAuth,
-                onChanged: busy ? null : _toggle,
-                secondary: IconBadge(Icons.fingerprint_rounded, context.c.brand),
-                title: Text('Ask for fingerprint or screen lock', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700)),
-                subtitle: Text('Before service changes, installing updates, restarts, backups and unpairing. Uses the same lock as your phone.', style: TextStyle(color: context.c.muted)),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+                // A plain row instead of SwitchListTile: the text gets all the room left of the switch, so it does not wrap early with large phone fonts.
+                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  IconBadge(Icons.fingerprint_rounded, context.c.brand),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Ask for fingerprint or screen lock', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text('Before service changes, installing updates, restarts, backups and unpairing. Uses the same lock as your phone.', style: TextStyle(color: context.c.muted)),
+                  ])),
+                  Switch(value: widget.safety.requireAuth, onChanged: busy ? null : _toggle),
+                ]),
               ),
             ),
             const SectionTitle('What this does'),
