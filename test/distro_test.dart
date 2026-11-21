@@ -37,6 +37,7 @@ void main() {
       expect(p({'type': 'image/svg+xml', 'data': '!!! not base64 !!!'})!.hasLogo, isFalse);
       expect(p({'type': 'image/svg+xml', 'data': b64([0xff, 0xfe, 0xfd])})!.hasLogo, isFalse);            // not text
       expect(p({'type': 'image/svg+xml', 'data': b64(utf8.encode('<html></html>'))})!.hasLogo, isFalse);   // not an svg
+      expect(p({'type': 'image/svg+xml', 'data': b64(utf8.encode('<svg><style>.a{fill:red}</style><rect class="a"/></svg>'))})!.hasLogo, isFalse);   // CSS classes draw black
       expect(p({'type': 'text/html', 'data': b64(utf8.encode('<svg/>'))})!.hasLogo, isFalse);
       expect(p({'type': 'image/svg+xml', 'data': b64(List.filled(DistroInfo.maxBytes + 1, 0x20))})!.hasLogo, isFalse);   // too big
       expect(p({'type': 'image/svg+xml', 'data': ''})!.hasLogo, isFalse);

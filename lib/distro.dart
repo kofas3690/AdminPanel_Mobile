@@ -30,7 +30,8 @@ class DistroInfo {
           if (bytes.isNotEmpty && bytes.length <= maxBytes) {
             if (logo['type'] == 'image/svg+xml') {
               final t = utf8.decode(bytes);                     // throws on bytes that are not text
-              if (t.contains('<svg')) svg = t;
+              // CSS in a <style> block is not drawn by the SVG renderer (every shape comes out black), so such a file is no logo.
+              if (t.contains('<svg') && !RegExp(r'<style\b', caseSensitive: false).hasMatch(t)) svg = t;
             } else if (logo['type'] == 'image/png' && bytes.length > 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) {
               png = bytes;
             }
