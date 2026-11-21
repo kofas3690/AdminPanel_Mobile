@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
+import 'preset_editor_page.dart';
 import 'presets.dart';
 import 'safety.dart';
 import 'ui.dart';
@@ -22,7 +23,7 @@ class PresetsPage extends StatefulWidget {
 class _PresetsPageState extends State<PresetsPage> {
   PresetsOverview? ov;
   String? error, note, runningId;
-  bool loading = true, _inflight = false;
+  bool loading = true, canEdit = false, _inflight = false;
   final Map<String, String> _keys = {}; // one key per preset being run, kept while the answer is unknown
 
   @override
@@ -39,6 +40,9 @@ class _PresetsPageState extends State<PresetsPage> {
       final o = await widget.client.presets();
       if (!mounted) return;
       setState(() { ov = o; error = null; loading = false; });
+      final cp = await widget.guard.fresh(); // null when the panel could not be asked: then no Edit button
+      if (!mounted) return;
+      setState(() => canEdit = cp != null && cp.feature('presets_edit') && cp.presetsEdit);
     } on ApiError catch (e) {
       if (e.unauthorised) { await widget.onRevoked(); return; }
       if (!mounted) return;
@@ -51,6 +55,11 @@ class _PresetsPageState extends State<PresetsPage> {
     } finally {
       _inflight = false;
     }
+  }
+
+  Future<void> _openEditor() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => PresetEditorPage(client: widget.client, serverName: widget.serverName, guard: widget.guard, onRevoked: widget.onRevoked)));
+    if (mounted) await _load();
   }
 
   Future<void> _run(Preset p) async {
@@ -136,8 +145,9 @@ class _PresetsPageState extends State<PresetsPage> {
           if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!)),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (loading && o == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
+          if (canEdit) Padding(padding: const EdgeInsets.only(bottom: 12), child: Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: _openEditor, icon: const Icon(Icons.edit_rounded), label: const Text('Edit presets')))),
           if (o != null) ...[
-            if (o.presets.isEmpty) Panel(child: Text('No presets yet. An administrator adds them in /etc/adminpanel/presets.json on the server.', style: TextStyle(color: c.muted))),
+            if (o.presets.isEmpty) Panel(child: Text('No presets yet. An administrator adds them in the web panel (Command presets).', style: TextStyle(color: c.muted))),
             for (final p in o.presets) _card(p),
             if (o.skipped > 0) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${o.skipped} entr${o.skipped == 1 ? 'y' : 'ies'} in the presets file did not pass the server\'s checks and ${o.skipped == 1 ? 'is' : 'are'} hidden.', style: TextStyle(color: c.warn, fontSize: 12.5))),
             Padding(padding: const EdgeInsets.only(top: 12), child: Text('Only presets an admin added on the server appear here. Each run is audited, stops after at most ${o.maxSeconds} seconds, and shows at most 4 KB of output. Pull down to refresh.', style: TextStyle(color: c.muted, fontSize: 12.5))),
