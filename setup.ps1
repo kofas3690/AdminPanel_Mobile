@@ -18,5 +18,6 @@ $t = [regex]::Replace($t, 'android:label="[^"]*"', 'android:label="AdminPanel"')
 flutter pub get
 .\tools\android_notifications.ps1
 .\tools\android_local_auth.ps1
+dart run tools/android_widget.dart
 dart run flutter_launcher_icons
 Write-Host "Done. Next: flutter test   then   flutter run   (phone plugged in, USB debugging on)"

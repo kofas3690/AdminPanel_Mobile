@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
 import 'api.dart';
+import 'home_widget_sync.dart';
 import 'models.dart';
 import 'profiles.dart';
 import 'store.dart';
@@ -28,6 +29,7 @@ void callbackDispatcher() {
     WidgetsFlutterBinding.ensureInitialized();
     DartPluginRegistrant.ensureInitialized();
     try { await pollOnce(); } catch (_) {}
+    try { await syncWidgetsInBackground(); } catch (_) {}
     return true;
   });
 }
@@ -57,8 +59,22 @@ Future<void> stopBackground() async {
 }
 
 /// Background checks run while at least one paired, not revoked server has alerts switched on.
-Future<void> syncBackground(List<ServerProfile> servers) =>
-    servers.any((s) => s.alerts && !s.revoked) ? startBackground() : stopBackground();
+Future<void> syncBackground(List<ServerProfile> servers) async {
+  // The same 15-minute check also refreshes the home-screen widget, so it runs when either needs it.
+  if (servers.any((s) => s.alerts && !s.revoked) || await widgetEnabled()) {
+    await startBackground();
+  } else {
+    await stopBackground();
+  }
+}
+
+/// Refreshes the home-screen widget from the background check (only when the widget is switched on).
+Future<void> syncWidgetsInBackground({PairingStore? store}) async {
+  if (!await widgetEnabled()) return;
+  final st = store ?? PairingStore();
+  final servers = await st.loadAll();
+  await syncWidgets(servers, activeId: await st.loadActive(), force: true);
+}
 
 /// One check of every server that has alerts on. Returns how many notifications were shown. Servers are asked at the
 /// same time and one that is offline or refuses the token never stops the others. The first ever check of a server

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'api.dart';
+import 'fleet.dart';
 import 'health.dart';
 import 'models.dart' show formatUptime;
 import 'profiles.dart';
@@ -28,27 +28,12 @@ class _FleetPageState extends State<FleetPage> {
     _load();
   }
 
-  Future<FleetEntry> _one(ServerProfile s) async {
-    if (s.revoked) return FleetEntry(s, problem: 'revoked');
-    final c = PanelClient(s.pairing.host, s.pairing.fingerprint, token: s.pairing.token);
-    try {
-      final d = await c.summary();
-      return FleetEntry(s, summary: d, health: healthScore(d));
-    } on ApiError catch (e) {
-      return FleetEntry(s, problem: e.unauthorised ? 'revoked' : 'offline');
-    } catch (_) {
-      return FleetEntry(s, problem: 'offline');
-    } finally {
-      c.close();
-    }
-  }
-
   Future<void> _load() async {
     final gen = ++_gen;
     if (mounted) setState(() => loading = true);
     List<FleetEntry> got;
     try {
-      got = await Future.wait([for (final s in List.of(widget.manager.servers)) _one(s)]);
+      got = await loadFleet(List.of(widget.manager.servers));
     } catch (_) {
       got = [for (final s in widget.manager.servers) FleetEntry(s, problem: 'offline')];
     }

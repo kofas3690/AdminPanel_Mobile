@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'dashboard_page.dart';
 import 'safety.dart';
+import 'home_widget_sync.dart';
 import 'notify.dart';
 import 'pair_page.dart';
 import 'servers.dart';
@@ -95,6 +96,8 @@ class _GateState extends State<Gate> {
       WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) Navigator.of(context).popUntil((r) => r.isFirst); });
     }
     if (alertsChanged) unawaited(syncBackground(mgr.servers));
+    // home-screen widget: now when the server list or the chosen server changed, otherwise at most once a minute
+    unawaited(syncWidgets(List.of(mgr.servers), activeId: mgr.active?.id, force: changed || alertsChanged));
   }
 
   @override
