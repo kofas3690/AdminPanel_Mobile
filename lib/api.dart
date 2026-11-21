@@ -6,6 +6,7 @@ import 'backups.dart';
 import 'maintenance.dart';
 import 'approvals.dart';
 import 'presets.dart';
+import 'push.dart';
 import 'temp_access.dart';
 import 'records.dart';
 import 'models.dart';
@@ -162,6 +163,7 @@ class PanelClient {
 
   static const _p = '/api/mobile/v1/presets';
   static const _t = '/api/mobile/v1/temporary';
+  static const _push = '/api/mobile/v1/push';
 
   Future<PresetsOverview> presets() async {
     final o = PresetsOverview.tryParse(await _send('GET', _p));
@@ -175,6 +177,15 @@ class PanelClient {
     if (r == null) throw const ApiError(0, 'The panel sent a preset result this app does not understand.');
     return r;
   }
+
+  Future<PushInfo> pushInfo() async {
+    final o = PushInfo.tryParse(await _send('GET', _push));
+    if (o == null) throw const ApiError(0, 'The panel sent a push answer this app does not understand.');
+    return o;
+  }
+
+  /// Asks the panel to send one test message through the push server. [key] makes a retry safe.
+  Future<void> sendPushTest(String key) => _send('POST', '$_push/test', headers: {'Idempotency-Key': key});
 
   Future<TempOverview> tempAccess() async {
     final o = TempOverview.tryParse(await _send('GET', _t));

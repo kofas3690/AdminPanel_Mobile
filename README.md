@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.20.1)
+# AdminPanel mobile (companion app, 0.21.0)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -14,6 +14,12 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 - **While the app is closed:** *Alerts, Notification settings, Alerts while the app is closed*. Android runs a check about every 15 minutes (it chooses the exact time to save battery, so allow up to 15 to 30 minutes of delay), asks the panel what is new for this phone and shows a notification with the title only. It needs notification permission (Android asks) and the pinned connection to the panel to be reachable from the phone at that moment (for an SSH tunnel plus `adb reverse` setup, that means only while the tunnel is up, so for real use pair over Wi-Fi or a VPN). Unpairing stops the checks.
 - **Updating from 0.6.0:** this version uses newer plugins, so the project needs Flutter 3.38.1 or newer (`flutter upgrade`; `flutter pub get` will say if it is too old). Then, once, run `.\tools\android_notifications.ps1` (Windows) or `sh tools/android_notifications.sh` (Linux/macOS). It enables Android *core library desugaring* in `android/app/build.gradle(.kts)`, which the notification plugin requires. `setup.ps1` and `setup.sh` do this for you on a fresh project.
 - Push delivery (instant) is not built yet; the panel already records a provider for each phone, so it can be added without changing the screens.
+
+## Push alerts (0.21.0, needs panel 6.12.0)
+- The panel sends alerts to an ntfy topic (set up on the panel's web Alerts page, "Push to the phone"); the free **ntfy** app shows them at once, even when AdminPanel is closed. This replaces waiting for the 15 to 30 minute background check.
+- **More, Push alerts** (administrators on a full phone) shows the server and topic, opens the ntfy app already subscribed, copies the topic or server, and sends a test.
+- The topic works like a password for reading alerts: it is hidden until you press Show, never stored by this app and never written to a log.
+- New package: `url_launcher` (opens the ntfy app). Run `flutter pub get` once.
 
 ## Home-screen widgets (0.20.0, no panel change, Android)
 Two widgets, as in the mockups: **Health** (the name and health ring of the server you opened last) and **Fleet** (how many servers are Healthy, Warning or Offline, and the number of active alerts, with the time of the last update). They show **status only**: a name, a score and four counts. The address, the sign-in, alert text and service names never reach the home screen, and tapping a widget just opens the app.

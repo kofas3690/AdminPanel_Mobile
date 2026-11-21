@@ -13,3 +13,5 @@ Approvals (panel 6.10.0): `approvals_empty`, `approvals_requested` (201), `appro
 Presets and temporary access (panel 6.11.0): `presets_list`, `presets_run`, `presets_run_failed` (a timed-out command, exit 124), `temp_empty`, `temp_create` (201, with the QR grid), `temp_waiting`, `temp_active`, and `capabilities_{admin,operator,readonly}_611`. Produced by the panel's real route code; the presets helper really ran against a scripted config.
 
 Records (panel 6.9.0): `audit_page`, `audit_filtered`, `timeline`, `incidents`. Produced by the panel's real route code over a scripted audit log and alert history.
+
+Push alerts (panel 6.12.0): `push_info`, `push_test`, `push_test_unset` (409), `push_test_fail` (502), and `capabilities_{admin,operator,readonly}_612`. Produced by the panel's real route code against a throw-away local ntfy server.

@@ -4,6 +4,7 @@ import 'api.dart';
 import 'approvals_page.dart';
 import 'presets_page.dart';
 import 'widget_page.dart';
+import 'push_page.dart';
 import 'temp_access_page.dart';
 import 'backups_page.dart';
 import 'records_page.dart';
@@ -129,6 +130,9 @@ class _DashboardPageState extends State<DashboardPage> {
 
   bool get _canPresets => (caps?.feature('presets') ?? false) && (caps?.presetsRun ?? false);
   void _openPresets() => Navigator.push(context, MaterialPageRoute(builder: (_) => PresetsPage(client: client, serverName: widget.profile.name, guard: _guard, onRevoked: _revoked)));
+
+  bool get _canPush => (caps?.feature('push') ?? false) && (caps?.pushInfo ?? false);
+  void _openPush() => Navigator.push(context, MaterialPageRoute(builder: (_) => PushPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
 
   bool get _canTemp => (caps?.feature('temp_access') ?? false) && (caps?.tempAccess ?? false);
   void _openTemp() => Navigator.push(context, MaterialPageRoute(builder: (_) => TempAccessPage(
@@ -288,6 +292,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canTemp) MoreItem(Icons.qr_code_2_rounded, 'Temporary access', 'Read-only QR for another phone', _openTemp, color: context.c.brand),
       ]),
       MoreSection('Alerts and records', [
+        if (_canPush) MoreItem(Icons.notifications_active_outlined, 'Push alerts', 'Instant alerts through the ntfy app', _openPush, color: context.c.warn),
         if (_canRecords) MoreItem(Icons.fact_check_outlined, 'Activity', 'Audit log and incident timeline', _openRecords),
       ]),
     ];
@@ -348,7 +353,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _overview(Summary? d) {
     final c = context.c;
-    Padding pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
+    final pair = (Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(

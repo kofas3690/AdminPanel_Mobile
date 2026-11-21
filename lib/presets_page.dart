@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
+import 'models.dart';
 import 'presets.dart';
 import 'safety.dart';
 import 'ui.dart';
