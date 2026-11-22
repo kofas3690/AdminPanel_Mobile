@@ -7,6 +7,7 @@ import 'maintenance.dart';
 import 'approvals.dart';
 import 'distro.dart';
 import 'freespace.dart';
+import 'restore.dart';
 import 'preset_edit.dart';
 import 'presets.dart';
 import 'push.dart';
@@ -50,7 +51,7 @@ class PanelClient {
 
   static String _short(String? f) => f == null || f.length < 16 ? '?' : '${f.substring(0, 16)}...';
 
-  Future<dynamic> _send(String method, String path, {Object? body, bool auth = true, Map<String, String>? headers}) async {
+  Future<dynamic> _send(String method, String path, {Object? body, bool auth = true, Map<String, String>? headers, Duration wait = const Duration(seconds: 30)}) async {
     try {
       final req = await _http.openUrl(method, Uri.parse('https://$host$path')).timeout(const Duration(seconds: 15));
       req.headers.set('Accept', 'application/json');
@@ -60,7 +61,7 @@ class PanelClient {
         req.headers.contentType = ContentType.json;
         req.add(utf8.encode(jsonEncode(body)));
       }
-      final res = await req.close().timeout(const Duration(seconds: 30));
+      final res = await req.close().timeout(wait);
       final text = await res.transform(utf8.decoder).join();
       Object? data;
       try { data = text.isEmpty ? null : jsonDecode(text); } catch (_) { data = null; }
@@ -237,6 +238,30 @@ class PanelClient {
       return null;
     }
   }
+
+  // ---- browsing and restoring backups from the phone (panel 6.31.0, contract section 22)
+  /// What is inside one copy ([name] is the copy's file name), optionally only entries containing [q]. A big copy can take a while to read.
+  Future<RestoreFiles> backupFiles(String name, {String q = ''}) async {
+    final o = RestoreFiles.tryParse(await _send('GET', '$_b/${Uri.encodeComponent(name)}/files${q.isEmpty ? '' : '?q=${Uri.encodeQueryComponent(q)}'}', wait: const Duration(minutes: 5)));
+    if (o == null) throw const ApiError(0, 'The panel sent a file list this app does not understand.');
+    return o;
+  }
+
+  /// Restores chosen [paths] (or the whole copy when empty) into a protected folder on the server. Can take minutes; [key] makes a retry safe.
+  Future<RestoreDone> restoreBackup(String name, List<String> paths, String key) async {
+    final o = RestoreDone.tryParse(await _send('POST', '$_b/${Uri.encodeComponent(name)}/restore', headers: {'Idempotency-Key': key}, body: {'paths': paths}, wait: const Duration(minutes: 20)));
+    if (o == null) throw const ApiError(0, 'The panel sent a restore answer this app does not understand.');
+    return o;
+  }
+
+  Future<RestoredFolders> restoredFolders() async {
+    final o = RestoredFolders.tryParse(await _send('GET', '$_v1/restores'));
+    if (o == null) throw const ApiError(0, 'The panel sent a list of restored folders this app does not understand.');
+    return o;
+  }
+
+  Future<void> deleteRestored(String folder, String key) =>
+      _send('POST', '$_v1/restores/${Uri.encodeComponent(folder)}/delete', headers: {'Idempotency-Key': key}, wait: const Duration(minutes: 3));
 
   Future<BackupOverview> backups() async {
     final o = BackupOverview.tryParse(await _send('GET', _b));

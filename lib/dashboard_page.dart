@@ -178,7 +178,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _openBackups() => Navigator.push(context, MaterialPageRoute(builder: (_) => BackupsPage(
-        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, guard: _guard, onRevoked: _revoked,
+        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, canRestore: (caps?.restore ?? false) && (caps?.feature('restore') ?? false), guard: _guard, onRevoked: _revoked,
         onRequestApproval: (caps?.approvalNeededBackup ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('backup_run') : null)));
 
   void _openPerformance([String? metric]) => Navigator.push(context, MaterialPageRoute(builder: (_) => PerformancePage(
@@ -265,7 +265,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _topBar() => Row(children: [_serverChip(), const Spacer(), if (_canAlerts) _bell()]);
 
   Widget _backupsPage() => BackupsPage(
-        topBar: _topBar(), client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, guard: _guard, onRevoked: _revoked,
+        topBar: _topBar(), client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, canRestore: (caps?.restore ?? false) && (caps?.feature('restore') ?? false), guard: _guard, onRevoked: _revoked,
         onRequestApproval: (caps?.approvalNeededBackup ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('backup_run') : null);
 
   void _openUpdates() => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(

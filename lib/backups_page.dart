@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'backups.dart';
 import 'confirm.dart';
+import 'restore_page.dart';
 import 'models.dart';
 import 'safety.dart';
 import 'ui.dart';
@@ -15,11 +16,12 @@ class BackupsPage extends StatefulWidget {
   final PanelClient client;
   final String serverName;
   final bool canRun; // the backup_run capability
+  final bool canRestore; // the restore capability (panel 6.31.0): browse a copy and restore from it
   final Guard guard;
   final Future<void> Function() onRevoked; // the panel said 401
   final VoidCallback? onRequestApproval; // set when the panel makes backups approval-only for phones
   final Widget? topBar; // set when shown as the Backups tab: the server chip and bell row, with a large title instead of an app bar
-  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
+  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, this.canRestore = false, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
   @override
   State<BackupsPage> createState() => _BackupsPageState();
 }
@@ -224,6 +226,12 @@ class _BackupsPageState extends State<BackupsPage> {
     );
   }
 
+  void _openRestore(String copy) => Navigator.push(context, MaterialPageRoute(builder: (_) => RestorePage(
+      client: widget.client, serverName: widget.serverName, copy: copy, guard: widget.guard, onRevoked: widget.onRevoked)));
+
+  void _openRestored() => Navigator.push(context, MaterialPageRoute(builder: (_) => RestoredFoldersPage(
+      client: widget.client, serverName: widget.serverName, guard: widget.guard, onRevoked: widget.onRevoked)));
+
   void _showRun(BackupRun r) {
     Widget row(String k, String? v) => v == null ? const SizedBox.shrink() : Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -246,6 +254,14 @@ class _BackupsPageState extends State<BackupsPage> {
         row('Old copies removed', r.pruned == null ? null : '${r.pruned}'),
         row('Problem', r.error),
         row('Warning', r.warning),
+        if (widget.canRestore && r.ok && r.available && r.name != null) Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: SizedBox(width: double.infinity, child: FilledButton.tonalIcon(
+            onPressed: () { Navigator.pop(context); _openRestore(r.name!); },
+            icon: const Icon(Icons.settings_backup_restore_rounded),
+            label: const Text('Browse and restore'),
+          )),
+        ),
       ]),
     )));
   }
@@ -307,6 +323,14 @@ class _BackupsPageState extends State<BackupsPage> {
             if (v.trend.length >= 2) ...[
               const SectionTitle('Backup size'),
               BackupSizeCard(trend: v.trend, growth: v.growth),
+            ],
+            if (widget.canRestore) ...[
+              const SectionTitle('Restore'),
+              Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Tap a good backup in the history, then Browse and restore. A restore only copies files into a protected folder on the server.', style: TextStyle(color: context.c.muted, fontSize: 13.5)),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(onPressed: _openRestored, icon: const Icon(Icons.folder_special_outlined), label: const Text('Restored folders')),
+              ])),
             ],
             const SectionTitle('History'),
             if (hist == null || hist!.items.isEmpty)

@@ -21,3 +21,5 @@ Distribution logo (panel 6.20.0): `distro` (an SVG logo), `distro_none` (no logo
 Free-space overview (panel 6.27.0): `freespace_627`. Produced by the panel's real route code (`mobilefreespace.py`) over a scripted answer from the root helper.
 
 Backups left out and size trend (panel 6.29.0): `backups_jump_629` (110 MB then 600 MB, one folder left out), `backups_steady_629` (steady sizes, nothing chosen). Produced by the panel's real `snapshot()` code.
+
+Browse and restore (panel 6.31.0): `restore_files_631`, `restore_done_631`, `restore_nothing_400` (a refusal, 400), `restores_631`, `capabilities_admin_631` (with the switch on). Produced by the panel's real route code (`mobilerestore.py`) over a scripted root helper.
