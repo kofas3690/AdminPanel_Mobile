@@ -1,0 +1,76 @@
+{
+ "body": {
+  "data": {
+   "active": null,
+   "muting": false,
+   "past": [
+    {
+     "by": "boss",
+     "created": 1795184737,
+     "end": 1795184739,
+     "held": 0,
+     "id": 3,
+     "minutes": 5,
+     "mute": false,
+     "planned_end": 1795185037,
+     "reason": "",
+     "seconds_left": null,
+     "start": 1795184737,
+     "state": "done"
+    },
+    {
+     "by": "boss",
+     "created": 1795184731,
+     "end": 1795184733,
+     "held": 1,
+     "id": 2,
+     "minutes": 15,
+     "mute": true,
+     "planned_end": 1795185631,
+     "reason": "",
+     "seconds_left": null,
+     "start": 1795184731,
+     "state": "done"
+    },
+    {
+     "by": "boss",
+     "created": 1795184728,
+     "end": 1795184729,
+     "held": 2,
+     "id": 1,
+     "minutes": 30,
+     "mute": true,
+     "planned_end": 1795186528,
+     "reason": "Kernel update",
+     "seconds_left": null,
+     "start": 1795184728,
+     "state": "done"
+    }
+   ],
+   "upcoming": [
+    {
+     "by": "boss",
+     "created": 1795184740,
+     "end": 1795191940,
+     "held": 0,
+     "id": 4,
+     "minutes": 60,
+     "mute": true,
+     "planned_end": 1795191940,
+     "reason": "Disk swap",
+     "seconds_left": null,
+     "start": 1795188340,
+     "state": "scheduled"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "94d44c81e0a4469490785177d6fa637e",
+  "server_time": {
+   "epoch": 1795184742,
+   "iso": "2026-11-20T14:25:42Z"
+  }
+ },
+ "request_id_header": "94d44c81e0a4469490785177d6fa637e",
+ "status": 200
+}

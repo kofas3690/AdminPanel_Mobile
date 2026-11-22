@@ -1,0 +1,23 @@
+{
+ "body": {
+  "data": {
+   "restores": [
+    {
+     "files": 2,
+     "name": "adminpanel-backup-20261120-020000",
+     "size": 9,
+     "t": 5
+    }
+   ],
+   "where": "the server's restored-folders area (root only)"
+  },
+  "ok": true,
+  "request_id": "eaaf022268b1413ea60944dd4877a8cb",
+  "server_time": {
+   "epoch": 1795347321,
+   "iso": "2026-11-22T11:35:21Z"
+  }
+ },
+ "request_id_header": "eaaf022268b1413ea60944dd4877a8cb",
+ "status": 200
+}

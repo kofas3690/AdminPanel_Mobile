@@ -1,0 +1,84 @@
+{
+ "body": {
+  "data": {
+   "items": [
+    {
+     "actor": null,
+     "created": 1795083849,
+     "deep_link": {
+      "params": {},
+      "screen": "backups"
+     },
+     "detail": "d",
+     "id": "evt_000003",
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "critical",
+     "target": {
+      "kind": "backup",
+      "name": null
+     },
+     "title": "The last backup failed",
+     "type": "backup_failed"
+    },
+    {
+     "actor": null,
+     "created": 1795083849,
+     "deep_link": {
+      "params": {
+       "metric": "disk"
+      },
+      "screen": "performance"
+     },
+     "detail": "d",
+     "id": "evt_000002",
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "warning",
+     "target": {
+      "kind": "host",
+      "name": "/"
+     },
+     "title": "/ is 88% full",
+     "type": "disk_high"
+    },
+    {
+     "actor": null,
+     "created": 1795083849,
+     "deep_link": {
+      "params": {
+       "name": "nginx.service"
+      },
+      "screen": "service"
+     },
+     "detail": "d",
+     "id": "evt_000001",
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "critical",
+     "target": {
+      "kind": "service",
+      "name": "nginx.service"
+     },
+     "title": "nginx.service has failed",
+     "type": "service_failed"
+    }
+   ],
+   "latest_seq": 3,
+   "next_cursor": null,
+   "unread": 3,
+   "unread_critical": 2
+  },
+  "ok": true,
+  "request_id": "0ad220af91b64655b0cbdd372e8cd81f",
+  "server_time": {
+   "epoch": 1795083849,
+   "iso": "2026-11-19T10:24:09Z"
+  }
+ },
+ "request_id_header": "0ad220af91b64655b0cbdd372e8cd81f",
+ "status": 200
+}

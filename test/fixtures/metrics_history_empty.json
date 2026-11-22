@@ -1,0 +1,70 @@
+{
+ "body": {
+  "data": {
+   "available": {
+    "cpu": false,
+    "disk": false,
+    "load": false,
+    "mem": false,
+    "temp": false
+   },
+   "collector": {
+    "failures_since_start": 0,
+    "interval_seconds": 60,
+    "last_error": null,
+    "last_sample_at": null,
+    "samples_with_errors": 0,
+    "stale": true
+   },
+   "coverage": {
+    "expected": 1440,
+    "ratio": 0.0,
+    "samples": 0
+   },
+   "current": null,
+   "from": 1795036791,
+   "host": {
+    "cores": 2,
+    "load_average": [
+     0.31,
+     0.12,
+     0.04
+    ],
+    "uptime_seconds": 330
+   },
+   "points": [],
+   "range": "24h",
+   "retention_seconds": 604800,
+   "step_seconds": 360,
+   "summary": {
+    "cpu": null,
+    "disk": null,
+    "load": null,
+    "mem": null,
+    "temp": null
+   },
+   "thresholds": {
+    "cpu": null,
+    "disk": {
+     "critical": 95,
+     "warning": 85
+    },
+    "load": null,
+    "mem": {
+     "critical": null,
+     "warning": 90
+    },
+    "temp": null
+   },
+   "to": 1795123191
+  },
+  "ok": true,
+  "request_id": "55bd49f5a65a48b8b8532136351e7317",
+  "server_time": {
+   "epoch": 1795123191,
+   "iso": "2026-11-19T21:19:51Z"
+  }
+ },
+ "request_id_header": "55bd49f5a65a48b8b8532136351e7317",
+ "status": 200
+}

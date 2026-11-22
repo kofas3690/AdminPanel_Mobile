@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ap_bg_top">#FFFFFF</color>
+    <color name="ap_bg_bottom">#EEF1F6</color>
+    <color name="ap_ink">#0F172A</color>
+    <color name="ap_muted">#64748B</color>
+    <color name="ap_good">#16A34A</color>
+    <color name="ap_warn">#D97706</color>
+    <color name="ap_off">#64748B</color>
+    <color name="ap_bad">#DC2626</color>
+</resources>

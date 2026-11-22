@@ -1,0 +1,28 @@
+{
+ "body": {
+  "data": {
+   "active": [],
+   "max": 3,
+   "options": [
+    15,
+    60,
+    1440
+   ],
+   "waiting": [
+    {
+     "code_expires_in": 600,
+     "minutes": 60,
+     "name": "Kwame on call"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "2617594b934341ee81fa751691318b85",
+  "server_time": {
+   "epoch": 1795218707,
+   "iso": "2026-11-20T23:51:47Z"
+  }
+ },
+ "request_id_header": "2617594b934341ee81fa751691318b85",
+ "status": 200
+}

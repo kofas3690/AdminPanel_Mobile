@@ -1,0 +1,16 @@
+{
+ "body": {
+  "data": {
+   "logo": null,
+   "name": "Debian GNU/Linux"
+  },
+  "ok": true,
+  "request_id": "77bacac3df40461fa9ae1a26f27340dc",
+  "server_time": {
+   "epoch": 1795282989,
+   "iso": "2026-11-21T17:43:09Z"
+  }
+ },
+ "request_id_header": "77bacac3df40461fa9ae1a26f27340dc",
+ "status": 200
+}

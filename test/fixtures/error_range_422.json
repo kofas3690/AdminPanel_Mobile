@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "invalid_request",
+   "message": "range: String should match pattern '^(1h|6h|24h|7d)$'"
+  },
+  "ok": false,
+  "request_id": "8a7c22ecbbf148639b19fa5fa0072b52",
+  "server_time": {
+   "epoch": 1795123191,
+   "iso": "2026-11-19T21:19:51Z"
+  }
+ },
+ "request_id_header": "8a7c22ecbbf148639b19fa5fa0072b52",
+ "status": 422
+}

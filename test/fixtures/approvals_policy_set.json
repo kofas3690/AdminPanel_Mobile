@@ -1,0 +1,18 @@
+{
+ "body": {
+  "data": {
+   "policy": {
+    "backup_run": true,
+    "updates_install": true
+   }
+  },
+  "ok": true,
+  "request_id": "2ab178104e0f4b6390cb4382de153ae2",
+  "server_time": {
+   "epoch": 1795216694,
+   "iso": "2026-11-20T23:18:14Z"
+  }
+ },
+ "request_id_header": "2ab178104e0f4b6390cb4382de153ae2",
+ "status": 200
+}

@@ -1,0 +1,28 @@
+{
+ "body": {
+  "data": {
+   "dependents": [
+    {
+     "active": "active",
+     "name": "adminpanel.service"
+    },
+    {
+     "active": "inactive",
+     "name": "certrenew.service"
+    }
+   ],
+   "name": "nginx.service",
+   "running": 1,
+   "total": 2,
+   "truncated": false
+  },
+  "ok": true,
+  "request_id": "3473ab4e78ea4196bac0cf6a8ee9f9a6",
+  "server_time": {
+   "epoch": 1795184743,
+   "iso": "2026-11-20T14:25:43Z"
+  }
+ },
+ "request_id_header": "3473ab4e78ea4196bac0cf6a8ee9f9a6",
+ "status": 200
+}

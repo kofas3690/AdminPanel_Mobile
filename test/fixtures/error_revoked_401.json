@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "unauthorized",
+   "message": "Not logged in"
+  },
+  "ok": false,
+  "request_id": "93c47e5137ab40f3867ebdd44a61810d",
+  "server_time": {
+   "epoch": 1795083849,
+   "iso": "2026-11-19T10:24:09Z"
+  }
+ },
+ "request_id_header": "93c47e5137ab40f3867ebdd44a61810d",
+ "status": 401
+}

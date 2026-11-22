@@ -1,0 +1,20 @@
+{
+ "body": {
+  "data": {
+   "configured": true,
+   "enabled": true,
+   "has_token": true,
+   "link": "ntfy://127.0.0.1:41161/adminpanel-fxX-l1rWPQbHbONK9LHDfVfr?secure=false",
+   "server": "http://127.0.0.1:41161",
+   "topic": "adminpanel-fxX-l1rWPQbHbONK9LHDfVfr"
+  },
+  "ok": true,
+  "request_id": "29c4efacdd1f471786d3c4f4cedb8363",
+  "server_time": {
+   "epoch": 1795222971,
+   "iso": "2026-11-21T01:02:51Z"
+  }
+ },
+ "request_id_header": "29c4efacdd1f471786d3c4f4cedb8363",
+ "status": 200
+}

@@ -1,0 +1,19 @@
+{
+ "body": {
+  "data": {
+   "logo": {
+    "data": "PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0JyBoZWlnaHQ9JzQnLz4=",
+    "type": "image/svg+xml"
+   },
+   "name": "Ubuntu"
+  },
+  "ok": true,
+  "request_id": "0bce69f0f7514f7a90af2b307ade1494",
+  "server_time": {
+   "epoch": 1795282989,
+   "iso": "2026-11-21T17:43:09Z"
+  }
+ },
+ "request_id_header": "0bce69f0f7514f7a90af2b307ade1494",
+ "status": 200
+}

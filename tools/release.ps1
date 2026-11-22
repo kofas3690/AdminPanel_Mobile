@@ -23,6 +23,14 @@ if (-not (Test-Path "android\key.properties")) {
   }
   Write-Host "WARNING: signing with the debug key." -ForegroundColor Yellow
 }
+if (Test-Path "android\key.properties") {
+  $have = @([IO.File]::ReadAllLines("android\key.properties") | ForEach-Object { ($_ -split '=', 2)[0] })
+  $missing = @("storePassword", "keyPassword", "keyAlias", "storeFile") | Where-Object { $have -notcontains $_ }
+  if ($missing) {
+    Write-Host "android\key.properties is damaged (missing: $($missing -join ', ')). Run tools\make_release_key.ps1 again; it repairs it." -ForegroundColor Red
+    exit 1
+  }
+}
 $dirty = (& git status --porcelain 2>$null)
 if ($dirty) { Write-Host "Note: there are uncommitted changes. Commit them before tagging." -ForegroundColor Yellow }
 

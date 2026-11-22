@@ -1,0 +1,20 @@
+{
+ "body": {
+  "data": {
+   "code": 124,
+   "id": "slow",
+   "label": "Slow",
+   "ok": false,
+   "output": "\n[stopped: it took longer than 1 seconds]",
+   "seconds": 1.0
+  },
+  "ok": true,
+  "request_id": "d5c5464805ae447eb11a733271b3ba50",
+  "server_time": {
+   "epoch": 1795218707,
+   "iso": "2026-11-20T23:51:47Z"
+  }
+ },
+ "request_id_header": "d5c5464805ae447eb11a733271b3ba50",
+ "status": 200
+}

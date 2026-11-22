@@ -1,0 +1,39 @@
+{
+ "body": {
+  "data": {
+   "pending": [
+    {
+     "action": "reboot",
+     "can_approve": true,
+     "can_cancel": false,
+     "created": 1795216694,
+     "decided": null,
+     "decider": null,
+     "expires": 1795217294,
+     "id": 1,
+     "label": "Reboot vm",
+     "mine": false,
+     "note": "after kernel update",
+     "requester": "ops",
+     "result": "",
+     "seconds_left": 600,
+     "state": "pending"
+    }
+   ],
+   "policy": {
+    "backup_run": false,
+    "updates_install": false
+   },
+   "recent": [],
+   "ttl_seconds": 600
+  },
+  "ok": true,
+  "request_id": "93a505be9e2d41a5aabe652e0445c169",
+  "server_time": {
+   "epoch": 1795216694,
+   "iso": "2026-11-20T23:18:14Z"
+  }
+ },
+ "request_id_header": "93a505be9e2d41a5aabe652e0445c169",
+ "status": 200
+}

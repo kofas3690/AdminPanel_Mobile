@@ -1,0 +1,21 @@
+{
+ "body": {
+  "data": {
+   "pending": [],
+   "policy": {
+    "backup_run": false,
+    "updates_install": false
+   },
+   "recent": [],
+   "ttl_seconds": 600
+  },
+  "ok": true,
+  "request_id": "9fe0296525ba455c89241ba41ca4a561",
+  "server_time": {
+   "epoch": 1795216694,
+   "iso": "2026-11-20T23:18:14Z"
+  }
+ },
+ "request_id_header": "9fe0296525ba455c89241ba41ca4a561",
+ "status": 200
+}

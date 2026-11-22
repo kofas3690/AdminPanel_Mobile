@@ -1,0 +1,32 @@
+{
+ "body": {
+  "data": {
+   "active": [
+    {
+     "by": "boss",
+     "created": 1795218707,
+     "expires": 1795222307,
+     "id": "850f6f03ad94",
+     "last_seen": 1795218707,
+     "name": "Kwame on call",
+     "seconds_left": 3600
+    }
+   ],
+   "max": 3,
+   "options": [
+    15,
+    60,
+    1440
+   ],
+   "waiting": []
+  },
+  "ok": true,
+  "request_id": "acdcdc4479d840b5983bcbf1de0bfe8b",
+  "server_time": {
+   "epoch": 1795218707,
+   "iso": "2026-11-20T23:51:47Z"
+  }
+ },
+ "request_id_header": "acdcdc4479d840b5983bcbf1de0bfe8b",
+ "status": 200
+}

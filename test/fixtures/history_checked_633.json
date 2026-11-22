@@ -1,0 +1,71 @@
+{
+ "body": {
+  "data": {
+   "count": 3,
+   "items": [
+    {
+     "age_seconds": 0,
+     "available": true,
+     "cancelled": false,
+     "checked": null,
+     "destination": "This server (local folder)",
+     "error": null,
+     "name": "adminpanel-backup-20261122-020000.tar.gz",
+     "ok": true,
+     "pruned": null,
+     "seconds": null,
+     "size": 30,
+     "started": null,
+     "t": 1800000300,
+     "warning": null
+    },
+    {
+     "age_seconds": 0,
+     "available": true,
+     "cancelled": false,
+     "checked": {
+      "ok": true,
+      "t": 1800000600
+     },
+     "destination": null,
+     "error": null,
+     "name": "adminpanel-backup-20261121-020000.tar.gz",
+     "ok": true,
+     "pruned": null,
+     "seconds": null,
+     "size": 20,
+     "started": null,
+     "t": 1800000200,
+     "warning": null
+    },
+    {
+     "age_seconds": 0,
+     "available": true,
+     "cancelled": false,
+     "checked": {
+      "ok": false,
+      "t": 1800000500
+     },
+     "destination": "This server (local folder)",
+     "error": null,
+     "name": "adminpanel-backup-20261120-020000.tar.gz",
+     "ok": true,
+     "pruned": null,
+     "seconds": null,
+     "size": 10,
+     "started": null,
+     "t": 1800000100,
+     "warning": null
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "bca7dc537f7f4566945aaa111969537e",
+  "server_time": {
+   "epoch": 1795357241,
+   "iso": "2026-11-22T14:20:41Z"
+  }
+ },
+ "request_id_header": "bca7dc537f7f4566945aaa111969537e",
+ "status": 200
+}

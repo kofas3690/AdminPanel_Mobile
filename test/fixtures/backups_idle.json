@@ -1,0 +1,52 @@
+{
+ "body": {
+  "data": {
+   "can_run": true,
+   "config": {
+    "destination": {
+     "id": "local",
+     "label": "This server (local folder)",
+     "ready": true
+    },
+    "hour": 2,
+    "keep": 3,
+    "schedule": "daily",
+    "sources": [
+     "/etc",
+     "/home"
+    ]
+   },
+   "copies": {
+    "bytes": 0,
+    "count": 0,
+    "disk_free_bytes": 5000,
+    "disk_total_bytes": 9000,
+    "newest_t": null,
+    "oldest_t": null
+   },
+   "enabled": true,
+   "health": {
+    "detail": "Start one by hand to check that it works.",
+    "level": "warning",
+    "title": "No backup has run yet"
+   },
+   "last": null,
+   "last_success": null,
+   "retention": {
+    "keep": 3,
+    "next_run_removes_oldest": false
+   },
+   "run_blocked_reason": null,
+   "running": null,
+   "state": "idle"
+  },
+  "ok": true,
+  "request_id": "74f34334787f45caa686b24e8df1286c",
+  "server_time": {
+   "epoch": 1795148037,
+   "iso": "2026-11-20T04:13:57Z"
+  }
+ },
+ "request_id_header": "74f34334787f45caa686b24e8df1286c",
+ "status": 200
+}

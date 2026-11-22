@@ -31,8 +31,13 @@ if (-not $keytool) { Write-Host "keytool (part of Java) was not found. Install A
 
 if (Test-Path $ks) {
   Write-Host "A release key already exists: $ks (it will NOT be replaced)."
-  if (Test-Path $props) { Write-Host "android\key.properties exists too. Nothing to do."; exit 0 }
-  Write-Host "android\key.properties is missing, so it will be written for the existing key."
+  $okProps = $false
+  if (Test-Path $props) {
+    $have = @([IO.File]::ReadAllLines($props) | ForEach-Object { ($_ -split '=', 2)[0] })
+    $okProps = (@("storePassword", "keyPassword", "keyAlias", "storeFile") | Where-Object { $have -notcontains $_ }).Count -eq 0
+  }
+  if ($okProps) { Write-Host "android\key.properties exists too. Nothing to do."; exit 0 }
+  Write-Host "android\key.properties is missing or damaged, so it will be written again for the existing key."
   $pw = Plain (Read-Host "Password of the existing key" -AsSecureString)
   & $keytool -list -keystore $ks -storepass $pw -alias $alias *> $null
   if ($LASTEXITCODE -ne 0) { Write-Host "That password (or the alias '$alias') does not match the key. Nothing was written."; exit 1 }
@@ -46,12 +51,9 @@ if (Test-Path $ks) {
   if ($LASTEXITCODE -ne 0) { Write-Host "keytool failed. Nothing was written."; exit 1 }
 }
 $esc = { param($s) $s.Replace('\', '\\') }
-$lines = @(
-  "storePassword=" + (& $esc $pw),
-  "keyPassword=" + (& $esc $pw),
-  "keyAlias=$alias",
-  "storeFile=" + (& $esc ($ks.Replace('\', '/')))
-)
+$escPw = & $esc $pw
+$escKs = & $esc ($ks.Replace('\', '/'))
+$lines = @("storePassword=$escPw", "keyPassword=$escPw", "keyAlias=$alias", "storeFile=$escKs")      # (a comma binds tighter than +, so no + inside the list)
 [IO.File]::WriteAllText($props, ($lines -join "`n") + "`n", (New-Object Text.UTF8Encoding($false)))
 Write-Host ""
 Write-Host "Done. Key: $ks"

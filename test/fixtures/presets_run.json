@@ -1,0 +1,20 @@
+{
+ "body": {
+  "data": {
+   "code": 0,
+   "id": "say",
+   "label": "Say hello",
+   "ok": true,
+   "output": "hello world; rm -rf /\nab\noops\n",
+   "seconds": 0.0
+  },
+  "ok": true,
+  "request_id": "693ba16dba5f43e9a06e1190de439830",
+  "server_time": {
+   "epoch": 1795218706,
+   "iso": "2026-11-20T23:51:46Z"
+  }
+ },
+ "request_id_header": "693ba16dba5f43e9a06e1190de439830",
+ "status": 200
+}

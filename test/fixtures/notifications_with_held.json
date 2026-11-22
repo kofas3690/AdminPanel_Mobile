@@ -1,0 +1,129 @@
+{
+ "body": {
+  "data": {
+   "items": [
+    {
+     "actor": null,
+     "created": 1795184729,
+     "deep_link": {
+      "params": {
+       "metric": "disk"
+      },
+      "screen": "performance"
+     },
+     "detail": "",
+     "id": "evt_000007",
+     "muted": true,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "warning",
+     "target": {
+      "kind": "host",
+      "name": "/"
+     },
+     "title": "Disk nearly full",
+     "type": "disk_high"
+    },
+    {
+     "actor": null,
+     "created": 1795184729,
+     "deep_link": {
+      "params": {
+       "name": "ssh.service"
+      },
+      "screen": "service"
+     },
+     "detail": "",
+     "id": "evt_000006",
+     "muted": true,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "critical",
+     "target": {
+      "kind": "service",
+      "name": "ssh.service"
+     },
+     "title": "ssh.service has failed",
+     "type": "service_failed"
+    },
+    {
+     "actor": null,
+     "created": 1795184728,
+     "deep_link": {
+      "params": {},
+      "screen": "maintenance"
+     },
+     "detail": "Expected alerts are held until the window ends.",
+     "id": "evt_000005",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "info",
+     "target": {
+      "kind": "host",
+      "name": null
+     },
+     "title": "Maintenance started: Kernel update",
+     "type": "maintenance_started"
+    },
+    {
+     "actor": null,
+     "created": 1795184728,
+     "deep_link": {
+      "params": {},
+      "screen": "updates"
+     },
+     "detail": "apt, ca-certificates, ca-certificates-java, libapt-pkg6.0t64, libpcre2-16-0 and 6 more",
+     "id": "evt_000004",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "warning",
+     "target": {
+      "kind": "update",
+      "name": null
+     },
+     "title": "11 security updates available",
+     "type": "security_updates"
+    },
+    {
+     "actor": null,
+     "created": 1795184724,
+     "deep_link": {
+      "params": {},
+      "screen": "backups"
+     },
+     "detail": "Backups are set to run daily, but the last good one is 11 days old. Check that the machine is on at the scheduled hour (03:00) and that the backup destination is available.",
+     "id": "evt_000003",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "warning",
+     "target": {
+      "kind": "backup",
+      "name": null
+     },
+     "title": "No backup for 11 days",
+     "type": "backup_overdue"
+    }
+   ],
+   "latest_seq": 7,
+   "next_cursor": "evt_000003",
+   "unread": 5,
+   "unread_critical": 1
+  },
+  "ok": true,
+  "request_id": "4c19c6934b934252af0f285ea4909d8f",
+  "server_time": {
+   "epoch": 1795184729,
+   "iso": "2026-11-20T14:25:29Z"
+  }
+ },
+ "request_id_header": "4c19c6934b934252af0f285ea4909d8f",
+ "status": 200
+}

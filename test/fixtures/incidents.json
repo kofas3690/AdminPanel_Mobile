@@ -1,0 +1,30 @@
+{
+ "body": {
+  "data": {
+   "items": [
+    {
+     "count": 2,
+     "critical": 1,
+     "end": 1795211473,
+     "held": 0,
+     "id": "inc_1795211473",
+     "ongoing": true,
+     "start": 1795211473,
+     "targets": [
+      "nginx.service",
+      "/"
+     ],
+     "title": "nginx.service has failed"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "d80310bf9c2b48828975ecde623e7288",
+  "server_time": {
+   "epoch": 1795211473,
+   "iso": "2026-11-20T21:51:13Z"
+  }
+ },
+ "request_id_header": "d80310bf9c2b48828975ecde623e7288",
+ "status": 200
+}

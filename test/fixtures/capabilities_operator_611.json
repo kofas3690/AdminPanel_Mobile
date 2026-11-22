@@ -1,0 +1,63 @@
+{
+ "body": {
+  "data": {
+   "api_version": 1,
+   "capabilities": {
+    "approval_decide": false,
+    "approval_needed_backup": false,
+    "approval_needed_updates": false,
+    "approval_request": true,
+    "audit_view": false,
+    "backup_run": true,
+    "maintenance": false,
+    "notifications": true,
+    "presets_run": true,
+    "reboot_now": false,
+    "restart_schedule": true,
+    "service_actions": true,
+    "temp_access": false,
+    "updates_run": true,
+    "view": true
+   },
+   "features": {
+    "approvals": true,
+    "audit": true,
+    "backups": true,
+    "maintenance": true,
+    "metrics_history": true,
+    "notifications": true,
+    "presets": true,
+    "server_status": false,
+    "service_dependents": true,
+    "temp_access": true,
+    "timeline": true
+   },
+   "identity": {
+    "effective_role": "operator",
+    "phone": {
+     "id": "8909d80c7290",
+     "read_only": false
+    },
+    "role": "operator",
+    "user": "ops",
+    "via": "phone"
+   },
+   "limits": {
+    "idempotency_ttl_seconds": 86400,
+    "page_default": 50,
+    "page_max": 100
+   },
+   "min_api_version": 1,
+   "min_app_version": "0.6.0",
+   "server_version": "unknown"
+  },
+  "ok": true,
+  "request_id": "ca79e5bbbf994263acc99aa7b4ff6aa7",
+  "server_time": {
+   "epoch": 1795218771,
+   "iso": "2026-11-20T23:52:51Z"
+  }
+ },
+ "request_id_header": "ca79e5bbbf994263acc99aa7b4ff6aa7",
+ "status": 200
+}

@@ -1,0 +1,18 @@
+{
+ "body": {
+  "data": {
+   "checked_t": 1795357241,
+   "error": "this archive is damaged: gzip: stdin: unexpected end of file",
+   "name": "adminpanel-backup-20261120-020000.tar.gz",
+   "ok": false
+  },
+  "ok": true,
+  "request_id": "35672de0c902409788849665369ae68e",
+  "server_time": {
+   "epoch": 1795357241,
+   "iso": "2026-11-22T14:20:41Z"
+  }
+ },
+ "request_id_header": "35672de0c902409788849665369ae68e",
+ "status": 200
+}

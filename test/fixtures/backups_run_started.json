@@ -1,0 +1,16 @@
+{
+ "body": {
+  "data": {
+   "started": true,
+   "state": "running"
+  },
+  "ok": true,
+  "request_id": "c41497808689405cbdd17480e841e1c8",
+  "server_time": {
+   "epoch": 1795148038,
+   "iso": "2026-11-20T04:13:58Z"
+  }
+ },
+ "request_id_header": "c41497808689405cbdd17480e841e1c8",
+ "status": 202
+}

@@ -1,0 +1,22 @@
+{
+ "body": {
+  "data": {
+   "active": [],
+   "max": 3,
+   "options": [
+    15,
+    60,
+    1440
+   ],
+   "waiting": []
+  },
+  "ok": true,
+  "request_id": "568739e54b824c99989fc6e9aa9a555c",
+  "server_time": {
+   "epoch": 1795218707,
+   "iso": "2026-11-20T23:51:47Z"
+  }
+ },
+ "request_id_header": "568739e54b824c99989fc6e9aa9a555c",
+ "status": 200
+}

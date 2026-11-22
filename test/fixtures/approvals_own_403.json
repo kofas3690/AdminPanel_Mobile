@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "forbidden",
+   "message": "You can't approve your own request. A second administrator has to."
+  },
+  "ok": false,
+  "request_id": "18fdf49ed7a54de6a22a647841a7ddbe",
+  "server_time": {
+   "epoch": 1795216694,
+   "iso": "2026-11-20T23:18:14Z"
+  }
+ },
+ "request_id_header": "18fdf49ed7a54de6a22a647841a7ddbe",
+ "status": 403
+}

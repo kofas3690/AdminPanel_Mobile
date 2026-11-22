@@ -1,0 +1,88 @@
+{
+ "body": {
+  "data": {
+   "actions": [
+    {
+     "label": "Backup started",
+     "name": "backup_start"
+    },
+    {
+     "label": "Fs write",
+     "name": "fs_write"
+    },
+    {
+     "label": "Phone paired",
+     "name": "phone_paired"
+    },
+    {
+     "label": "Phone pairing started",
+     "name": "phone_pair_started"
+    },
+    {
+     "label": "Service action",
+     "name": "unit_action"
+    },
+    {
+     "label": "Sign-in failed",
+     "name": "login_failed"
+    },
+    {
+     "label": "Signed in",
+     "name": "login_ok"
+    },
+    {
+     "label": "Weird new event",
+     "name": "weird_new_event"
+    }
+   ],
+   "actors": [
+    "ama",
+    "boss",
+    "eye",
+    "kofi",
+    "late",
+    "ops",
+    "xy"
+   ],
+   "capped": false,
+   "items": [
+    {
+     "action": "unit_action",
+     "actor": "kofi",
+     "detail": {
+      "action": "restart",
+      "ok": true,
+      "phone": "ph_1",
+      "request_id": "r-1",
+      "unit": "nginx.service",
+      "via": "phone"
+     },
+     "id": "f2659aec454c-1",
+     "ip": "10.0.0.7",
+     "ip_masked": "10.0.0.x",
+     "label": "Service action",
+     "phone": "ph_1",
+     "request_id": "r-1",
+     "result": "ok",
+     "t": 1795211273,
+     "target": "nginx.service",
+     "via": "phone"
+    }
+   ],
+   "matching": 1,
+   "next_cursor": null,
+   "window": {
+    "from": 1795125073,
+    "to": 1795211473
+   }
+  },
+  "ok": true,
+  "request_id": "a9aa03688eb74f628f423764abc42148",
+  "server_time": {
+   "epoch": 1795211473,
+   "iso": "2026-11-20T21:51:13Z"
+  }
+ },
+ "request_id_header": "a9aa03688eb74f628f423764abc42148",
+ "status": 200
+}

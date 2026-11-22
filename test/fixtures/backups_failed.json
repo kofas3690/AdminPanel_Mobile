@@ -1,0 +1,80 @@
+{
+ "body": {
+  "data": {
+   "can_run": true,
+   "config": {
+    "destination": {
+     "id": "local",
+     "label": "This server (local folder)",
+     "ready": true
+    },
+    "hour": 2,
+    "keep": 3,
+    "schedule": "daily",
+    "sources": [
+     "/etc",
+     "/home"
+    ]
+   },
+   "copies": {
+    "bytes": 6000,
+    "count": 3,
+    "disk_free_bytes": 5000,
+    "disk_total_bytes": 9000,
+    "newest_t": 1795061637,
+    "oldest_t": 1794888837
+   },
+   "enabled": true,
+   "health": {
+    "detail": "It failed 60 minutes ago: disk full. Until a backup succeeds, your data is not protected by a new copy.",
+    "level": "critical",
+    "title": "The last backup failed"
+   },
+   "last": {
+    "age_seconds": 3600,
+    "available": false,
+    "cancelled": false,
+    "destination": null,
+    "error": "disk full",
+    "name": null,
+    "ok": false,
+    "pruned": null,
+    "seconds": null,
+    "size": null,
+    "started": null,
+    "t": 1795144437,
+    "warning": null
+   },
+   "last_success": {
+    "age_seconds": 259200,
+    "available": true,
+    "cancelled": false,
+    "destination": "This server (local folder)",
+    "error": null,
+    "name": "adminpanel-backup-20261101-020000.tar.gz",
+    "ok": true,
+    "pruned": 0,
+    "seconds": 30,
+    "size": 1000,
+    "started": 1794888807,
+    "t": 1794888837,
+    "warning": null
+   },
+   "retention": {
+    "keep": 3,
+    "next_run_removes_oldest": true
+   },
+   "run_blocked_reason": null,
+   "running": null,
+   "state": "idle"
+  },
+  "ok": true,
+  "request_id": "586a135785334dc5b44ab2dc28a085ef",
+  "server_time": {
+   "epoch": 1795148037,
+   "iso": "2026-11-20T04:13:57Z"
+  }
+ },
+ "request_id_header": "586a135785334dc5b44ab2dc28a085ef",
+ "status": 200
+}

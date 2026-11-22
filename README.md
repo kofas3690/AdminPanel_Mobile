@@ -18,11 +18,13 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
-## Releases with your own signing key (0.29.1, tooling only)
+## Releases with your own signing key (0.29.1, fixed in 0.29.2 and 0.29.3; tooling only)
 Three Windows scripts in `tools\` (the app itself is unchanged). Run them inside this folder with `powershell -ExecutionPolicy Bypass -File tools\<name>.ps1`:
 1. `android_signing.ps1` (once; `setup.ps1` runs it too) lets the release build use a key from `android\key.properties`, and changes nothing else. If the build file is not in the usual shape it stops without writing anything.
 2. `make_release_key.ps1` (once) makes the key `adminpanel-release.jks` in your home folder, asks for a password and writes `android\key.properties`. Back the key up: every release must be signed with the same key, or Android will not update the installed app (you would uninstall it, which loses the pairing). The key and `key.properties` are never committed.
 3. `release.ps1` checks the app, builds the arm64 APK, names it `adminpanel_mobile-<version>-arm64.apk` in `release\` with a `.sha256`, tells you which key signed it, writes `docs\release-v<version>.md` from this README, and prints the tag and `gh release create` commands. It never commits, tags or publishes by itself. Options: `-SkipChecks`, `-AllAbis`, `-AllowDebugKey`.
+
+0.29.2 fixes `android_signing.ps1`: the 0.29.1 version wrote `java.util.Properties()` in the build file, which Gradle cannot resolve; the script now uses `import` lines, and running it again repairs a file patched by 0.29.1. It also keeps the APK, `build.zip`, `verify-report.txt` and `*.bak-signing` out of git. 0.29.3 fixes `make_release_key.ps1`, which wrote a damaged `android\key.properties` (all four lines on one line); running it again rewrites the file for your existing key, and `release.ps1` now refuses to build with a damaged one.
 
 The first APK signed with the new key cannot update a copy that was signed with the debug key: uninstall the old app once and pair again.
 

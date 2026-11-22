@@ -1,0 +1,17 @@
+{
+ "body": {
+  "data": {
+   "folder": "adminpanel-backup-20261120-020000",
+   "restored": 2,
+   "skipped": 0
+  },
+  "ok": true,
+  "request_id": "dd532e4eeef14c4aa113ffce9391cbe5",
+  "server_time": {
+   "epoch": 1795347321,
+   "iso": "2026-11-22T11:35:21Z"
+  }
+ },
+ "request_id_header": "dd532e4eeef14c4aa113ffce9391cbe5",
+ "status": 200
+}

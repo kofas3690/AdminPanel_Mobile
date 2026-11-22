@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "conflict",
+   "message": "No backup is running."
+  },
+  "ok": false,
+  "request_id": "06b64504cdc94570bb7e32fb2c6c6b46",
+  "server_time": {
+   "epoch": 1795148038,
+   "iso": "2026-11-20T04:13:58Z"
+  }
+ },
+ "request_id_header": "06b64504cdc94570bb7e32fb2c6c6b46",
+ "status": 409
+}

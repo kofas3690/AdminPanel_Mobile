@@ -1,0 +1,593 @@
+{
+ "body": {
+  "data": {
+   "available": {
+    "cpu": true,
+    "disk": true,
+    "load": true,
+    "mem": true,
+    "temp": true
+   },
+   "collector": {
+    "failures_since_start": 0,
+    "interval_seconds": 60,
+    "last_error": null,
+    "last_sample_at": 1795123191,
+    "samples_with_errors": 1,
+    "stale": false
+   },
+   "coverage": {
+    "expected": 60,
+    "ratio": 0.9,
+    "samples": 54
+   },
+   "current": {
+    "age_seconds": 0,
+    "cpu": 30.0,
+    "disk": 58.2,
+    "load": 0.4,
+    "mem": 62.0,
+    "sample_at": 1795123191,
+    "temp": 51.0
+   },
+   "from": 1795119591,
+   "host": {
+    "cores": 2,
+    "load_average": [
+     0.31,
+     0.12,
+     0.04
+    ],
+    "uptime_seconds": 330
+   },
+   "points": [
+    {
+     "cpu": 43.0,
+     "cpu_peak": 43.0,
+     "disk": 58.2,
+     "load": 0.7,
+     "mem": 63.6,
+     "t": 1795119600,
+     "temp": null
+    },
+    {
+     "cpu": 36.0,
+     "cpu_peak": 36.0,
+     "disk": 58.2,
+     "load": 0.6,
+     "mem": 63.2,
+     "t": 1795119660,
+     "temp": null
+    },
+    {
+     "cpu": 69.0,
+     "cpu_peak": 69.0,
+     "disk": 58.2,
+     "load": 0.5,
+     "mem": 62.8,
+     "t": 1795119720,
+     "temp": null
+    },
+    {
+     "cpu": 62.0,
+     "cpu_peak": 62.0,
+     "disk": 58.2,
+     "load": 0.4,
+     "mem": 62.4,
+     "t": 1795119780,
+     "temp": null
+    },
+    {
+     "cpu": 55.0,
+     "cpu_peak": 55.0,
+     "disk": 58.2,
+     "load": 1.0,
+     "mem": 62.0,
+     "t": 1795119840,
+     "temp": null
+    },
+    {
+     "cpu": 48.0,
+     "cpu_peak": 48.0,
+     "disk": 58.2,
+     "load": 0.9,
+     "mem": 63.6,
+     "t": 1795119900,
+     "temp": null
+    },
+    {
+     "cpu": 41.0,
+     "cpu_peak": 41.0,
+     "disk": 58.2,
+     "load": 0.8,
+     "mem": 63.2,
+     "t": 1795119960,
+     "temp": null
+    },
+    {
+     "cpu": 34.0,
+     "cpu_peak": 34.0,
+     "disk": 58.2,
+     "load": 0.7,
+     "mem": 62.8,
+     "t": 1795120020,
+     "temp": null
+    },
+    {
+     "cpu": 67.0,
+     "cpu_peak": 67.0,
+     "disk": 58.2,
+     "load": 0.6,
+     "mem": 62.4,
+     "t": 1795120080,
+     "temp": null
+    },
+    {
+     "cpu": 60.0,
+     "cpu_peak": 60.0,
+     "disk": 58.2,
+     "load": 0.5,
+     "mem": 62.0,
+     "t": 1795120140,
+     "temp": null
+    },
+    {
+     "cpu": 53.0,
+     "cpu_peak": 53.0,
+     "disk": 58.2,
+     "load": 0.4,
+     "mem": 63.6,
+     "t": 1795120200,
+     "temp": null
+    },
+    {
+     "cpu": 46.0,
+     "cpu_peak": 46.0,
+     "disk": 58.2,
+     "load": 1.0,
+     "mem": 63.2,
+     "t": 1795120260,
+     "temp": null
+    },
+    {
+     "cpu": 39.0,
+     "cpu_peak": 39.0,
+     "disk": 58.2,
+     "load": 0.9,
+     "mem": 62.8,
+     "t": 1795120320,
+     "temp": null
+    },
+    {
+     "cpu": 32.0,
+     "cpu_peak": 32.0,
+     "disk": 58.2,
+     "load": 0.8,
+     "mem": 62.4,
+     "t": 1795120380,
+     "temp": null
+    },
+    {
+     "cpu": 65.0,
+     "cpu_peak": 65.0,
+     "disk": 58.2,
+     "load": 0.7,
+     "mem": 62.0,
+     "t": 1795120440,
+     "temp": null
+    },
+    {
+     "cpu": 58.0,
+     "cpu_peak": 58.0,
+     "disk": 58.2,
+     "load": 0.6,
+     "mem": 63.6,
+     "t": 1795120500,
+     "temp": null
+    },
+    {
+     "cpu": 51.0,
+     "cpu_peak": 51.0,
+     "disk": 58.2,
+     "load": 0.5,
+     "mem": 63.2,
+     "t": 1795120560,
+     "temp": null
+    },
+    {
+     "cpu": 44.0,
+     "cpu_peak": 44.0,
+     "disk": 58.2,
+     "load": 0.4,
+     "mem": 62.8,
+     "t": 1795120620,
+     "temp": null
+    },
+    {
+     "cpu": 37.0,
+     "cpu_peak": 37.0,
+     "disk": 58.2,
+     "load": 1.0,
+     "mem": 62.4,
+     "t": 1795120680,
+     "temp": null
+    },
+    {
+     "cpu": 30.0,
+     "cpu_peak": 30.0,
+     "disk": 58.2,
+     "load": 0.9,
+     "mem": 62.0,
+     "t": 1795120740,
+     "temp": null
+    },
+    {
+     "cpu": 63.0,
+     "cpu_peak": 63.0,
+     "disk": 58.2,
+     "load": 0.8,
+     "mem": 63.6,
+     "t": 1795120800,
+     "temp": null
+    },
+    {
+     "cpu": 56.0,
+     "cpu_peak": 56.0,
+     "disk": 58.2,
+     "load": 0.7,
+     "mem": 63.2,
+     "t": 1795120860,
+     "temp": null
+    },
+    {
+     "cpu": 49.0,
+     "cpu_peak": 49.0,
+     "disk": 58.2,
+     "load": 0.6,
+     "mem": 62.8,
+     "t": 1795120920,
+     "temp": null
+    },
+    {
+     "cpu": 42.0,
+     "cpu_peak": 42.0,
+     "disk": 58.2,
+     "load": 0.5,
+     "mem": 62.4,
+     "t": 1795120980,
+     "temp": null
+    },
+    {
+     "cpu": 35.0,
+     "cpu_peak": 35.0,
+     "disk": 58.2,
+     "load": 0.4,
+     "mem": 62.0,
+     "t": 1795121040,
+     "temp": null
+    },
+    {
+     "cpu": 68.0,
+     "cpu_peak": 68.0,
+     "disk": 58.2,
+     "load": 1.0,
+     "mem": 63.6,
+     "t": 1795121100,
+     "temp": null
+    },
+    {
+     "cpu": 61.0,
+     "cpu_peak": 61.0,
+     "disk": 58.2,
+     "load": 0.9,
+     "mem": 63.2,
+     "t": 1795121160,
+     "temp": null
+    },
+    {
+     "cpu": 54.0,
+     "cpu_peak": 54.0,
+     "disk": 58.2,
+     "load": 0.8,
+     "mem": 62.8,
+     "t": 1795121220,
+     "temp": null
+    },
+    {
+     "cpu": 47.0,
+     "cpu_peak": 47.0,
+     "disk": 58.2,
+     "load": 0.7,
+     "mem": 62.4,
+     "t": 1795121280,
+     "temp": null
+    },
+    {
+     "cpu": 40.0,
+     "cpu_peak": 40.0,
+     "disk": 58.2,
+     "load": 0.6,
+     "mem": 62.0,
+     "t": 1795121340,
+     "temp": null
+    },
+    {
+     "cpu": 33.0,
+     "cpu_peak": 33.0,
+     "disk": 58.2,
+     "load": 0.5,
+     "mem": 63.6,
+     "t": 1795121400,
+     "temp": 53.0
+    },
+    {
+     "cpu": 66.0,
+     "cpu_peak": 66.0,
+     "disk": 58.2,
+     "load": 0.4,
+     "mem": 63.2,
+     "t": 1795121460,
+     "temp": 52.0
+    },
+    {
+     "cpu": 59.0,
+     "cpu_peak": 59.0,
+     "disk": 58.2,
+     "load": 1.0,
+     "mem": 62.8,
+     "t": 1795121520,
+     "temp": 51.0
+    },
+    {
+     "cpu": 52.0,
+     "cpu_peak": 52.0,
+     "disk": 58.2,
+     "load": 0.9,
+     "mem": 62.4,
+     "t": 1795121580,
+     "temp": 59.0
+    },
+    {
+     "cpu": 43.0,
+     "cpu_peak": 43.0,
+     "disk": 58.2,
+     "load": 0.9,
+     "mem": 63.6,
+     "t": 1795122000,
+     "temp": 52.0
+    },
+    {
+     "cpu": 36.0,
+     "cpu_peak": 36.0,
+     "disk": 58.2,
+     "load": 0.8,
+     "mem": 63.2,
+     "t": 1795122060,
+     "temp": 51.0
+    },
+    {
+     "cpu": 69.0,
+     "cpu_peak": 69.0,
+     "disk": 58.2,
+     "load": 0.7,
+     "mem": 62.8,
+     "t": 1795122120,
+     "temp": 59.0
+    },
+    {
+     "cpu": 62.0,
+     "cpu_peak": 62.0,
+     "disk": 58.2,
+     "load": 0.6,
+     "mem": 62.4,
+     "t": 1795122180,
+     "temp": 58.0
+    },
+    {
+     "cpu": 55.0,
+     "cpu_peak": 55.0,
+     "disk": 58.2,
+     "load": 0.5,
+     "mem": 62.0,
+     "t": 1795122240,
+     "temp": 57.0
+    },
+    {
+     "cpu": 48.0,
+     "cpu_peak": 48.0,
+     "disk": 58.2,
+     "load": 0.4,
+     "mem": 63.6,
+     "t": 1795122300,
+     "temp": 56.0
+    },
+    {
+     "cpu": 41.0,
+     "cpu_peak": 41.0,
+     "disk": 58.2,
+     "load": 1.0,
+     "mem": 63.2,
+     "t": 1795122360,
+     "temp": 55.0
+    },
+    {
+     "cpu": 34.0,
+     "cpu_peak": 34.0,
+     "disk": 58.2,
+     "load": 0.9,
+     "mem": 62.8,
+     "t": 1795122420,
+     "temp": 54.0
+    },
+    {
+     "cpu": 67.0,
+     "cpu_peak": 67.0,
+     "disk": 58.2,
+     "load": 0.8,
+     "mem": 62.4,
+     "t": 1795122480,
+     "temp": 53.0
+    },
+    {
+     "cpu": 60.0,
+     "cpu_peak": 60.0,
+     "disk": 58.2,
+     "load": 0.7,
+     "mem": 62.0,
+     "t": 1795122540,
+     "temp": 52.0
+    },
+    {
+     "cpu": 53.0,
+     "cpu_peak": 53.0,
+     "disk": 58.2,
+     "load": 0.6,
+     "mem": 63.6,
+     "t": 1795122600,
+     "temp": 51.0
+    },
+    {
+     "cpu": 46.0,
+     "cpu_peak": 46.0,
+     "disk": 58.2,
+     "load": 0.5,
+     "mem": 63.2,
+     "t": 1795122660,
+     "temp": 59.0
+    },
+    {
+     "cpu": 39.0,
+     "cpu_peak": 39.0,
+     "disk": 58.2,
+     "load": 0.4,
+     "mem": 62.8,
+     "t": 1795122720,
+     "temp": 58.0
+    },
+    {
+     "cpu": 32.0,
+     "cpu_peak": 32.0,
+     "disk": 58.2,
+     "load": 1.0,
+     "mem": 62.4,
+     "t": 1795122780,
+     "temp": 57.0
+    },
+    {
+     "cpu": 65.0,
+     "cpu_peak": 65.0,
+     "disk": 58.2,
+     "load": 0.9,
+     "mem": 62.0,
+     "t": 1795122840,
+     "temp": 56.0
+    },
+    {
+     "cpu": 58.0,
+     "cpu_peak": 58.0,
+     "disk": 58.2,
+     "load": 0.8,
+     "mem": 63.6,
+     "t": 1795122900,
+     "temp": 55.0
+    },
+    {
+     "cpu": 51.0,
+     "cpu_peak": 51.0,
+     "disk": 58.2,
+     "errors": [
+      "temp"
+     ],
+     "load": 0.7,
+     "mem": 63.2,
+     "t": 1795122960,
+     "temp": 54.0
+    },
+    {
+     "cpu": 44.0,
+     "cpu_peak": 44.0,
+     "disk": 58.2,
+     "load": 0.6,
+     "mem": 62.8,
+     "t": 1795123020,
+     "temp": 53.0
+    },
+    {
+     "cpu": 37.0,
+     "cpu_peak": 37.0,
+     "disk": 58.2,
+     "load": 0.5,
+     "mem": 62.4,
+     "t": 1795123080,
+     "temp": 52.0
+    },
+    {
+     "cpu": 30.0,
+     "cpu_peak": 30.0,
+     "disk": 58.2,
+     "load": 0.4,
+     "mem": 62.0,
+     "t": 1795123140,
+     "temp": 51.0
+    }
+   ],
+   "range": "1h",
+   "retention_seconds": 604800,
+   "step_seconds": 60,
+   "summary": {
+    "cpu": {
+     "avg": 49.4,
+     "max": 69.0,
+     "min": 30.0,
+     "samples": 54
+    },
+    "disk": {
+     "avg": 58.2,
+     "max": 58.2,
+     "min": 58.2,
+     "samples": 54
+    },
+    "load": {
+     "avg": 0.69,
+     "max": 1.0,
+     "min": 0.4,
+     "samples": 54
+    },
+    "mem": {
+     "avg": 62.8,
+     "max": 63.6,
+     "min": 62.0,
+     "samples": 54
+    },
+    "temp": {
+     "avg": 54.5,
+     "max": 59.0,
+     "min": 51.0,
+     "samples": 24
+    }
+   },
+   "thresholds": {
+    "cpu": null,
+    "disk": {
+     "critical": 95,
+     "warning": 85
+    },
+    "load": null,
+    "mem": {
+     "critical": null,
+     "warning": 90
+    },
+    "temp": null
+   },
+   "to": 1795123191
+  },
+  "ok": true,
+  "request_id": "aa3b470a03f349dd9387be83165230dd",
+  "server_time": {
+   "epoch": 1795123191,
+   "iso": "2026-11-19T21:19:51Z"
+  }
+ },
+ "request_id_header": "aa3b470a03f349dd9387be83165230dd",
+ "status": 200
+}

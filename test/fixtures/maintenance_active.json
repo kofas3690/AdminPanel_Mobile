@@ -1,0 +1,31 @@
+{
+ "body": {
+  "data": {
+   "active": {
+    "by": "boss",
+    "created": 1795184728,
+    "end": 1795186528,
+    "held": 0,
+    "id": 1,
+    "minutes": 30,
+    "mute": true,
+    "planned_end": 1795186528,
+    "reason": "Kernel update",
+    "seconds_left": 1799,
+    "start": 1795184728,
+    "state": "active"
+   },
+   "muting": true,
+   "past": [],
+   "upcoming": []
+  },
+  "ok": true,
+  "request_id": "bd87903328d34552bd263fd5e25e685e",
+  "server_time": {
+   "epoch": 1795184729,
+   "iso": "2026-11-20T14:25:29Z"
+  }
+ },
+ "request_id_header": "bd87903328d34552bd263fd5e25e685e",
+ "status": 200
+}

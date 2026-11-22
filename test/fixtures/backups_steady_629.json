@@ -1,0 +1,105 @@
+{
+ "body": {
+  "data": {
+   "can_run": true,
+   "config": {
+    "destination": {
+     "id": "local",
+     "label": "This server (local folder)",
+     "ready": true
+    },
+    "hour": 3,
+    "keep": 7,
+    "left_out": {
+     "chosen": [],
+     "standard": [
+      ".vscode-server",
+      ".vscode-server-insiders",
+      ".cursor-server",
+      ".cache"
+     ]
+    },
+    "schedule": "daily",
+    "sources": [
+     "/etc",
+     "/home"
+    ]
+   },
+   "copies": {
+    "bytes": 317718528,
+    "count": 3,
+    "disk_free_bytes": 6442450944,
+    "disk_total_bytes": 19327352832,
+    "newest_t": 1800259200,
+    "oldest_t": 1800086400
+   },
+   "enabled": true,
+   "health": {
+    "detail": "Backups are set to run daily, but the last good one is 3 days old. Check that the machine is on at the scheduled hour (03:00) and that the backup destination is available.",
+    "level": "warning",
+    "title": "No backup for 3 days"
+   },
+   "last": {
+    "age_seconds": 259200,
+    "available": true,
+    "cancelled": false,
+    "destination": null,
+    "error": null,
+    "name": "adminpanel-backup-20261103-030000.tar.gz",
+    "ok": true,
+    "pruned": null,
+    "seconds": 20,
+    "size": 103809024,
+    "started": 1800259180,
+    "t": 1800259200,
+    "warning": null
+   },
+   "last_success": {
+    "age_seconds": 259200,
+    "available": true,
+    "cancelled": false,
+    "destination": null,
+    "error": null,
+    "name": "adminpanel-backup-20261103-030000.tar.gz",
+    "ok": true,
+    "pruned": null,
+    "seconds": 20,
+    "size": 103809024,
+    "started": 1800259180,
+    "t": 1800259200,
+    "warning": null
+   },
+   "retention": {
+    "keep": 7,
+    "next_run_removes_oldest": false
+   },
+   "run_blocked_reason": null,
+   "running": null,
+   "size_trend": {
+    "growth": {
+     "jumped": false,
+     "newest": 103809024,
+     "ratio": 1.0,
+     "typical": 109051904
+    },
+    "points": [
+     {
+      "size": 104857600,
+      "t": 1800086400
+     },
+     {
+      "size": 109051904,
+      "t": 1800172800
+     },
+     {
+      "size": 103809024,
+      "t": 1800259200
+     }
+    ]
+   },
+   "state": "idle"
+  },
+  "ok": true,
+  "request_id": "r1"
+ }
+}

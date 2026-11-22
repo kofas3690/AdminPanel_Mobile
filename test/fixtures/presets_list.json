@@ -1,0 +1,48 @@
+{
+ "body": {
+  "data": {
+   "max_seconds": 25,
+   "presets": [
+    {
+     "admin_only": false,
+     "can_run": true,
+     "description": "d",
+     "id": "say",
+     "kind": "safe",
+     "label": "Say hello",
+     "note": "",
+     "timeout": 5
+    },
+    {
+     "admin_only": false,
+     "can_run": true,
+     "description": "",
+     "id": "slow",
+     "kind": "changes",
+     "label": "Slow",
+     "note": "",
+     "timeout": 1
+    },
+    {
+     "admin_only": true,
+     "can_run": true,
+     "description": "",
+     "id": "adm",
+     "kind": "changes",
+     "label": "Admin thing",
+     "note": "",
+     "timeout": 20
+    }
+   ],
+   "skipped": 0
+  },
+  "ok": true,
+  "request_id": "765d6c660a454e0fb5697c655a728162",
+  "server_time": {
+   "epoch": 1795218705,
+   "iso": "2026-11-20T23:51:45Z"
+  }
+ },
+ "request_id_header": "765d6c660a454e0fb5697c655a728162",
+ "status": 200
+}

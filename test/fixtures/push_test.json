@@ -1,0 +1,15 @@
+{
+ "body": {
+  "data": {
+   "sent": true
+  },
+  "ok": true,
+  "request_id": "735d5cd6ab47474aa66bcad038c8e261",
+  "server_time": {
+   "epoch": 1795222971,
+   "iso": "2026-11-21T01:02:51Z"
+  }
+ },
+ "request_id_header": "735d5cd6ab47474aa66bcad038c8e261",
+ "status": 200
+}

@@ -1,0 +1,47 @@
+{
+ "body": {
+  "data": {
+   "count": 3,
+   "items": [
+    {
+     "age_seconds": 86401,
+     "available": true,
+     "cancelled": false,
+     "destination": null,
+     "error": null,
+     "name": "adminpanel-backup-20261103-020000.tar.gz",
+     "ok": true,
+     "pruned": null,
+     "seconds": null,
+     "size": 3000,
+     "started": null,
+     "t": 1795061637,
+     "warning": null
+    },
+    {
+     "age_seconds": 172801,
+     "available": true,
+     "cancelled": false,
+     "destination": null,
+     "error": null,
+     "name": "adminpanel-backup-20261102-020000.tar.gz",
+     "ok": true,
+     "pruned": null,
+     "seconds": null,
+     "size": 2000,
+     "started": null,
+     "t": 1794975237,
+     "warning": null
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "3d20d1a9b1e54141b72b193c8ed6c826",
+  "server_time": {
+   "epoch": 1795148038,
+   "iso": "2026-11-20T04:13:58Z"
+  }
+ },
+ "request_id_header": "3d20d1a9b1e54141b72b193c8ed6c826",
+ "status": 200
+}

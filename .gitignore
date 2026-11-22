@@ -9,3 +9,7 @@ release/
 android/key.properties
 *.jks
 *.keystore
+*.apk
+build.zip
+verify-report.txt
+*.bak-signing

@@ -1,0 +1,18 @@
+{
+ "body": {
+  "data": {
+   "active": null,
+   "muting": false,
+   "past": [],
+   "upcoming": []
+  },
+  "ok": true,
+  "request_id": "026b0e885c4b4858835146dd4bc19841",
+  "server_time": {
+   "epoch": 1795184723,
+   "iso": "2026-11-20T14:25:23Z"
+  }
+ },
+ "request_id_header": "026b0e885c4b4858835146dd4bc19841",
+ "status": 200
+}

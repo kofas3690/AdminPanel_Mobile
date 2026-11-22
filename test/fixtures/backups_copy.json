@@ -1,0 +1,23 @@
+{
+ "body": {
+  "data": {
+   "age_seconds": 172801,
+   "destination": "This server (local folder)",
+   "name": "adminpanel-backup-20261102-020000.tar.gz",
+   "of": 3,
+   "position": 2,
+   "removed_by_next_run": false,
+   "run": null,
+   "size": 2000,
+   "t": 1794975237
+  },
+  "ok": true,
+  "request_id": "1130d5a717ef457e9e87750d88be41c5",
+  "server_time": {
+   "epoch": 1795148038,
+   "iso": "2026-11-20T04:13:58Z"
+  }
+ },
+ "request_id_header": "1130d5a717ef457e9e87750d88be41c5",
+ "status": 200
+}

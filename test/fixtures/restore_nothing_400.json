@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "bad_request",
+   "message": "nothing in this copy matches the chosen paths"
+  },
+  "ok": false,
+  "request_id": "796b3bae4379424a8e8d5d7a5303dbe6",
+  "server_time": {
+   "epoch": 1795347321,
+   "iso": "2026-11-22T11:35:21Z"
+  }
+ },
+ "request_id_header": "796b3bae4379424a8e8d5d7a5303dbe6",
+ "status": 400
+}

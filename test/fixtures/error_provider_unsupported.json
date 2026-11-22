@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "bad_request",
+   "message": "This panel delivers notifications by: poll"
+  },
+  "ok": false,
+  "request_id": "f0896807db1249a3bcf06e59d8a24544",
+  "server_time": {
+   "epoch": 1795083849,
+   "iso": "2026-11-19T10:24:09Z"
+  }
+ },
+ "request_id_header": "f0896807db1249a3bcf06e59d8a24544",
+ "status": 400
+}

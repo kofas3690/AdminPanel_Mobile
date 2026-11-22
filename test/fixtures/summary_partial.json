@@ -1,0 +1,78 @@
+{
+ "body": {
+  "alerts": {
+   "critical": 0,
+   "top": [
+    {
+     "detail": "0.0 GB free of 0.4 GB on /dev/vdc.",
+     "severity": "warning",
+     "title": "/opt/claude-code is 93% full"
+    },
+    {
+     "detail": "Backups are set to run daily, but the last good one is 10 days old. Check that the machine is on at the scheduled hour (03:00) and that the backup destination is available.",
+     "severity": "warning",
+     "title": "No backup for 10 days"
+    }
+   ],
+   "warning": 2
+  },
+  "backup": {
+   "hour": 3,
+   "last": {
+    "error": "",
+    "ok": true,
+    "t": 1794217951
+   },
+   "running": false,
+   "schedule": "daily"
+  },
+  "cpu_cores": 2,
+  "cpu_percent": 0.0,
+  "disk": {
+   "percent": 32.7,
+   "total": 270553174016,
+   "used": 14680948736
+  },
+  "hostname": "vm",
+  "ips": [
+   {
+    "addr": "192.0.2.2",
+    "iface": "eth0"
+   }
+  ],
+  "load": [
+   1.25927734375,
+   0.51220703125,
+   0.19140625
+  ],
+  "mem": {
+   "percent": 7.3,
+   "total": 8413847552,
+   "used": 617271296
+  },
+  "net": {
+   "rx": 508000,
+   "tx": 35704563
+  },
+  "os": "Ubuntu 24.04.5 LTS",
+  "phone": {
+   "id": "7d94b9523ff6",
+   "read_only": false
+  },
+  "reboot": {
+   "days": null,
+   "packages": [],
+   "required": false
+  },
+  "role": "admin",
+  "swap": {
+   "percent": 0.0,
+   "total": 0,
+   "used": 0
+  },
+  "time": 1795083845.8053286,
+  "uptime": 190
+ },
+ "request_id_header": null,
+ "status": 200
+}

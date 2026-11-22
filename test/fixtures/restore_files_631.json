@@ -1,0 +1,30 @@
+{
+ "body": {
+  "data": {
+   "files": [
+    {
+     "kind": "f",
+     "name": "etc/hostname",
+     "size": 9
+    },
+    {
+     "kind": "d",
+     "name": "etc",
+     "size": 0
+    }
+   ],
+   "matched": 2,
+   "name": "adminpanel-backup-20261120-020000.tar.gz",
+   "total": 3,
+   "truncated": false
+  },
+  "ok": true,
+  "request_id": "1488335486e4421d970635755d0f08cb",
+  "server_time": {
+   "epoch": 1795347321,
+   "iso": "2026-11-22T11:35:21Z"
+  }
+ },
+ "request_id_header": "1488335486e4421d970635755d0f08cb",
+ "status": 200
+}

@@ -11,10 +11,19 @@ if (Test-Path $kts) {
   $f = $grv; $isKts = $false
 } else { Write-Host "No android\app\build.gradle(.kts) found. Run .\setup.ps1 first."; exit 1 }
 $t = [IO.File]::ReadAllText($f)
+$imports = "import java.io.FileInputStream`nimport java.util.Properties`n`n"
+if ($isKts -and $t -match 'java\.util\.Properties\(\)') {
+  # 0.29.1 wrote java.util.Properties() in the build file; Gradle reads "java" there as its own Java extension, so the build failed.
+  $t = $t.Replace('java.util.Properties()', 'Properties()').Replace('java.io.FileInputStream(', 'FileInputStream(')
+  if ($t -notmatch '(?m)^import java\.util\.Properties') { $t = $imports + $t }
+  [IO.File]::WriteAllText($f, $t, $utf8)
+  Write-Host "Repaired $f (the 0.29.1 version of this patch could not build)."
+  exit 0
+}
 if ($t -match "keystoreProperties") { Write-Host "Already set up: $f"; exit 0 }
 
 if ($isKts) {
-  $loader = "val keystoreProperties = java.util.Properties()`nval keystorePropertiesFile = rootProject.file(`"key.properties`")`nif (keystorePropertiesFile.exists()) {`n    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))`n}`n`n"
+  $loader = "val keystoreProperties = Properties()`nval keystorePropertiesFile = rootProject.file(`"key.properties`")`nif (keystorePropertiesFile.exists()) {`n    keystoreProperties.load(FileInputStream(keystorePropertiesFile))`n}`n`n"
   $signing = "signingConfigs {`n        create(`"release`") {`n            if (keystorePropertiesFile.exists()) {`n                keyAlias = keystoreProperties[`"keyAlias`"] as String`n                keyPassword = keystoreProperties[`"keyPassword`"] as String`n                storeFile = file(keystoreProperties[`"storeFile`"] as String)`n                storePassword = keystoreProperties[`"storePassword`"] as String`n            }`n        }`n    }`n`n    "
   $oldUse = 'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)'
   $newUse = 'signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")'
@@ -36,6 +45,7 @@ if (-not ($reAndroid.IsMatch($t) -and $reBuild.IsMatch($t) -and $reUse.IsMatch($
 $t = $reAndroid.Replace($t, [Text.RegularExpressions.MatchEvaluator]{ param($m) $loader + $m.Value }, 1)
 $t = $reBuild.Replace($t, [Text.RegularExpressions.MatchEvaluator]{ param($m) $m.Groups[1].Value + $signing.TrimEnd(" ") + $m.Groups[1].Value + "buildTypes {" }, 1)
 $t = $reUse.Replace($t, [Text.RegularExpressions.MatchEvaluator]{ param($m) $newUse }, 1)
+if ($isKts -and $t -notmatch '(?m)^import java\.util\.Properties') { $t = $imports + $t }    # imports must be at the very top of a .kts file
 Copy-Item $f "$f.bak-signing" -Force
 [IO.File]::WriteAllText($f, $t, $utf8)
 Write-Host "Patched $f (a copy of the old file is $f.bak-signing)"

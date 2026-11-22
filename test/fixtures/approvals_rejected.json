@@ -1,0 +1,29 @@
+{
+ "body": {
+  "data": {
+   "action": "backup_run",
+   "can_approve": false,
+   "can_cancel": false,
+   "created": 1795216694,
+   "decided": 1795216694,
+   "decider": "boss",
+   "expires": 1795217294,
+   "id": 3,
+   "label": "Run a backup",
+   "mine": false,
+   "note": "",
+   "requester": "ops",
+   "result": "Rejected.",
+   "seconds_left": null,
+   "state": "rejected"
+  },
+  "ok": true,
+  "request_id": "639b8c9e20db45cbbb88cb1f76d1fb59",
+  "server_time": {
+   "epoch": 1795216694,
+   "iso": "2026-11-20T23:18:14Z"
+  }
+ },
+ "request_id_header": "639b8c9e20db45cbbb88cb1f76d1fb59",
+ "status": 200
+}

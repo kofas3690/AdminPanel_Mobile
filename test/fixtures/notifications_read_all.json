@@ -1,0 +1,17 @@
+{
+ "body": {
+  "data": {
+   "latest_seq": 9,
+   "unread": 0,
+   "unread_critical": 0
+  },
+  "ok": true,
+  "request_id": "e74aa0ad1a1c43bb95bee0f3ff313bc4",
+  "server_time": {
+   "epoch": 1795083849,
+   "iso": "2026-11-19T10:24:09Z"
+  }
+ },
+ "request_id_header": "e74aa0ad1a1c43bb95bee0f3ff313bc4",
+ "status": 200
+}

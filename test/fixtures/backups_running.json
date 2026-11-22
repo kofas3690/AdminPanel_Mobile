@@ -1,0 +1,84 @@
+{
+ "body": {
+  "data": {
+   "can_run": false,
+   "config": {
+    "destination": {
+     "id": "local",
+     "label": "This server (local folder)",
+     "ready": true
+    },
+    "hour": 2,
+    "keep": 3,
+    "schedule": "daily",
+    "sources": [
+     "/etc",
+     "/home"
+    ]
+   },
+   "copies": {
+    "bytes": 6000,
+    "count": 3,
+    "disk_free_bytes": 5000,
+    "disk_total_bytes": 9000,
+    "newest_t": 1795061637,
+    "oldest_t": 1794888837
+   },
+   "enabled": true,
+   "health": {
+    "detail": "",
+    "level": "ok",
+    "title": "A backup is running"
+   },
+   "last": {
+    "age_seconds": 3601,
+    "available": true,
+    "cancelled": false,
+    "destination": null,
+    "error": null,
+    "name": "adminpanel-backup-20261103-020000.tar.gz",
+    "ok": true,
+    "pruned": null,
+    "seconds": null,
+    "size": 3000,
+    "started": null,
+    "t": 1795144437,
+    "warning": null
+   },
+   "last_success": {
+    "age_seconds": 3601,
+    "available": true,
+    "cancelled": false,
+    "destination": null,
+    "error": null,
+    "name": "adminpanel-backup-20261103-020000.tar.gz",
+    "ok": true,
+    "pruned": null,
+    "seconds": null,
+    "size": 3000,
+    "started": null,
+    "t": 1795144437,
+    "warning": null
+   },
+   "retention": {
+    "keep": 3,
+    "next_run_removes_oldest": true
+   },
+   "run_blocked_reason": "A backup is already running.",
+   "running": {
+    "elapsed_seconds": 1,
+    "partial_bytes": 777,
+    "since": 1795148037
+   },
+   "state": "running"
+  },
+  "ok": true,
+  "request_id": "78779a467b004ce0837e9c535dcb8274",
+  "server_time": {
+   "epoch": 1795148038,
+   "iso": "2026-11-20T04:13:58Z"
+  }
+ },
+ "request_id_header": "78779a467b004ce0837e9c535dcb8274",
+ "status": 200
+}

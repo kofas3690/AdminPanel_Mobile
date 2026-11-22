@@ -1,0 +1,29 @@
+{
+ "body": {
+  "data": {
+   "action": "reboot",
+   "can_approve": false,
+   "can_cancel": false,
+   "created": 1795216694,
+   "decided": 1795216694,
+   "decider": "boss",
+   "expires": 1795217294,
+   "id": 1,
+   "label": "Reboot vm",
+   "mine": false,
+   "note": "after kernel update",
+   "requester": "ops",
+   "result": "The machine is rebooting now.",
+   "seconds_left": null,
+   "state": "done"
+  },
+  "ok": true,
+  "request_id": "7745a740681c4df8a418ac45d03d474e",
+  "server_time": {
+   "epoch": 1795216694,
+   "iso": "2026-11-20T23:18:14Z"
+  }
+ },
+ "request_id_header": "7745a740681c4df8a418ac45d03d474e",
+ "status": 200
+}

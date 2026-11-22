@@ -1,0 +1,175 @@
+{
+ "body": {
+  "data": {
+   "items": [
+    {
+     "actor": "kofi",
+     "detail": "",
+     "id": "cd389f3d3408-1",
+     "muted": false,
+     "result": "failed",
+     "severity": "warning",
+     "source": "action",
+     "t": 1795211073,
+     "target": null,
+     "title": "Backup started",
+     "type": "backup_start",
+     "via": "phone"
+    },
+    {
+     "actor": "kofi",
+     "detail": "restart",
+     "id": "f2659aec454c-1",
+     "muted": false,
+     "result": "ok",
+     "severity": "info",
+     "source": "action",
+     "t": 1795211273,
+     "target": null,
+     "title": "Service action: nginx.service",
+     "type": "unit_action",
+     "via": "phone"
+    },
+    {
+     "actor": "ama",
+     "detail": "",
+     "id": "179c982df437-1",
+     "muted": false,
+     "result": "failed",
+     "severity": "warning",
+     "source": "action",
+     "t": 1795211373,
+     "target": null,
+     "title": "Sign-in failed",
+     "type": "login_failed",
+     "via": null
+    },
+    {
+     "actor": "eye",
+     "detail": "",
+     "id": "21a0b2b5608d-1",
+     "muted": false,
+     "result": "info",
+     "severity": "info",
+     "source": "action",
+     "t": 1795211473,
+     "target": null,
+     "title": "Phone paired: Pixel",
+     "type": "phone_paired",
+     "via": null
+    },
+    {
+     "actor": "boss",
+     "detail": "",
+     "id": "26023c43d3b4-1",
+     "muted": false,
+     "result": "info",
+     "severity": "info",
+     "source": "action",
+     "t": 1795211473,
+     "target": null,
+     "title": "Phone paired: Look only",
+     "type": "phone_paired",
+     "via": null
+    },
+    {
+     "actor": "ops",
+     "detail": "",
+     "id": "3f21267ac64d-1",
+     "muted": false,
+     "result": "info",
+     "severity": "info",
+     "source": "action",
+     "t": 1795211473,
+     "target": null,
+     "title": "Phone paired: Pixel",
+     "type": "phone_paired",
+     "via": null
+    },
+    {
+     "actor": "boss",
+     "detail": "",
+     "id": "777ff06ee759-2",
+     "muted": false,
+     "result": "info",
+     "severity": "info",
+     "source": "action",
+     "t": 1795211473,
+     "target": null,
+     "title": "Phone paired: Pixel",
+     "type": "phone_paired",
+     "via": null
+    },
+    {
+     "actor": null,
+     "detail": "",
+     "id": "evt_000001",
+     "muted": false,
+     "severity": "critical",
+     "source": "alert",
+     "t": 1795211473,
+     "target": {
+      "kind": "service",
+      "name": "nginx.service"
+     },
+     "title": "nginx.service has failed",
+     "type": "service_failed",
+     "via": null
+    },
+    {
+     "actor": null,
+     "detail": "",
+     "id": "evt_000002",
+     "muted": false,
+     "severity": "warning",
+     "source": "alert",
+     "t": 1795211473,
+     "target": {
+      "kind": "host",
+      "name": "/"
+     },
+     "title": "Disk nearly full",
+     "type": "disk_high",
+     "via": null
+    },
+    {
+     "actor": null,
+     "detail": "",
+     "id": "evt_000003",
+     "muted": false,
+     "severity": "ok",
+     "source": "alert",
+     "t": 1795211473,
+     "target": {
+      "kind": "backup",
+      "name": null
+     },
+     "title": "Backup finished",
+     "type": "backup_succeeded",
+     "via": null
+    }
+   ],
+   "sources": {
+    "actions": {
+     "ok": true
+    },
+    "alerts": {
+     "ok": true
+    }
+   },
+   "truncated": false,
+   "window": {
+    "from": 1795125073,
+    "to": 1795211473
+   }
+  },
+  "ok": true,
+  "request_id": "c2516264021041ae9978a99408d0adeb",
+  "server_time": {
+   "epoch": 1795211473,
+   "iso": "2026-11-20T21:51:13Z"
+  }
+ },
+ "request_id_header": "c2516264021041ae9978a99408d0adeb",
+ "status": 200
+}

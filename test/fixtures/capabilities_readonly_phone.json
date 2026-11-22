@@ -1,0 +1,51 @@
+{
+ "body": {
+  "data": {
+   "api_version": 1,
+   "capabilities": {
+    "audit_view": false,
+    "backup_run": false,
+    "notifications": true,
+    "reboot_now": false,
+    "restart_schedule": false,
+    "service_actions": false,
+    "updates_run": false,
+    "view": true
+   },
+   "features": {
+    "audit": false,
+    "backups": false,
+    "maintenance": false,
+    "metrics_history": true,
+    "notifications": true,
+    "server_status": false
+   },
+   "identity": {
+    "effective_role": "viewer",
+    "phone": {
+     "id": "77f2053b8669",
+     "read_only": true
+    },
+    "role": "admin",
+    "user": "boss",
+    "via": "phone"
+   },
+   "limits": {
+    "idempotency_ttl_seconds": 86400,
+    "page_default": 50,
+    "page_max": 100
+   },
+   "min_api_version": 1,
+   "min_app_version": "0.6.0",
+   "server_version": "6.6.0"
+  },
+  "ok": true,
+  "request_id": "fdebc47f0e3a464ea2b4fd77f52c2b45",
+  "server_time": {
+   "epoch": 1795147558,
+   "iso": "2026-11-20T04:05:58Z"
+  }
+ },
+ "request_id_header": "fdebc47f0e3a464ea2b4fd77f52c2b45",
+ "status": 200
+}

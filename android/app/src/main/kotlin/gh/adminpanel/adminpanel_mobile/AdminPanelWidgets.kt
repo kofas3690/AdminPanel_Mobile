@@ -1,0 +1,272 @@
+package gh.adminpanel.adminpanel_mobile
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.BlurMaskFilter
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.SweepGradient
+import android.graphics.Typeface
+import android.widget.RemoteViews
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// adminpanel-widgets: written by tools/android_widget.dart. Reads the plain-text values the app saves (name, score, counts) and draws them.
+// It never sees an address, a token or an alert text, and it only opens the app when tapped.
+
+private const val PREFS = "HomeWidgetPreferences"
+
+private fun text(c: Context, key: String, def: String = ""): String =
+    try { c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, def) ?: def } catch (e: Exception) { def }
+
+private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+// Putting a widget on the home screen switches the feature on (unless the person switched it off in the app, which is remembered).
+private fun markOn(c: Context) {
+    try {
+        val p = prefs(c)
+        if (!p.contains("widget_enabled")) p.edit().putString("widget_enabled", "true").apply()
+    } catch (e: Exception) {
+    }
+}
+
+// When the last widget is removed, the feature is off again and what was saved for it is wiped.
+private fun markOffIfNone(c: Context) {
+    try {
+        val m = AppWidgetManager.getInstance(c)
+        val n = m.getAppWidgetIds(android.content.ComponentName(c, HealthWidgetProvider::class.java)).size +
+            m.getAppWidgetIds(android.content.ComponentName(c, FleetWidgetProvider::class.java)).size +
+            m.getAppWidgetIds(android.content.ComponentName(c, ResourcesWidgetProvider::class.java)).size
+        if (n > 0) return
+        val e = prefs(c).edit()
+        for (k in listOf("rs_cpu", "rs_cpu_text", "rs_mem", "rs_mem_text", "rs_disk", "rs_disk_text", "hw_name", "hw_score", "hw_level", "fl_total", "fl_healthy", "fl_warning", "fl_offline", "fl_alerts", "fl_time")) e.remove(k)
+        e.remove("widget_enabled").apply()
+    } catch (ex: Exception) {
+    }
+}
+
+private fun resId(c: Context, name: String, type: String): Int = c.resources.getIdentifier(name, type, c.packageName)
+
+private fun openApp(c: Context): PendingIntent {
+    val i = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent()
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+    return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+}
+
+private fun rgb(hex: String): Int = Color.parseColor(hex)
+
+private val COOL = intArrayOf(rgb("#22D3EE"), rgb("#34D399"), rgb("#FACC15"))
+private val WARM = intArrayOf(rgb("#22D3EE"), rgb("#4ADE80"), rgb("#FACC15"), rgb("#FB923C"), rgb("#F472B6"))
+private val AMBER = intArrayOf(rgb("#FACC15"), rgb("#FB923C"))
+private val RED = intArrayOf(rgb("#FB923C"), rgb("#F43F5E"))
+private val GREY = intArrayOf(rgb("#6B7280"), rgb("#6B7280"))
+
+// Health: calm colours when well, amber when it needs a look, red when critical. Resources: calm until 75 percent busy, then warm.
+private fun levelColors(level: String): IntArray = when (level) {
+    "ok" -> COOL
+    "warning" -> AMBER
+    "critical" -> RED
+    else -> GREY
+}
+
+private fun busyColors(percent: Int): IntArray = if (percent >= 75) WARM else COOL
+
+private fun mixInt(a: Int, b: Int, f: Float): Int = (a + (b - a) * f).toInt()
+
+private fun sample(cols: IntArray, t: Float): Int {
+    val x = t.coerceIn(0f, 1f) * (cols.size - 1)
+    val i = Math.min(x.toInt(), cols.size - 2)
+    val f = x - i
+    val a = cols[i]
+    val b = cols[i + 1]
+    return Color.rgb(mixInt(Color.red(a), Color.red(b), f), mixInt(Color.green(a), Color.green(b), f), mixInt(Color.blue(a), Color.blue(b), f))
+}
+
+// Small line icons: 1 processor, 2 memory, 3 disk, 0 none.
+private fun icon(cv: Canvas, kind: Int, cx: Float, cy: Float, u: Float, muted: Int) {
+    if (kind == 0) return
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = u * 0.16f
+    p.color = muted
+    when (kind) {
+        1 -> { cv.drawRect(cx - u * 0.5f, cy - u * 0.5f, cx + u * 0.5f, cy + u * 0.5f, p); cv.drawRect(cx - u * 0.22f, cy - u * 0.22f, cx + u * 0.22f, cy + u * 0.22f, p) }
+        2 -> { cv.drawRect(cx - u * 0.65f, cy - u * 0.35f, cx + u * 0.65f, cy + u * 0.35f, p); cv.drawLine(cx - u * 0.3f, cy, cx + u * 0.3f, cy, p) }
+        else -> { cv.drawRect(cx - u * 0.55f, cy - u * 0.45f, cx + u * 0.55f, cy + u * 0.45f, p); cv.drawLine(cx - u * 0.55f, cy + u * 0.12f, cx + u * 0.55f, cy + u * 0.12f, p) }
+    }
+}
+
+// The gauge from the app's Overview: a thin gradient arc that opens at the bottom (270 degrees), fine dots around it, a soft glow,
+// a small icon, the number in a light weight and a small unit under it. percent below 0 draws an empty dial.
+private fun isNight(c: Context): Boolean =
+    (c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+private fun dial(night: Boolean, size: Int, percent: Int, cols: IntArray, number: String, unit: String, iconKind: Int): Bitmap {
+    val ink = rgb(if (night) "#EDEDED" else "#0F172A")
+    val muted = rgb(if (night) "#9A9A9A" else "#64748B")
+    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val cv = Canvas(bmp)
+    val s = size.toFloat()
+    val cx = s / 2
+    val cy = s / 2
+    val stroke = s * 0.055f
+    val r = s / 2 - s * 0.12f
+    val box = RectF(cx - r, cy - r, cx + r, cy + r)
+    val f = if (percent < 0) 0f else percent.coerceAtMost(100) / 100f
+    val dots = Paint(Paint.ANTI_ALIAS_FLAG)
+    for (i in 0 until 46) {
+        val t = i / 45f
+        val a = Math.toRadians(135.0 + 270.0 * t)
+        val lit = f > 0f && t <= f
+        dots.color = if (lit) sample(cols, t) else muted
+        dots.alpha = if (lit) 200 else 70
+        cv.drawCircle(cx + (Math.cos(a) * (r + s * 0.09f)).toFloat(), cy + (Math.sin(a) * (r + s * 0.09f)).toFloat(), if (lit) s * 0.012f else s * 0.01f, dots)
+    }
+    val track = Paint(Paint.ANTI_ALIAS_FLAG)
+    track.style = Paint.Style.STROKE
+    track.strokeWidth = stroke
+    track.strokeCap = Paint.Cap.ROUND
+    track.color = rgb(if (night) "#343434" else "#CBD5E1")
+    track.alpha = if (night) 150 else 200
+    cv.drawArc(box, 135f, 270f, false, track)
+    if (f > 0f) {
+        val pos = FloatArray(cols.size + 1)
+        val col = IntArray(cols.size + 1)
+        for (i in cols.indices) { pos[i] = 0.75f * i / (cols.size - 1); col[i] = cols[i] }
+        pos[cols.size] = 1f
+        col[cols.size] = cols[cols.size - 1]
+        val shader = SweepGradient(cx, cy, col, pos)
+        val m = Matrix()
+        m.postRotate(135f, cx, cy)
+        shader.setLocalMatrix(m)
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+        glow.style = Paint.Style.STROKE
+        glow.strokeWidth = stroke * 2f
+        glow.strokeCap = Paint.Cap.ROUND
+        glow.shader = shader
+        glow.alpha = 90
+        glow.maskFilter = BlurMaskFilter(s * 0.05f, BlurMaskFilter.Blur.NORMAL)
+        if (night) cv.drawArc(box, 135f, 270f * f, false, glow)
+        val arc = Paint(Paint.ANTI_ALIAS_FLAG)
+        arc.style = Paint.Style.STROKE
+        arc.strokeWidth = stroke
+        arc.strokeCap = Paint.Cap.ROUND
+        arc.shader = shader
+        cv.drawArc(box, 135f, 270f * f, false, arc)
+    }
+    icon(cv, iconKind, cx, cy - s * 0.2f, s * 0.07f, muted)
+    val num = Paint(Paint.ANTI_ALIAS_FLAG)
+    num.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    num.color = ink
+    num.textAlign = Paint.Align.CENTER
+    num.textSize = if (number.length > 3) s * 0.2f else s * 0.27f
+    cv.drawText(number, cx, cy + s * 0.08f, num)
+    if (unit.isNotEmpty()) {
+        val un = Paint(Paint.ANTI_ALIAS_FLAG)
+        un.color = muted
+        un.textAlign = Paint.Align.CENTER
+        un.textSize = s * 0.095f
+        cv.drawText(unit, cx, cy + s * 0.24f, un)
+    }
+    return bmp
+}
+
+private fun updatedLine(c: Context): String {
+    val t = text(c, "fl_time", "0").toLongOrNull() ?: 0L
+    if (t <= 0L) return "Tap to open"
+    val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(t * 1000))
+    val old = System.currentTimeMillis() / 1000 - t > 3 * 3600
+    return if (old) "Not updated since $clock" else "Updated $clock - tap to open"
+}
+
+// Resizing a widget (the launcher's handles) redraws it; the layouts stretch with the widget.
+abstract class ResizableProvider : AppWidgetProvider() {
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle) {
+        try { onUpdate(context, manager, intArrayOf(id)) } catch (e: Exception) { }
+    }
+}
+
+class HealthWidgetProvider : ResizableProvider() {
+    override fun onDisabled(context: Context) { markOffIfNone(context) }
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (ids.isNotEmpty()) markOn(context)
+        for (id in ids) {
+            try {
+                val v = RemoteViews(context.packageName, resId(context, "widget_health", "layout"))
+                val name = text(context, "hw_name")
+                val score = text(context, "hw_score", "-1").toIntOrNull() ?: -1
+                val level = text(context, "hw_level", "none")
+                v.setTextViewText(resId(context, "hw_name", "id"), if (name.isEmpty()) "AdminPanel" else name)
+                v.setTextViewText(resId(context, "hw_caption", "id"), if (level == "none") "Open the app" else if (level == "offline") "Not reachable" else "Health")
+                val shown = if (score < 0) (if (level == "offline") "Off" else "-") else score.toString()
+                v.setImageViewBitmap(resId(context, "hw_ring", "id"), dial(isNight(context), 300, score, levelColors(level), shown, if (score < 0) "" else "%", 0))
+                v.setOnClickPendingIntent(resId(context, "hw_root", "id"), openApp(context))
+                manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+                // a widget that cannot draw keeps what it had
+            }
+        }
+    }
+}
+
+class FleetWidgetProvider : ResizableProvider() {
+    override fun onDisabled(context: Context) { markOffIfNone(context) }
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (ids.isNotEmpty()) markOn(context)
+        for (id in ids) {
+            try {
+                val v = RemoteViews(context.packageName, resId(context, "widget_fleet", "layout"))
+                val total = text(context, "fl_total", "0").toIntOrNull() ?: 0
+                v.setTextViewText(resId(context, "fl_title", "id"), if (total == 0) "AdminPanel - open the app to load" else "Fleet - $total server" + (if (total == 1) "" else "s"))
+                v.setTextViewText(resId(context, "fl_healthy", "id"), text(context, "fl_healthy", "0"))
+                v.setTextViewText(resId(context, "fl_warning", "id"), text(context, "fl_warning", "0"))
+                v.setTextViewText(resId(context, "fl_offline", "id"), text(context, "fl_offline", "0"))
+                v.setTextViewText(resId(context, "fl_alerts", "id"), text(context, "fl_alerts", "0"))
+                v.setTextViewText(resId(context, "fl_updated", "id"), updatedLine(context))
+                v.setOnClickPendingIntent(resId(context, "fl_root", "id"), openApp(context))
+                manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+            }
+        }
+    }
+}
+
+class ResourcesWidgetProvider : ResizableProvider() {
+    override fun onDisabled(context: Context) { markOffIfNone(context) }
+
+    private fun one(context: Context, v: RemoteViews, img: String, valueId: String, key: String, textKey: String, kind: Int) {
+        val p = text(context, key, "-1").toIntOrNull() ?: -1
+        val t = text(context, textKey, "")
+        v.setImageViewBitmap(resId(context, img, "id"), dial(isNight(context), 300, p, if (p < 0) GREY else busyColors(p), if (p < 0) "-" else p.toString(), if (p < 0) "" else "%", kind))
+        v.setTextViewText(resId(context, valueId, "id"), t)
+    }
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (ids.isNotEmpty()) markOn(context)
+        for (id in ids) {
+            try {
+                val v = RemoteViews(context.packageName, resId(context, "widget_resources", "layout"))
+                val name = text(context, "hw_name")
+                val hasData = (text(context, "rs_cpu", "-1").toIntOrNull() ?: -1) >= 0 || (text(context, "rs_mem", "-1").toIntOrNull() ?: -1) >= 0
+                v.setTextViewText(resId(context, "rs_title", "id"), if (name.isNotEmpty()) name else if (hasData) "AdminPanel" else "AdminPanel - open the app")
+                one(context, v, "rs_cpu_img", "rs_cpu_val", "rs_cpu", "rs_cpu_text", 1)
+                one(context, v, "rs_mem_img", "rs_mem_val", "rs_mem", "rs_mem_text", 2)
+                one(context, v, "rs_disk_img", "rs_disk_val", "rs_disk", "rs_disk_text", 3)
+                v.setTextViewText(resId(context, "rs_updated", "id"), updatedLine(context))
+                v.setOnClickPendingIntent(resId(context, "rs_root", "id"), openApp(context))
+                manager.updateAppWidget(id, v)
+            } catch (e: Exception) {
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+{
+ "body": {
+  "detail": "Method Not Allowed"
+ },
+ "request_id_header": null,
+ "status": 405
+}

@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "conflict",
+   "message": "Push is not set up yet. Set it up on the panel's Alerts page."
+  },
+  "ok": false,
+  "request_id": "e546ec3956d848f4854590c1d4ab2e3e",
+  "server_time": {
+   "epoch": 1795222971,
+   "iso": "2026-11-21T01:02:51Z"
+  }
+ },
+ "request_id_header": "e546ec3956d848f4854590c1d4ab2e3e",
+ "status": 409
+}

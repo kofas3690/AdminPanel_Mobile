@@ -1,0 +1,26 @@
+{
+ "body": {
+  "data": {
+   "app_version": "0.7.0",
+   "generation": 1,
+   "min_severity": "info",
+   "platform": "android",
+   "poll_interval_seconds": 900,
+   "provider": "poll",
+   "providers_available": [
+    "poll"
+   ],
+   "registered": true,
+   "types": null,
+   "updated": 1795083849
+  },
+  "ok": true,
+  "request_id": "462023d82a7545368ed11a9331c2bd4f",
+  "server_time": {
+   "epoch": 1795083849,
+   "iso": "2026-11-19T10:24:09Z"
+  }
+ },
+ "request_id_header": "462023d82a7545368ed11a9331c2bd4f",
+ "status": 200
+}

@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "server_error",
+   "message": "Could not reach the push server: [Errno 111] Connection refused"
+  },
+  "ok": false,
+  "request_id": "db570e6b1e104b44ac643e6944281848",
+  "server_time": {
+   "epoch": 1795222971,
+   "iso": "2026-11-21T01:02:51Z"
+  }
+ },
+ "request_id_header": "db570e6b1e104b44ac643e6944281848",
+ "status": 502
+}

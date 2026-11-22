@@ -1,0 +1,58 @@
+{
+ "body": {
+  "data": {
+   "disk": {
+    "free": 2147483648,
+    "percent": 90.0,
+    "total": 21474836480,
+    "used": 19327352832
+   },
+   "ideas": [
+    {
+     "available": true,
+     "bytes": 629145600,
+     "detail": "Downloaded installer files. Safe to empty; nothing installed is touched.",
+     "id": "apt_cache",
+     "title": "Package cache",
+     "where": "Storage, Free up space"
+    },
+    {
+     "available": true,
+     "bytes": 411041792,
+     "detail": "3 packages nothing needs any more.",
+     "examples": [
+      "linux-image-6.8.0-20-generic",
+      "linux-headers-6.8.0-20",
+      "libfoo1"
+     ],
+     "id": "unused_packages",
+     "title": "Unused packages and old kernels",
+     "where": "Storage, Free up space"
+    },
+    {
+     "available": false,
+     "bytes": 41943040,
+     "detail": "Old system log entries. Trim them by size or age.",
+     "id": "journal",
+     "title": "System journal",
+     "where": "Logs, Log cleanup"
+    },
+    {
+     "available": false,
+     "bytes": 0,
+     "detail": "No unused space in the volume group. Enlarge the virtual disk first.",
+     "id": "grow_root",
+     "title": "Grow the root volume",
+     "where": "Storage, Free up space"
+    }
+   ],
+   "removable_error": null
+  },
+  "ok": true,
+  "request_id": "aa0bfcf74b2841668cbfe0b50fb344fe",
+  "server_time": {
+   "epoch": 1795303062,
+   "iso": "2026-11-21T23:17:42Z"
+  }
+ }
+}
