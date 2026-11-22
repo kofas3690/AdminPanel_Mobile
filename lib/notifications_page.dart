@@ -90,7 +90,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Color _color(String sev) => switch (sev) { 'critical' => context.c.bad, 'warning' => context.c.warn, 'ok' => context.c.ok, _ => context.c.brand };
   IconData _icon(AppEvent e) => switch (e.type) {
         'service_failed' => Icons.cancel_rounded, 'service_recovered' => Icons.check_circle_rounded,
-        'backup_failed' || 'backup_overdue' || 'backup_succeeded' || 'backup_grew' => Icons.backup_rounded,
+        'backup_failed' || 'backup_overdue' || 'backup_succeeded' || 'backup_grew' || 'backup_missing' => Icons.backup_rounded,
         'disk_high' || 'disk_health' => Icons.storage_rounded, 'memory_high' || 'cpu_high' => Icons.memory_rounded,
         'security_updates' || 'updates_installed' => Icons.system_update_alt_rounded, 'reboot_required' => Icons.restart_alt_rounded,
         'certificate_expiring' => Icons.verified_user_rounded,

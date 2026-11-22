@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.28.0)
+# AdminPanel mobile (companion app, 0.28.1)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -17,6 +17,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
+
+## Missing backups alert (0.28.1, works with panel 6.32.0)
+A new alert type, *backup_missing* ("A backup is missing" or "Some backups are missing"), shows with the backup icon in Alerts and opens the Backups screen. The panel raises it when copies that the keep rule should still hold can no longer be found in the backup folder.
 
 ## Browse and restore backups (0.28.0, needs panel 6.31.0)
 On **Backups**, tap a good backup in the history and choose **Browse and restore**. You can search the names inside the copy, tick files or folders and press **Restore selected**, or press **Restore everything**. **Restored folders** lists what earlier restores copied out, and lets you delete them to free space.
