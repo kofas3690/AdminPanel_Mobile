@@ -5,3 +5,7 @@ build/
 pubspec.lock
 *.iml
 .idea/
+release/
+android/key.properties
+*.jks
+*.keystore

@@ -18,6 +18,14 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Releases with your own signing key (0.29.1, tooling only)
+Three Windows scripts in `tools\` (the app itself is unchanged). Run them inside this folder with `powershell -ExecutionPolicy Bypass -File tools\<name>.ps1`:
+1. `android_signing.ps1` (once; `setup.ps1` runs it too) lets the release build use a key from `android\key.properties`, and changes nothing else. If the build file is not in the usual shape it stops without writing anything.
+2. `make_release_key.ps1` (once) makes the key `adminpanel-release.jks` in your home folder, asks for a password and writes `android\key.properties`. Back the key up: every release must be signed with the same key, or Android will not update the installed app (you would uninstall it, which loses the pairing). The key and `key.properties` are never committed.
+3. `release.ps1` checks the app, builds the arm64 APK, names it `adminpanel_mobile-<version>-arm64.apk` in `release\` with a `.sha256`, tells you which key signed it, writes `docs\release-v<version>.md` from this README, and prints the tag and `gh release create` commands. It never commits, tags or publishes by itself. Options: `-SkipChecks`, `-AllAbis`, `-AllowDebugKey`.
+
+The first APK signed with the new key cannot update a copy that was signed with the debug key: uninstall the old app once and pair again.
+
 ## Check a backup copy from the phone (0.29.0, needs panel 6.34.0)
 In the run details of a good backup (Backups, tap a run), **Check this copy** reads the whole copy on the server to make sure it can still be restored. It needs the same right as *Back up now* (operators and administrators on a full phone) and asks for the usual confirmation. Nothing is changed and nothing is sent to the phone; a big copy can take a few minutes. A damaged copy is reported as an answer with the reason. The run details also show **Last check** (the panel's daily check, the web page's Check button or this one), and a damaged copy gets a *damaged* tag in the list.
 
