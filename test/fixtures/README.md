@@ -22,4 +22,6 @@ Free-space overview (panel 6.27.0): `freespace_627`. Produced by the panel's rea
 
 Backups left out and size trend (panel 6.29.0): `backups_jump_629` (110 MB then 600 MB, one folder left out), `backups_steady_629` (steady sizes, nothing chosen). Produced by the panel's real `snapshot()` code.
 
+Check a backup copy (panel 6.34.0): `check_ok_633`, `check_damaged_633` (a damaged copy is a normal 200 answer with `ok: false`), `history_checked_633` (history rows with the new `checked` field). Produced by the panel's real route code (`mobilebackups.py`) over a scripted root helper.
+
 Browse and restore (panel 6.31.0): `restore_files_631`, `restore_done_631`, `restore_nothing_400` (a refusal, 400), `restores_631`, `capabilities_admin_631` (with the switch on). Produced by the panel's real route code (`mobilerestore.py`) over a scripted root helper.

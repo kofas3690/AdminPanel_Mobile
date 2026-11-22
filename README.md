@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Check a backup copy from the phone (0.29.0, needs panel 6.34.0)
+In the run details of a good backup (Backups, tap a run), **Check this copy** reads the whole copy on the server to make sure it can still be restored. It needs the same right as *Back up now* (operators and administrators on a full phone) and asks for the usual confirmation. Nothing is changed and nothing is sent to the phone; a big copy can take a few minutes. A damaged copy is reported as an answer with the reason. The run details also show **Last check** (the panel's daily check, the web page's Check button or this one), and a damaged copy gets a *damaged* tag in the list.
+
 ## Damaged backup alert (0.28.2, works with panel 6.33.0)
 A new alert type, *backup_damaged* ("A backup copy is damaged"), shows with the backup icon in Alerts and opens the Backups screen. The panel raises it when its daily check of one backup copy could not read the copy, so you find out before the day you need to restore.
 

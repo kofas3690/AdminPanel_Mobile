@@ -17,11 +17,12 @@ class BackupsPage extends StatefulWidget {
   final String serverName;
   final bool canRun; // the backup_run capability
   final bool canRestore; // the restore capability (panel 6.31.0): browse a copy and restore from it
+  final bool canCheck; // backup_run, and a panel that has the check call (6.34.0): test that a copy can still be read
   final Guard guard;
   final Future<void> Function() onRevoked; // the panel said 401
   final VoidCallback? onRequestApproval; // set when the panel makes backups approval-only for phones
   final Widget? topBar; // set when shown as the Backups tab: the server chip and bell row, with a large title instead of an app bar
-  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, this.canRestore = false, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
+  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, this.canRestore = false, this.canCheck = false, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
   @override
   State<BackupsPage> createState() => _BackupsPageState();
 }
@@ -31,9 +32,10 @@ class _BackupsPageState extends State<BackupsPage> {
   BackupHistory? hist;
   String? error; // why the data on screen may be old
   String? note; // result of the last action
-  bool loading = true, acting = false, _inflight = false;
+  bool loading = true, acting = false, checking = false, _inflight = false;
   Timer? _timer;
   String? _runKey, _cancelKey; // kept until the panel gave a definite answer
+  final Map<String, String> _checkKeys = {}; // one key per copy being checked, kept while the answer is unknown
 
   @override
   void initState() {
@@ -128,6 +130,44 @@ class _BackupsPageState extends State<BackupsPage> {
     await _load(quiet: true);
   }
 
+  /// Reads one copy through on the server (panel 6.34.0). Harmless, but it uses disk for a while, so it is confirmed like the rest.
+  Future<void> _check(String name) async {
+    if (checking || acting) return;
+    final yes = await confirmAction(context, widget.guard, ConfirmSpec(
+        title: 'Check this backup copy?', action: 'Check copy',
+        authReason: 'Check a backup copy of ${widget.serverName}',
+        needs: (c) => c.backupRun,
+        impacts: const [
+          'Reads the whole copy on the server to make sure it can still be restored.',
+          'Nothing is changed and nothing is sent to the phone. A big copy can take a few minutes and uses some disk.',
+          'The panel records who did this.',
+        ]));
+    if (!yes || !mounted) return;
+    final key = _checkKeys[name] ??= newIdempotencyKey();
+    setState(() { checking = true; note = 'Checking the copy. This can take a few minutes.'; });
+    String msg;
+    try {
+      final res = await widget.client.checkBackup(name, key);
+      _checkKeys.remove(name);
+      msg = res.ok
+          ? 'The copy is fine: ${res.entries ?? 0} items were read.'
+          : 'This copy is damaged: ${res.error ?? 'it could not be read'}. Make a new backup, then delete the damaged copy on the panel\'s Backups page.';
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (e.status == 0) {
+        msg = '${e.message} Tap Check again to ask again; the same request is repeated.'; // the key is kept
+      } else {
+        _checkKeys.remove(name);
+        msg = e.message;
+      }
+    } catch (_) {
+      msg = 'Something unexpected went wrong. Look at the copy again before trying a second time.';
+    }
+    if (!mounted) return;
+    setState(() { checking = false; note = msg; });
+    await _load(quiet: true);
+  }
+
   Color _level(String l) {
     switch (l) {
       case 'ok': return context.c.ok;
@@ -198,7 +238,7 @@ class _BackupsPageState extends State<BackupsPage> {
       }
       return Text('Your role cannot start backups from the phone.', style: TextStyle(color: context.c.muted, fontSize: 13));
     }
-    final enabled = v.canRun && !acting;
+    final enabled = v.canRun && !acting && !checking;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(width: double.infinity, child: FilledButton.icon(
         onPressed: enabled ? () => _act(start: true) : null,
@@ -222,7 +262,9 @@ class _BackupsPageState extends State<BackupsPage> {
       leading: Icon(r.cancelled ? Icons.cancel_outlined : r.ok ? Icons.check_circle_rounded : Icons.error_rounded, color: col),
       title: Text(r.outcome, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w600)),
       subtitle: Text(bits.join('  -  '), style: TextStyle(color: context.c.muted)),
-      trailing: r.ok && !r.available ? Pill('removed', context.c.muted) : null,
+      trailing: r.ok && !r.available
+          ? Pill('removed', context.c.muted)
+          : r.ok && r.available && r.checked != null && !r.checked!.ok ? Pill('damaged', context.c.bad) : null,
     );
   }
 
@@ -250,10 +292,19 @@ class _BackupsPageState extends State<BackupsPage> {
         row('Copy', r.name),
         row('Size', r.size == null ? null : formatBytes(r.size!)),
         row('Still there', r.name == null ? null : r.available ? 'Yes' : 'No, it was removed'),
+        row('Last check', r.name == null || !r.available ? null : r.checked == null ? 'Never checked' : '${r.checked!.ok ? 'Fine' : 'DAMAGED'}, ${_when(r.checked!.t)}'),
         row('Destination', r.destination),
         row('Old copies removed', r.pruned == null ? null : '${r.pruned}'),
         row('Problem', r.error),
         row('Warning', r.warning),
+        if (widget.canCheck && r.ok && r.available && r.name != null) Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: SizedBox(width: double.infinity, child: FilledButton.tonalIcon(
+            onPressed: checking ? null : () { Navigator.pop(context); _check(r.name!); },
+            icon: const Icon(Icons.verified_outlined),
+            label: const Text('Check this copy'),
+          )),
+        ),
         if (widget.canRestore && r.ok && r.available && r.name != null) Padding(
           padding: const EdgeInsets.only(top: 16),
           child: SizedBox(width: double.infinity, child: FilledButton.tonalIcon(

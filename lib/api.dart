@@ -254,6 +254,15 @@ class PanelClient {
     return o;
   }
 
+  // ---- checking a backup copy from the phone (panel 6.34.0, contract section 23)
+  /// Reads one copy right through on the server to see it can still be restored. Nothing is extracted or sent here. A damaged copy is an
+  /// answer (ok false), not an error. Can take minutes; [key] makes a retry safe.
+  Future<CheckResult> checkBackup(String name, String key) async {
+    final o = CheckResult.tryParse(await _send('POST', '$_b/${Uri.encodeComponent(name)}/check', headers: {'Idempotency-Key': key}, wait: const Duration(minutes: 20)));
+    if (o == null) throw const ApiError(0, 'The panel sent a check answer this app does not understand.');
+    return o;
+  }
+
   Future<RestoredFolders> restoredFolders() async {
     final o = RestoredFolders.tryParse(await _send('GET', '$_v1/restores'));
     if (o == null) throw const ApiError(0, 'The panel sent a list of restored folders this app does not understand.');

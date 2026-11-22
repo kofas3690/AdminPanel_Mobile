@@ -39,15 +39,49 @@ String scheduleText(String schedule, int? hour) {
   }
 }
 
+/// What the latest check of a copy found (panel 6.33.0 and 6.34.0, contract section 23): when, and whether it was fine.
+class CopyCheck {
+  final int t; // Unix seconds on the panel's clock
+  final bool ok;
+  const CopyCheck(this.t, this.ok);
+
+  static CopyCheck? tryParse(Object? j) {
+    if (j is! Map) return null;
+    final t = _i(j['t']);
+    final ok = j['ok'];
+    if (t == null || t <= 0 || ok is! bool) return null; // never invent a result
+    return CopyCheck(t, ok);
+  }
+}
+
+/// The answer to "check this copy": fine (with the number of items read) or damaged (with the reason). A damaged copy is an answer.
+class CheckResult {
+  final String name;
+  final bool ok;
+  final int? entries, checkedT;
+  final String? error;
+  const CheckResult({required this.name, required this.ok, this.entries, this.checkedT, this.error});
+
+  static CheckResult? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null) return null;
+    final name = _s(d['name']);
+    final ok = d['ok'];
+    if (name == null || ok is! bool) return null;
+    return CheckResult(name: name, ok: ok, entries: _i(d['entries']), checkedT: _i(d['checked_t']), error: _s(d['error']));
+  }
+}
+
 class BackupRun {
   final int t; // Unix seconds on the panel's clock: when it finished
   final int ageSeconds;
   final bool ok, cancelled, available; // available: the copy still exists on the destination
   final String? name, error, warning, destination;
   final int? size, started, seconds, pruned;
+  final CopyCheck? checked; // the latest check of this copy; null when it was never checked (or the panel is older than 6.33.0)
   const BackupRun({
     required this.t, required this.ageSeconds, required this.ok, this.cancelled = false, this.available = false,
-    this.name, this.error, this.warning, this.destination, this.size, this.started, this.seconds, this.pruned,
+    this.name, this.error, this.warning, this.destination, this.size, this.started, this.seconds, this.pruned, this.checked,
   });
 
   static BackupRun? tryParse(Object? j) {
@@ -58,6 +92,7 @@ class BackupRun {
       t: t, ageSeconds: _i(j['age_seconds']) ?? 0, ok: _b(j['ok']), cancelled: _b(j['cancelled']), available: _b(j['available']),
       name: _s(j['name']), error: _s(j['error']), warning: _s(j['warning']), destination: _s(j['destination']),
       size: _i(j['size']), started: _i(j['started']), seconds: _i(j['seconds']), pruned: _i(j['pruned']),
+      checked: CopyCheck.tryParse(j['checked']),
     );
   }
 
