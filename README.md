@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.27.0)
+# AdminPanel mobile (companion app, 0.27.1)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -17,6 +17,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
+
+## Backup size alert (0.27.1, works with panel 6.30.0)
+The panel's new "newest backup is much bigger than usual" warning arrives as an ordinary alert and shows the backup icon in the Alerts list; tapping it opens the Backups screen, where the size bars show the jump. Only the icon changed in the app.
 
 ## Backups: what is left out, and size (0.27.0, needs panel 6.29.0)
 The Backups screen now lists what every backup leaves out (editor servers and caches, and any folders an administrator chose to leave out in the web panel) and draws the sizes of the last backups as small bars. When the newest backup is much bigger than usual (at least twice the usual size and 50 MB more) it says so in plain words and points to the web panel's "What makes a backup big". Read only. With an older panel these two cards simply do not appear.
