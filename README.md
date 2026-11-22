@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Damaged backup alert (0.28.2, works with panel 6.33.0)
+A new alert type, *backup_damaged* ("A backup copy is damaged"), shows with the backup icon in Alerts and opens the Backups screen. The panel raises it when its daily check of one backup copy could not read the copy, so you find out before the day you need to restore.
+
 ## Missing backups alert (0.28.1, works with panel 6.32.0)
 A new alert type, *backup_missing* ("A backup is missing" or "Some backups are missing"), shows with the backup icon in Alerts and opens the Backups screen. The panel raises it when copies that the keep rule should still hold can no longer be found in the backup folder.
 
