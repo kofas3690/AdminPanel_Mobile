@@ -2,10 +2,12 @@
 # tag and publish it. It never commits, tags, pushes or publishes anything itself (app 0.29.1).
 # Run inside the adminpanel_mobile folder:   powershell -ExecutionPolicy Bypass -File tools\release.ps1
 #   -SkipChecks     skip flutter analyze and flutter test (when tools\verify.ps1 just passed)
-#   -AllAbis        also keep the 32-bit and x86 APKs (the default is the arm64 one, which nearly every phone uses)
+#   (default)       keeps the arm64 APK (most phones) and the armv7 one (older 32-bit phones, which cannot install the arm64 file)
+#   -Arm64Only      keep only the arm64 APK
+#   -AllAbis        also keep the x86_64 APK (emulators and Intel devices)
 #   -AllowDebugKey  go on even without android\key.properties (the APK is then signed with the debug key and can only be
 #                   replaced by an APK signed the same way)
-param([switch]$SkipChecks, [switch]$AllAbis, [switch]$AllowDebugKey)
+param([switch]$SkipChecks, [switch]$AllAbis, [switch]$Arm64Only, [switch]$AllowDebugKey)
 $ErrorActionPreference = "Stop"
 if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) { Write-Host "Flutter is not installed or not on PATH."; exit 1 }
 if (-not (Test-Path "android\app")) { Write-Host "No android folder found. Run .\setup.ps1 first."; exit 1 }
@@ -49,7 +51,8 @@ Run "flutter build apk --release --split-per-abi" "flutter build apk --release -
 $out = "release"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $abis = @(@{ n = "arm64-v8a"; s = "arm64" })
-if ($AllAbis) { $abis += @{ n = "armeabi-v7a"; s = "armv7" }; $abis += @{ n = "x86_64"; s = "x86_64" } }
+if (-not $Arm64Only) { $abis += @{ n = "armeabi-v7a"; s = "armv7" } }
+if ($AllAbis) { $abis += @{ n = "x86_64"; s = "x86_64" } }
 $files = @()
 foreach ($a in $abis) {
   $src = "build\app\outputs\flutter-apk\app-$($a.n)-release.apk"
@@ -93,7 +96,7 @@ if (-not (Test-Path $notes)) {
     }
   }
   if (-not $body) { $body = "## AdminPanel mobile $ver`n`nSee README.md for what changed." }
-  $install = '**Install:** download the `.apk` below and open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.'
+  $install = '**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file (if the install says NO_MATCHING_ABIS, use the other one). Open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.'
   $text = $body + "`n`n" + $install + "`n"
   [IO.File]::WriteAllText($notes, $text, (New-Object Text.UTF8Encoding($false)))
   Write-Host "Wrote $notes (read it, edit it if you like)."
