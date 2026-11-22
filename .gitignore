@@ -13,3 +13,4 @@ android/key.properties
 build.zip
 verify-report.txt
 *.bak-signing
+*.ipa

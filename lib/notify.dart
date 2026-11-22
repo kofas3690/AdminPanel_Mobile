@@ -1,4 +1,5 @@
-import 'dart:ui' show DartPluginRegistrant;
+﻿import 'dart:ui' show DartPluginRegistrant;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
@@ -16,10 +17,22 @@ final _plugin = FlutterLocalNotificationsPlugin();
 const _details = NotificationDetails(
   android: AndroidNotificationDetails('alerts', 'Server alerts',
       channelDescription: 'Problems found on your server', importance: Importance.high, priority: Priority.high),
+  iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
 );
 
+/// Background checks every 15 minutes are an Android feature. An iPhone only shows alerts while the app is open
+/// (iOS gives sideloaded apps no push and no reliable background time), so the check is skipped there.
+/// True on an iPhone or iPad.
+bool get isIOS => defaultTargetPlatform == TargetPlatform.iOS;
+
+bool get backgroundSupported => defaultTargetPlatform == TargetPlatform.android;
+
 Future<void> _initPlugin() => _plugin.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(
+            requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+      ),
     );
 
 /// Runs in its own isolate when Android wakes the app. Never throws: a failed check is simply tried again next time.
@@ -34,19 +47,25 @@ void callbackDispatcher() {
   });
 }
 
-/// Call once at start-up (Android only app).
+/// Call once at start-up (does nothing on iPhone).
 Future<void> initBackground() async {
+  if (!backgroundSupported) return;
   try { await Workmanager().initialize(callbackDispatcher); } catch (_) {}
 }
 
 /// Asks Android for permission to show notifications (Android 13 and newer ask the person). True when allowed.
 Future<bool> askPermission() async {
   await _initPlugin();
+  if (isIOS) {
+    final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    return await ios?.requestPermissions(alert: true, badge: true, sound: true) ?? false;
+  }
   final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   return await android?.requestNotificationsPermission() ?? true;
 }
 
 Future<void> startBackground() async {
+  if (!backgroundSupported) return;
   try {
     await initBackground();
     await Workmanager().registerPeriodicTask(_task, _task,
@@ -55,6 +74,7 @@ Future<void> startBackground() async {
 }
 
 Future<void> stopBackground() async {
+  if (!backgroundSupported) return;
   try { await Workmanager().cancelByUniqueName(_task); } catch (_) {}
 }
 

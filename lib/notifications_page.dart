@@ -220,7 +220,7 @@ class _NotifySettingsPageState extends State<NotifySettingsPage> {
         final allowed = await askPermission();
         final d = await widget.client.registerDevice(appVersion);
         await widget.onAlerts(true); // the app then starts the background check for the servers that want it
-        if (mounted) setState(() { dev = d; if (!allowed) error = 'Android is blocking notifications for this app. Allow them in the phone settings (Apps, AdminPanel, Notifications).'; });
+        if (mounted) setState(() { dev = d; if (!allowed) error = isIOS ? 'iOS is blocking notifications for this app. Allow them in Settings, Notifications, AdminPanel. On an iPhone alerts only arrive while the app is open.' : 'Android is blocking notifications for this app. Allow them in the phone settings (Apps, AdminPanel, Notifications).'; });
       } else {
         final d = await widget.client.unregisterDevice();
         await widget.onAlerts(false);

@@ -18,6 +18,12 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## iPhone from Windows (0.30.0, no panel change)
+The app now runs on an iPhone. You need no Mac and no Apple Developer account: `.github/workflows/ios-unsigned.yml` builds an unsigned `.ipa` on GitHub's Mac (Actions tab, *iOS unsigned build*, *Run workflow*), and you install it from Windows with Sideloadly or AltStore using a free Apple ID. `tools/ios_setup.sh` (run by the workflow) creates the `ios` folder and adds the camera, Face ID and local-network texts and the iOS 15.5 minimum the scanner needs. Full steps in `docs/ios-from-windows.md`.
+- Limits with a free Apple ID: the app must be refreshed every 7 days, no push alerts and no checks while the app is closed, no home-screen widget. Alerts show while the app is open.
+- An iPhone has no USB tunnel: pair over the same Wi-Fi or over Tailscale/WireGuard, and allow *Local Network* when iOS asks.
+- Android is unchanged.
+
 ## Releases with your own signing key (0.29.1, fixed in 0.29.2 and 0.29.3; tooling only)
 Three Windows scripts in `tools\` (the app itself is unchanged). Run them inside this folder with `powershell -ExecutionPolicy Bypass -File tools\<name>.ps1`:
 1. `android_signing.ps1` (once; `setup.ps1` runs it too) lets the release build use a key from `android\key.properties`, and changes nothing else. If the build file is not in the usual shape it stops without writing anything.
