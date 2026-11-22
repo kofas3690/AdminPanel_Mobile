@@ -1,4 +1,4 @@
-# AdminPanel mobile (companion app, 0.27.1)
+# AdminPanel mobile (companion app, 0.27.2)
 
 Monitor your AdminPanel server from your phone. It can pair, show the dashboard (CPU, memory, disk, alerts, backup, restart-needed), unpair, and has a **Services** screen: search, Failed filter, recent log lines, and Start / Stop / Restart with a confirmation (extra warning for nginx, ssh, the panel itself and network services). Look-only phones and viewers see the same screen without the buttons. An **Updates and restart** screen shows pending updates (security ones marked), checks for and installs updates with live progress, says whether a restart is needed, and books or cancels a restart (in 30 minutes, 1 hour, at 03:00, or a picked time).
 
@@ -17,6 +17,10 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
+
+## Free up space layout fix (0.27.2)
+
+On narrow screens with very large text the size label on each Free up space card no longer pushes past the edge: it now sits under the title. Two tests were also corrected so the disk history button is scrolled into view before it is tapped.
 
 ## Backup size alert (0.27.1, works with panel 6.30.0)
 The panel's new "newest backup is much bigger than usual" warning arrives as an ordinary alert and shows the backup icon in the Alerts list; tapping it opens the Backups screen, where the size bars show the jump. Only the icon changed in the app.

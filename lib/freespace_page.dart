@@ -132,9 +132,11 @@ class FreeSpaceView extends StatelessWidget {
         Row(children: [
           IconBadge(iconFor(i.id), i.available ? c.brand : c.muted, size: 40),
           const SizedBox(width: 12),
-          Expanded(child: Text(i.title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 15.5))),
-          const SizedBox(width: 8),
-          Pill(i.available ? formatBytes(i.bytes) : 'not available', i.available ? c.ok : c.muted),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(i.title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 15.5)),
+            const SizedBox(height: 4),
+            Pill(i.available ? formatBytes(i.bytes) : 'not available', i.available ? c.ok : c.muted),
+          ])),
         ]),
         if (i.detail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(i.detail, style: TextStyle(color: c.ink, fontSize: 13.5))),
         if (i.examples.isNotEmpty) Padding(

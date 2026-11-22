@@ -94,6 +94,7 @@ void main() {
       var taps = 0;
       await showCards(t, FreeSpace.tryParse(body('freespace_627'))!, onHistory: () => taps++);
       await t.ensureVisible(find.text('See the disk history'));
+      await t.pump();
       await t.tap(find.text('See the disk history'));
       expect(taps, 1);
     });
