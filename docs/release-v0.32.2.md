@@ -1,0 +1,4 @@
+## iPhone widget finds its App Group (0.32.2)
+The widget showed "Open AdminPanel" even after *Update now*. Sideloadly and AltStore re-sign the app and may rename its App Group (or give none), so the app and the widget now read the groups their own signature really has (the provisioning profile inside the app) instead of trusting the name written at build time. *More, Home-screen widget* shows what the signing gave this install: either the shared storage name, or a note that there is no App Group (then the widget cannot work with that Apple ID; the app is not affected).
+
+**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file (if the install says NO_MATCHING_ABIS, use the other one). Open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.
