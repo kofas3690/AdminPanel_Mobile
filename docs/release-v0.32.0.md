@@ -1,0 +1,8 @@
+## iPhone widgets (0.32.0, no panel change, experimental)
+The three home-screen widgets (server health, resources, fleet) now also exist for the iPhone. `tools/ios_widget/` holds a small SwiftUI widget; `tools/ios_widget/add_widget.rb` (run by `tools/ios_setup.sh` on the GitHub Mac) adds it to the generated Xcode project together with an App Group, `group.gh.adminpanel.adminpanelMobile`, which is how the app hands it the numbers. The workflow attaches the App Group to the unsigned build with `ldid`. The widget only draws what the app saved (a name, a score, counts, a time): no address, sign-in or alert text.
+- Switch it on in the app (More, Home-screen widget), then add it from the home screen (press and hold, **+**, AdminPanel).
+- An iPhone only refreshes the numbers when the app is open, so a widget can be old; it shows how long ago it was updated.
+- **Experimental:** App Groups are normally part of the paid Apple Developer account. Sideloadly or AltStore with a free Apple ID may refuse the widget or give it no shared storage; then the widget shows "Open AdminPanel" and the app itself works as before. If the widget breaks the install, use the Sideloadly option to remove app extensions.
+- If the widget cannot be added, the build still succeeds without it (the workflow log says WARNING).
+
+**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file (if the install says NO_MATCHING_ABIS, use the other one). Open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.
