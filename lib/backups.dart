@@ -72,6 +72,21 @@ class CheckResult {
   }
 }
 
+class DeleteResult {
+  final String deleted;
+  final int remaining;
+  const DeleteResult({required this.deleted, required this.remaining});
+
+  static DeleteResult? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null) return null;
+    final name = _s(d['deleted']);
+    final left = _i(d['remaining']);
+    if (name == null || left == null) return null;
+    return DeleteResult(deleted: name, remaining: left);
+  }
+}
+
 class BackupRun {
   final int t; // Unix seconds on the panel's clock: when it finished
   final int ageSeconds;

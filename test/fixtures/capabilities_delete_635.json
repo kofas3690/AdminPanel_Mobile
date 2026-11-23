@@ -1,0 +1,71 @@
+{
+ "body": {
+  "data": {
+   "api_version": 1,
+   "capabilities": {
+    "approval_decide": true,
+    "approval_needed_backup": false,
+    "approval_needed_updates": false,
+    "approval_request": true,
+    "audit_view": true,
+    "backup_delete": true,
+    "backup_run": true,
+    "maintenance": true,
+    "notifications": true,
+    "presets_edit": false,
+    "presets_run": true,
+    "push_info": true,
+    "reboot_now": true,
+    "restart_schedule": true,
+    "restore": false,
+    "service_actions": true,
+    "temp_access": true,
+    "updates_run": true,
+    "view": true
+   },
+   "features": {
+    "approvals": true,
+    "audit": true,
+    "backup_check": true,
+    "backup_delete": true,
+    "backups": true,
+    "distro": true,
+    "freespace": true,
+    "maintenance": true,
+    "metrics_history": true,
+    "notifications": true,
+    "presets": true,
+    "presets_edit": true,
+    "push": true,
+    "restore": true,
+    "server_status": false,
+    "service_dependents": true,
+    "temp_access": true,
+    "timeline": true
+   },
+   "identity": {
+    "effective_role": "admin",
+    "phone": null,
+    "role": "admin",
+    "user": "boss",
+    "via": "browser"
+   },
+   "limits": {
+    "idempotency_ttl_seconds": 86400,
+    "page_default": 50,
+    "page_max": 100
+   },
+   "min_api_version": 1,
+   "min_app_version": "0.6.0",
+   "server_version": "unknown"
+  },
+  "ok": true,
+  "request_id": "3c5eaf6c54c34a9ba250bd6d5315b93b",
+  "server_time": {
+   "epoch": 1795409008,
+   "iso": "2026-11-23T04:43:28Z"
+  }
+ },
+ "request_id_header": "3c5eaf6c54c34a9ba250bd6d5315b93b",
+ "status": 200
+}

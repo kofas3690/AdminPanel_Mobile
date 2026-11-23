@@ -25,3 +25,5 @@ Backups left out and size trend (panel 6.29.0): `backups_jump_629` (110 MB then 
 Check a backup copy (panel 6.34.0): `check_ok_633`, `check_damaged_633` (a damaged copy is a normal 200 answer with `ok: false`), `history_checked_633` (history rows with the new `checked` field). Produced by the panel's real route code (`mobilebackups.py`) over a scripted root helper.
 
 Browse and restore (panel 6.31.0): `restore_files_631`, `restore_done_631`, `restore_nothing_400` (a refusal, 400), `restores_631`, `capabilities_admin_631` (with the switch on). Produced by the panel's real route code (`mobilerestore.py`) over a scripted root helper.
+
+Delete a backup copy (panel 6.35.0): `delete_done_635`, `delete_only_635` (the last copy is refused, 409), `delete_running_635` (409), `delete_gone_635` (404), `capabilities_delete_635` (switch on). Produced by the panel's real route code (`mobilebackups.py`, `backupphone.py`) over a scripted root helper.

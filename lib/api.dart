@@ -263,6 +263,14 @@ class PanelClient {
     return o;
   }
 
+  /// Deletes one backup copy for good (panel 6.35.0). The name is repeated in the body so a stray call cannot delete by accident.
+  /// The panel refuses the last copy, and while a backup or a check runs. [key] makes a retry safe.
+  Future<DeleteResult> deleteBackup(String name, String key) async {
+    final o = DeleteResult.tryParse(await _send('POST', '$_b/${Uri.encodeComponent(name)}/delete', headers: {'Idempotency-Key': key}, body: {'name': name}, wait: const Duration(minutes: 2)));
+    if (o == null) throw const ApiError(0, 'The panel sent a delete answer this app does not understand.');
+    return o;
+  }
+
   Future<RestoredFolders> restoredFolders() async {
     final o = RestoredFolders.tryParse(await _send('GET', '$_v1/restores'));
     if (o == null) throw const ApiError(0, 'The panel sent a list of restored folders this app does not understand.');

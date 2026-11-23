@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "conflict",
+   "message": "A backup is running. Wait for it to finish."
+  },
+  "ok": false,
+  "request_id": "a922870266ee47ff8f640ce29045e45e",
+  "server_time": {
+   "epoch": 1795409008,
+   "iso": "2026-11-23T04:43:28Z"
+  }
+ },
+ "request_id_header": "a922870266ee47ff8f640ce29045e45e",
+ "status": 409
+}

@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "not_found",
+   "message": "No such backup."
+  },
+  "ok": false,
+  "request_id": "f5a66e68464b4a4590a310a576bda0e2",
+  "server_time": {
+   "epoch": 1795409008,
+   "iso": "2026-11-23T04:43:28Z"
+  }
+ },
+ "request_id_header": "f5a66e68464b4a4590a310a576bda0e2",
+ "status": 404
+}

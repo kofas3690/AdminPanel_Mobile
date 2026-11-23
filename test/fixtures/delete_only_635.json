@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "conflict",
+   "message": "This is the only backup copy, so it cannot be deleted from the phone. Make a new backup first."
+  },
+  "ok": false,
+  "request_id": "6b5afb10229245f6b433c01e9cceef74",
+  "server_time": {
+   "epoch": 1795409008,
+   "iso": "2026-11-23T04:43:28Z"
+  }
+ },
+ "request_id_header": "6b5afb10229245f6b433c01e9cceef74",
+ "status": 409
+}

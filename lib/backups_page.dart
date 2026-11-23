@@ -18,11 +18,12 @@ class BackupsPage extends StatefulWidget {
   final bool canRun; // the backup_run capability
   final bool canRestore; // the restore capability (panel 6.31.0): browse a copy and restore from it
   final bool canCheck; // backup_run, and a panel that has the check call (6.34.0): test that a copy can still be read
+  final bool canDelete; // backup_delete, and a panel that has the delete call (6.35.0): delete one copy for good
   final Guard guard;
   final Future<void> Function() onRevoked; // the panel said 401
   final VoidCallback? onRequestApproval; // set when the panel makes backups approval-only for phones
   final Widget? topBar; // set when shown as the Backups tab: the server chip and bell row, with a large title instead of an app bar
-  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, this.canRestore = false, this.canCheck = false, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
+  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, this.canRestore = false, this.canCheck = false, this.canDelete = false, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
   @override
   State<BackupsPage> createState() => _BackupsPageState();
 }
@@ -36,6 +37,7 @@ class _BackupsPageState extends State<BackupsPage> {
   Timer? _timer;
   String? _runKey, _cancelKey; // kept until the panel gave a definite answer
   final Map<String, String> _checkKeys = {}; // one key per copy being checked, kept while the answer is unknown
+  final Map<String, String> _deleteKeys = {}; // one key per copy being deleted, kept while the answer is unknown
 
   @override
   void initState() {
@@ -151,7 +153,7 @@ class _BackupsPageState extends State<BackupsPage> {
       _checkKeys.remove(name);
       msg = res.ok
           ? 'The copy is fine: ${res.entries ?? 0} items were read.'
-          : 'This copy is damaged: ${res.error ?? 'it could not be read'}. Make a new backup, then delete the damaged copy on the panel\'s Backups page.';
+          : 'This copy is damaged: ${res.error ?? 'it could not be read'}. Make a new backup, then delete the damaged copy${widget.canDelete ? '' : ' on the panel\'s Backups page'}.';
     } on ApiError catch (e) {
       if (e.unauthorised) { await widget.onRevoked(); return; }
       if (e.status == 0) {
@@ -165,6 +167,43 @@ class _BackupsPageState extends State<BackupsPage> {
     }
     if (!mounted) return;
     setState(() { checking = false; note = msg; });
+    await _load(quiet: true);
+  }
+
+  /// Deletes one copy for good (panel 6.35.0). The hostname must be typed, and the panel refuses the last copy.
+  Future<void> _delete(String name) async {
+    if (checking || acting) return;
+    final yes = await confirmAction(context, widget.guard, ConfirmSpec(
+        title: 'Delete this backup copy?', action: 'Delete copy', destructive: true, typeToConfirm: true,
+        authReason: 'Delete a backup copy of ${widget.serverName}',
+        needs: (c) => c.backupDelete,
+        impacts: [
+          'Copy: $name',
+          'The copy is deleted for good. It cannot be undone.',
+          'The last remaining copy and copies during a running backup are never deleted from the phone.',
+          'The panel records who did this.',
+        ]));
+    if (!yes || !mounted) return;
+    final key = _deleteKeys[name] ??= newIdempotencyKey();
+    setState(() { acting = true; note = null; });
+    String msg;
+    try {
+      final res = await widget.client.deleteBackup(name, key);
+      _deleteKeys.remove(name);
+      msg = 'Copy deleted. ${res.remaining} ${res.remaining == 1 ? 'copy is' : 'copies are'} left.';
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (e.status == 0) {
+        msg = '${e.message} Tap Delete again to ask again; the same request is repeated and cannot delete twice.'; // the key is kept
+      } else {
+        _deleteKeys.remove(name);
+        msg = e.message;
+      }
+    } catch (_) {
+      msg = 'Something unexpected went wrong. Look at the copies again before trying a second time.';
+    }
+    if (!mounted) return;
+    setState(() { acting = false; note = msg; });
     await _load(quiet: true);
   }
 
@@ -303,6 +342,15 @@ class _BackupsPageState extends State<BackupsPage> {
             onPressed: checking ? null : () { Navigator.pop(context); _check(r.name!); },
             icon: const Icon(Icons.verified_outlined),
             label: const Text('Check this copy'),
+          )),
+        ),
+        if (widget.canDelete && r.ok && r.available && r.name != null) Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: (checking || acting) ? null : () { Navigator.pop(context); _delete(r.name!); },
+            style: OutlinedButton.styleFrom(foregroundColor: context.c.bad),
+            icon: const Icon(Icons.delete_outline_rounded),
+            label: const Text('Delete this copy'),
           )),
         ),
         if (widget.canRestore && r.ok && r.available && r.name != null) Padding(

@@ -1,0 +1,16 @@
+{
+ "body": {
+  "data": {
+   "deleted": "adminpanel-backup-20261120-020000.tar.gz",
+   "remaining": 2
+  },
+  "ok": true,
+  "request_id": "01b8e30f6e5a4a81b9d250ba8466b12d",
+  "server_time": {
+   "epoch": 1795409008,
+   "iso": "2026-11-23T04:43:28Z"
+  }
+ },
+ "request_id_header": "01b8e30f6e5a4a81b9d250ba8466b12d",
+ "status": 200
+}
