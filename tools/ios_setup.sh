@@ -28,4 +28,5 @@ rm -f ios/Podfile.bak
 sed -i.bak -E "s|IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;|IPHONEOS_DEPLOYMENT_TARGET = $MIN;|g" ios/Runner.xcodeproj/project.pbxproj
 rm -f ios/Runner.xcodeproj/project.pbxproj.bak
 flutter pub get
+dart run flutter_launcher_icons -f flutter_launcher_icons-ios.yaml   # replaces the Flutter logo with the AdminPanel icon
 echo "iOS folder ready."

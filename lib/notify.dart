@@ -1,4 +1,4 @@
-﻿import 'dart:ui' show DartPluginRegistrant;
+import 'dart:ui' show DartPluginRegistrant;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
