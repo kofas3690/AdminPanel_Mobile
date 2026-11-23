@@ -35,6 +35,9 @@ Future<String?> widgetGroupNote() async {
   return 'Shared storage for the widget: ${pickGroup(g, iosAppGroup)}';
 }
 
+/// iPhone only: true when this install has no App Group at all (a free Apple ID), so the widget can never get numbers.
+Future<bool> widgetNoGroup() async => _ios && (await installedGroups()).isEmpty;
+
 int _now() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
 bool _poked = false;

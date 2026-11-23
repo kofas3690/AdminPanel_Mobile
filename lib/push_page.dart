@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
+import 'notify.dart' show isIOS;
 import 'push.dart';
 import 'ui.dart';
 
@@ -136,7 +137,7 @@ class _PushPageState extends State<PushPage> {
               SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: busy ? null : _test, icon: const Icon(Icons.send_rounded), label: Text(busy ? 'Sending...' : 'Send a test message'))),
             ])),
             const SectionTitle('How it works'),
-            Panel(child: Text('1. Install the free ntfy app (Google Play or F-Droid).\n2. Press "Subscribe in the ntfy app" and confirm. If it does not open, copy the topic and add it in the app with the server above.\n3. Press "Send a test message". It should appear on this phone within seconds.\n\nAnyone who knows the topic can read your alerts, so do not share it. To change it, make a new topic on the panel\'s Alerts page.', style: TextStyle(color: c.muted, fontSize: 13.5, height: 1.4))),
+            Panel(child: Text('1. Install the free ntfy app (${isIOS ? 'App Store' : 'Google Play or F-Droid'}).\n2. Press "Subscribe in the ntfy app" and confirm. If it does not open, copy the topic and add it in the app with the server above.\n3. Press "Send a test message". It should appear on this phone within seconds.\n\nAnyone who knows the topic can read your alerts, so do not share it. To change it, make a new topic on the panel\'s Alerts page.', style: TextStyle(color: c.muted, fontSize: 13.5, height: 1.4))),
           ],
           Padding(padding: const EdgeInsets.only(top: 12), child: Text('Needs admin on a full phone - logged as push_view. Pull down to refresh.', style: TextStyle(color: c.muted, fontSize: 12.5))),
         ]),

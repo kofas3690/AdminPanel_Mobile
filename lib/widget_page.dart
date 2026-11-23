@@ -18,6 +18,7 @@ class _WidgetPageState extends State<WidgetPage> {
   bool on = false, loaded = false, busy = false;
   int? last;
   String? note;
+  bool noGroup = false; // iPhone without an App Group: the switch would do nothing
   String? groupNote; // iPhone only: what the signing gave this install
 
   @override
@@ -30,7 +31,8 @@ class _WidgetPageState extends State<WidgetPage> {
     final e = await widgetEnabled();
     final l = await widgetLastPush();
     final gn = await widgetGroupNote();
-    if (mounted) setState(() { on = e; last = l; loaded = true; groupNote = gn; });
+    final ng = await widgetNoGroup();
+    if (mounted) setState(() { on = e; last = l; loaded = true; groupNote = gn; noGroup = ng; });
   }
 
   List<ServerProfile> get _servers => List.of(widget.manager.servers);
@@ -62,7 +64,7 @@ class _WidgetPageState extends State<WidgetPage> {
         if (groupNote != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(groupNote!, color: c.muted)),
         Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
           SwitchListTile(
-            value: on, onChanged: !loaded || busy ? null : _set,
+            value: on, onChanged: !loaded || busy || noGroup ? null : _set,
             title: const Text('Show server status on the home screen'),
             subtitle: Text(last == null ? 'Not updated yet' : 'Last updated ${formatAge(DateTime.now().millisecondsSinceEpoch ~/ 1000 - last!)}'),
           ),

@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## iPhone: push wording and widget switch (0.32.3)
+The Push alerts page now says to install ntfy from the App Store on an iPhone (Google Play or F-Droid on Android). On an iPhone install with no App Group (free Apple ID) the widget switch is greyed out, because the widget cannot get numbers there. The app itself cannot alert you while closed on an iPhone without a paid Apple account; ntfy can.
+
 ## iPhone widget finds its App Group (0.32.2)
 The widget showed "Open AdminPanel" even after *Update now*. Sideloadly and AltStore re-sign the app and may rename its App Group (or give none), so the app and the widget now read the groups their own signature really has (the provisioning profile inside the app) instead of trusting the name written at build time. *More, Home-screen widget* shows what the signing gave this install: either the shared storage name, or a note that there is no App Group (then the widget cannot work with that Apple ID; the app is not affected).
 
