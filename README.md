@@ -18,6 +18,13 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## iPhone widgets (0.32.0, no panel change, experimental)
+The three home-screen widgets (server health, resources, fleet) now also exist for the iPhone. `tools/ios_widget/` holds a small SwiftUI widget; `tools/ios_widget/add_widget.rb` (run by `tools/ios_setup.sh` on the GitHub Mac) adds it to the generated Xcode project together with an App Group, `group.gh.adminpanel.adminpanelMobile`, which is how the app hands it the numbers. The workflow attaches the App Group to the unsigned build with `ldid`. The widget only draws what the app saved (a name, a score, counts, a time): no address, sign-in or alert text.
+- Switch it on in the app (More, Home-screen widget), then add it from the home screen (press and hold, **+**, AdminPanel).
+- An iPhone only refreshes the numbers when the app is open, so a widget can be old; it shows how long ago it was updated.
+- **Experimental:** App Groups are normally part of the paid Apple Developer account. Sideloadly or AltStore with a free Apple ID may refuse the widget or give it no shared storage; then the widget shows "Open AdminPanel" and the app itself works as before. If the widget breaks the install, use the Sideloadly option to remove app extensions.
+- If the widget cannot be added, the build still succeeds without it (the workflow log says WARNING).
+
 ## Delete a backup copy from the phone (0.31.0, needs panel 6.35.0)
 Open a backup in the Backups history and tap **Delete this copy**. It is for removing a damaged copy or making room, and it is **off by default**: an administrator must switch on *Let administrators delete backup copies from the phone app* in the panel's Backups page (Phone). Only administrators on a full phone get the button.
 - Asks for your fingerprint or PIN and for you to type the server's name, because a deleted copy is gone for good.

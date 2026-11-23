@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'home_widget_sync.dart';
 import 'models.dart';
+import 'notify.dart' show isIOS;
 import 'profiles.dart';
 import 'servers.dart';
 import 'ui.dart';
 
-/// Switch for the Android home-screen widgets and how to add them. They show status only: a server name, a score and counts.
+/// Switch for the home-screen widgets (Android, and iPhone since 0.32.0) and how to add them. They show status only: a server name, a score and counts.
 class WidgetPage extends StatefulWidget {
   final ServerManager manager;
   const WidgetPage({super.key, required this.manager});
@@ -77,7 +78,7 @@ class _WidgetPageState extends State<WidgetPage> {
           Text('Only a name, a score and counts are saved for the widgets. Never the address, the sign-in, alert text or service names. Tapping a widget opens the app. Switching this off wipes what was saved.', style: TextStyle(color: c.muted, fontSize: 13)),
         ])),
         const SectionTitle('Add it'),
-        Panel(child: Text('Press and hold an empty spot on the home screen, choose Widgets, find AdminPanel and drag a widget out. Android decides when the widget redraws; the app refreshes the numbers about every 15 to 30 minutes in the background, and whenever you open it.', style: TextStyle(color: c.muted, fontSize: 13.5))),
+        Panel(child: Text(isIOS ? 'Press and hold an empty spot on the home screen, tap the + at the top, search for AdminPanel and add a widget. An iPhone only gets new numbers when you open the app, so a widget can show old values: it says how long ago it was updated. Open the app and tap Update now to refresh it.' : 'Press and hold an empty spot on the home screen, choose Widgets, find AdminPanel and drag a widget out. Android decides when the widget redraws; the app refreshes the numbers about every 15 to 30 minutes in the background, and whenever you open it.', style: TextStyle(color: c.muted, fontSize: 13.5))),
       ]),
     );
   }

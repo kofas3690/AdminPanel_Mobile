@@ -24,6 +24,17 @@ jobs:
           flutter test --no-pub
       - name: Build without signing
         run: flutter build ios --release --no-codesign
+      - name: Give the app and the widget their App Group
+        run: |
+          # The build is unsigned, so the App Group is attached with ldid. AltStore or Sideloadly read it when they sign the app.
+          APP=build/ios/iphoneos/Runner.app
+          if [ -d "$APP/PlugIns/AdminPanelWidget.appex" ]; then
+            brew install ldid
+            ldid -Sios/Runner/Runner.entitlements "$APP/Runner"
+            ldid -Sios/AdminPanelWidget/AdminPanelWidget.entitlements "$APP/PlugIns/AdminPanelWidget.appex/AdminPanelWidget"
+          else
+            echo "No widget in this build; skipping."
+          fi
       - name: Pack the .ipa
         run: |
           VER=$(grep '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')

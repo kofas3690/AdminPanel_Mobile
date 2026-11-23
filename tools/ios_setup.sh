@@ -27,6 +27,9 @@ fi
 rm -f ios/Podfile.bak
 sed -i.bak -E "s|IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;|IPHONEOS_DEPLOYMENT_TARGET = $MIN;|g" ios/Runner.xcodeproj/project.pbxproj
 rm -f ios/Runner.xcodeproj/project.pbxproj.bak
+# The home-screen widget (a WidgetKit extension with an App Group). If this step fails the app still builds, without widgets.
+ruby -e "require 'xcodeproj'" 2>/dev/null || sudo gem install xcodeproj --no-document >/dev/null 2>&1 || true
+ruby tools/ios_widget/add_widget.rb || echo "WARNING: the widget could not be added; the app is built without it."
 flutter pub get
 dart run flutter_launcher_icons -f flutter_launcher_icons-ios.yaml   # replaces the Flutter logo with the AdminPanel icon
 echo "iOS folder ready."

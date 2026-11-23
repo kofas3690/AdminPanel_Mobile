@@ -24,7 +24,7 @@ You need: a free Apple ID (use a spare one if you prefer), a USB cable, iTunes a
 - The app stops opening after **7 days**. Run Sideloadly again (or let AltStore refresh it); your pairing stays.
 - About 3 sideloaded apps at a time.
 - No push alerts and no checks while the app is closed. Alerts show while the app is open.
-- No home-screen widget on iPhone yet.
+- Home-screen widgets (0.32.0) are experimental: they need an App Group, which a free Apple ID may not allow (see below).
 - No TestFlight or App Store. Those need the paid Apple Developer account ($99 a year).
 
 ## 4. Reaching your panel from the iPhone
@@ -32,3 +32,9 @@ Android used a USB tunnel. An iPhone has none, so the phone must reach the panel
 - Same Wi-Fi: pair with the panel's LAN address (for example `https://192.168.1.20:8443`).
 - Away from home: put the server and the iPhone on Tailscale or WireGuard and use the server's VPN address.
 The first time, iOS asks to allow **Local Network** access. Say Allow, or the app cannot see the panel.
+
+## 5. Widgets on the iPhone (experimental)
+Since 0.32.0 the build contains three widgets (server health, resources, fleet). In the app open More, Home-screen widget and switch it on, then press and hold the home screen, tap **+** and search for AdminPanel.
+- The widgets read their numbers from an App Group shared with the app. Free Apple IDs often cannot create App Groups. If the widget shows only "Open AdminPanel" after you opened the app and tapped *Update now*, your signing did not give it the group. The app itself still works.
+- If Sideloadly refuses to install because of the widget, open *Advanced Options* and choose to remove app extensions, then install again. You keep the app and lose only the widget.
+- A widget only gets new numbers when the app is opened, and says how long ago that was.
