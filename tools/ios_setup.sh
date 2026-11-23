@@ -31,5 +31,6 @@ rm -f ios/Runner.xcodeproj/project.pbxproj.bak
 ruby -e "require 'xcodeproj'" 2>/dev/null || sudo gem install xcodeproj --no-document >/dev/null 2>&1 || true
 ruby tools/ios_widget/add_widget.rb || echo "WARNING: the widget could not be added; the app is built without it."
 flutter pub get
-dart run flutter_launcher_icons -f flutter_launcher_icons-ios.yaml   # replaces the Flutter logo with the AdminPanel icon
+rm -f flutter_launcher_icons-ios.yaml   # the old name: the tool takes it for a build flavour
+dart run flutter_launcher_icons -f tools/icons_ios.yaml   # replaces the Flutter logo with the AdminPanel icon
 echo "iOS folder ready."

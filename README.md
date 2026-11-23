@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## iPhone icon fix (0.32.1, tooling only)
+The iPhone build showed the Flutter logo because the icon settings file was named like a build flavour, so the icon tool wrote a side icon set instead of the real one. It is now `tools/icons_ios.yaml`. Delete `flutter_launcher_icons-ios.yaml` from your project if it is still there.
+
 ## iPhone widgets (0.32.0, no panel change, experimental)
 The three home-screen widgets (server health, resources, fleet) now also exist for the iPhone. `tools/ios_widget/` holds a small SwiftUI widget; `tools/ios_widget/add_widget.rb` (run by `tools/ios_setup.sh` on the GitHub Mac) adds it to the generated Xcode project together with an App Group, `group.gh.adminpanel.adminpanelMobile`, which is how the app hands it the numbers. The workflow attaches the App Group to the unsigned build with `ldid`. The widget only draws what the app saved (a name, a score, counts, a time): no address, sign-in or alert text.
 - Switch it on in the app (More, Home-screen widget), then add it from the home screen (press and hold, **+**, AdminPanel).
