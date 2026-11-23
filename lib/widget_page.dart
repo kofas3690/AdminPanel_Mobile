@@ -18,6 +18,7 @@ class _WidgetPageState extends State<WidgetPage> {
   bool on = false, loaded = false, busy = false;
   int? last;
   String? note;
+  String? groupNote; // iPhone only: what the signing gave this install
 
   @override
   void initState() {
@@ -28,7 +29,8 @@ class _WidgetPageState extends State<WidgetPage> {
   Future<void> _read() async {
     final e = await widgetEnabled();
     final l = await widgetLastPush();
-    if (mounted) setState(() { on = e; last = l; loaded = true; });
+    final gn = await widgetGroupNote();
+    if (mounted) setState(() { on = e; last = l; loaded = true; groupNote = gn; });
   }
 
   List<ServerProfile> get _servers => List.of(widget.manager.servers);
@@ -57,6 +59,7 @@ class _WidgetPageState extends State<WidgetPage> {
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
         const PageHeading('Home-screen widget', subtitle: 'Status at a glance, without opening the app.'),
         if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!, color: c.brand)),
+        if (groupNote != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(groupNote!, color: c.muted)),
         Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
           SwitchListTile(
             value: on, onChanged: !loaded || busy ? null : _set,

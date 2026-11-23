@@ -4,7 +4,32 @@ import SwiftUI
 // Home-screen widgets for the iPhone. They only DRAW numbers that the app saved into the shared App Group
 // (the same plain-text values the Android widgets use). They never contact the server and never see an address,
 // a sign-in or alert text. The group name is filled in by tools/ios_widget/add_widget.rb.
-let appGroup = "__GROUP__"
+// AltStore and Sideloadly re-sign the app and may rename the group, so the widget reads the groups its own signature
+// really has (the provisioning profile inside the extension) and uses the one that looks like ours.
+func discoverGroup() -> String {
+    let fallback = "__GROUP__"
+    guard let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
+          let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+          let text = String(data: data, encoding: .isoLatin1),
+          let start = text.range(of: "<?xml"),
+          let end = text.range(of: "</plist>"),
+          start.lowerBound < end.upperBound else { return fallback }
+    let xml = String(text[start.lowerBound..<end.upperBound])
+    guard let key = xml.range(of: "com.apple.security.application-groups") else { return fallback }
+    let rest = String(xml[key.upperBound...])
+    guard let arrayEnd = rest.range(of: "</array>") else { return fallback }
+    var scan = String(rest[..<arrayEnd.lowerBound])
+    var groups: [String] = []
+    while let a = scan.range(of: "<string>"), let b = scan.range(of: "</string>"), a.upperBound <= b.lowerBound {
+        groups.append(String(scan[a.upperBound..<b.lowerBound]))
+        scan = String(scan[b.upperBound...])
+    }
+    if groups.contains(fallback) { return fallback }
+    if let g = groups.first(where: { $0.lowercased().contains("adminpanel") }) { return g }
+    return groups.first ?? fallback
+}
+
+let appGroup = discoverGroup()
 
 struct Snapshot {
     var name = ""

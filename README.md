@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## iPhone widget finds its App Group (0.32.2)
+The widget showed "Open AdminPanel" even after *Update now*. Sideloadly and AltStore re-sign the app and may rename its App Group (or give none), so the app and the widget now read the groups their own signature really has (the provisioning profile inside the app) instead of trusting the name written at build time. *More, Home-screen widget* shows what the signing gave this install: either the shared storage name, or a note that there is no App Group (then the widget cannot work with that Apple ID; the app is not affected).
+
 ## iPhone icon fix (0.32.1, tooling only)
 The iPhone build showed the Flutter logo because the icon settings file was named like a build flavour, so the icon tool wrote a side icon set instead of the real one. It is now `tools/icons_ios.yaml`. Delete `flutter_launcher_icons-ios.yaml` from your project if it is still there.
 

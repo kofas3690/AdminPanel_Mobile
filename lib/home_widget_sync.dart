@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:home_widget/home_widget.dart';
 import 'fleet.dart';
+import 'ios_group.dart';
 import 'profiles.dart';
 import 'widget_data.dart';
 
@@ -19,9 +20,19 @@ int _lastPush = 0;
 Future<void> _group() async {
   if (!_ios || _groupSet) return;
   try {
-    await HomeWidget.setAppGroupId(iosAppGroup);
+    await HomeWidget.setAppGroupId(pickGroup(await installedGroups(), iosAppGroup));
     _groupSet = true;
   } catch (_) {}
+}
+
+/// For the widget screen on an iPhone: what the signing gave this install, so "the widget shows nothing" can be explained.
+Future<String?> widgetGroupNote() async {
+  if (!_ios) return null;
+  final g = await installedGroups();
+  if (g.isEmpty) {
+    return 'This install has no App Group, so the widget cannot receive numbers. A free Apple ID usually cannot give one; the app itself is not affected.';
+  }
+  return 'Shared storage for the widget: ${pickGroup(g, iosAppGroup)}';
 }
 
 int _now() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
