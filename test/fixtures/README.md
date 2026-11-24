@@ -29,3 +29,5 @@ Browse and restore (panel 6.31.0): `restore_files_631`, `restore_done_631`, `res
 Delete a backup copy (panel 6.35.0): `delete_done_635`, `delete_only_635` (the last copy is refused, 409), `delete_running_635` (409), `delete_gone_635` (404), `capabilities_delete_635` (switch on). Produced by the panel's real route code (`mobilebackups.py`, `backupphone.py`) over a scripted root helper.
 
 Quick VPN status (panel 6.39.0): `vpn_hub_639` (three devices, one of them this phone, one never connected, and a joined server), `vpn_member_639` (a server that joined another server's VPN), `vpn_off_639`, `vpn_problems_639` (every warning the web page shows, in its order). Produced by the panel's real route code (`mobilevpn.py`) over a scripted VPN status; names and addresses are throw-away test values.
+
+VPN alerts (panel 6.41.0): `notifications_vpn_641` (a server that lost its link, the tunnel down, protection rules not active, then two of them clearing with calm `vpn_recovered` entries, and one changing severity). Produced by the panel's real alert-to-event code (`mobileevents.py`) over scripted VPN alerts.

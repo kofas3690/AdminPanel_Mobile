@@ -8,6 +8,9 @@ String _s(Object? v) => v is String ? v : '';
 String? _ns(Object? v) => v is String && v.isNotEmpty ? v : null;
 
 const vpnStates = {'hub', 'member', 'off', 'unavailable'};
+
+/// VPN alerts from the panel (6.41.0): `vpn_down`, `vpn_server_lost`, `vpn_recovered` and so on. They open the VPN screen.
+bool isVpnEvent(String type) => type.startsWith('vpn_');
 const vpnMaxList = 250; // the panel never sends more; this only bounds a misbehaving server
 
 /// How long ago, in words: "connected", "never connected" or "last seen 5 min ago".

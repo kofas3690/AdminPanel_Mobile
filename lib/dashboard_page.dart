@@ -204,6 +204,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canApprovals) _openApprovals();
       case 'audit':
         if (_canRecords) _openRecords();
+      case 'vpn':
+        if (_canVpn) _openVpn();
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
       default:

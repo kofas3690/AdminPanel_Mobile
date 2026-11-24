@@ -3,6 +3,7 @@ import 'api.dart';
 import 'models.dart';
 import 'notify.dart';
 import 'ui.dart';
+import 'vpn.dart' show isVpnEvent;
 import 'version.dart';
 
 enum AlertFilter { all, critical, warning, info, unread }
@@ -94,7 +95,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'disk_high' || 'disk_health' => Icons.storage_rounded, 'memory_high' || 'cpu_high' => Icons.memory_rounded,
         'security_updates' || 'updates_installed' => Icons.system_update_alt_rounded, 'reboot_required' => Icons.restart_alt_rounded,
         'certificate_expiring' => Icons.verified_user_rounded,
-        'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded, _ => Icons.notifications_rounded,
+        'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded,
+        final t when isVpnEvent(t) => Icons.vpn_lock_rounded,
+        _ => Icons.notifications_rounded,
       };
 
   String _when(AppEvent e) {

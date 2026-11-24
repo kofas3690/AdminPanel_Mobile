@@ -1,0 +1,146 @@
+{
+ "body": {
+  "data": {
+   "items": [
+    {
+     "actor": null,
+     "created": 1795557305,
+     "deep_link": {
+      "params": {},
+      "screen": "vpn"
+     },
+     "detail": "d",
+     "id": "evt_000006",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "warning",
+     "target": {
+      "kind": "host",
+      "name": null
+     },
+     "title": "The VPN's protection rules are not active",
+     "type": "vpn_unprotected"
+    },
+    {
+     "actor": null,
+     "created": 1795557305,
+     "deep_link": {
+      "params": {},
+      "screen": "vpn"
+     },
+     "detail": "Cleared: The VPN is not running",
+     "id": "evt_000005",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "ok",
+     "target": {
+      "kind": "host",
+      "name": null
+     },
+     "title": "The VPN is running again",
+     "type": "vpn_recovered"
+    },
+    {
+     "actor": null,
+     "created": 1795557305,
+     "deep_link": {
+      "params": {},
+      "screen": "vpn"
+     },
+     "detail": "Cleared: Server debian lost its VPN link",
+     "id": "evt_000004",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "ok",
+     "target": {
+      "kind": "host",
+      "name": null
+     },
+     "title": "Server debian is back on the VPN",
+     "type": "vpn_recovered"
+    },
+    {
+     "actor": null,
+     "created": 1795557305,
+     "deep_link": {
+      "params": {},
+      "screen": "vpn"
+     },
+     "detail": "d",
+     "id": "evt_000003",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "critical",
+     "target": {
+      "kind": "host",
+      "name": null
+     },
+     "title": "The VPN's protection rules are not active",
+     "type": "vpn_unprotected"
+    },
+    {
+     "actor": null,
+     "created": 1795557305,
+     "deep_link": {
+      "params": {},
+      "screen": "vpn"
+     },
+     "detail": "d",
+     "id": "evt_000002",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "critical",
+     "target": {
+      "kind": "host",
+      "name": null
+     },
+     "title": "The VPN is not running",
+     "type": "vpn_down"
+    },
+    {
+     "actor": null,
+     "created": 1795557305,
+     "deep_link": {
+      "params": {},
+      "screen": "vpn"
+     },
+     "detail": "d",
+     "id": "evt_000001",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "warning",
+     "target": {
+      "kind": "vpn_server",
+      "name": "10.77.0.129"
+     },
+     "title": "Server debian lost its VPN link",
+     "type": "vpn_server_lost"
+    }
+   ],
+   "latest_seq": 6,
+   "next_cursor": null,
+   "unread": 6,
+   "unread_critical": 2
+  },
+  "ok": true,
+  "request_id": "3a738d4b4ae84d64bbc4246cd3656a23",
+  "server_time": {
+   "epoch": 1795557305,
+   "iso": "2026-11-24T21:55:05Z"
+  }
+ },
+ "request_id_header": "3a738d4b4ae84d64bbc4246cd3656a23",
+ "status": 200
+}
