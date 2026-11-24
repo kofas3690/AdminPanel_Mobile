@@ -1,0 +1,4 @@
+## Faster refresh (0.33.0, no panel change)
+The Overview now refreshes every 5 seconds (was 15) and, while the app is open, the home-screen widgets get fresh numbers every 15 seconds (was once a minute at most). With the app closed Android still decides, about every 15 minutes; a widget cannot be refreshed every 15 seconds by the system (and an iPhone does not run the app in the background at all). Each refresh is a small request, so it uses a little more battery and data; *Pause* on the Overview stops its refresh.
+
+**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file (if the install says NO_MATCHING_ABIS, use the other one). Open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.
