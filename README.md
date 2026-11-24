@@ -18,6 +18,11 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## VPN status (0.34.0, needs panel 6.39.0)
+More, **VPN** shows the server's Quick VPN: whether it is on, which phones, laptops and servers are connected right now and when each was last seen, and anything wrong with it (a closed UDP port, forwarding switched off, missing protection rules, a joined server that never connected), each with the web page that fixes it. The phone you hold is marked **This phone** when it is connected through the VPN, and the panel's VPN address can be copied. A server that joined another server's VPN shows its link to that server instead. It refreshes every 15 seconds while open; pull down to refresh at once.
+
+It is read only, for every role. Turning the VPN on, adding a device or a server and making a join code stay on the web panel (Networking, Configuration, VPN), because each asks for your password and 2FA code again and hands out keys. The entry appears only when the panel says it has the feature (`features.vpn`). Code: `lib/vpn.dart`, `lib/vpn_page.dart`; tests in `test/vpn_test.dart` read answers made by the panel's own 6.39.0 code.
+
 ## Faster refresh (0.33.0, no panel change)
 The Overview now refreshes every 5 seconds (was 15) and, while the app is open, the home-screen widgets get fresh numbers every 15 seconds (was once a minute at most). With the app closed Android still decides, about every 15 minutes; a widget cannot be refreshed every 15 seconds by the system (and an iPhone does not run the app in the background at all). Each refresh is a small request, so it uses a little more battery and data; *Pause* on the Overview stops its refresh.
 
@@ -244,6 +249,7 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 - `lib/services_page.dart` the services list and the per-service sheet (logs and buttons)
 - `lib/updates_page.dart` updates, install progress and the scheduled restart
 - `lib/ui.dart` the light and dark themes and the shared widgets (panel, pill, ring gauge, tiles)
+- `lib/vpn.dart` the Quick VPN status model; `lib/vpn_page.dart` the VPN screen (panel 6.39.0)
 - `lib/dashboard_page.dart` the dashboard, refreshes every 5 s, signs out by itself if the token is revoked
 - `test/models_test.dart` parsing, pinning, summary, services and updates tests
 - `test/ui_test.dart` builds the shared widgets in both themes

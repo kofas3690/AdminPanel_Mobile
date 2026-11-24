@@ -28,6 +28,7 @@ import 'servers.dart';
 import 'servers_page.dart';
 import 'services_page.dart';
 import 'ui.dart';
+import 'vpn_page.dart';
 import 'updates_page.dart';
 import 'version.dart';
 
@@ -144,6 +145,8 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canFreeSpace => caps?.feature('freespace') ?? false;
   void _openFreeSpace() => Navigator.push(context, MaterialPageRoute(builder: (_) => FreeSpacePage(
       client: client, serverName: widget.profile.name, onRevoked: _revoked, onHistory: _canHistory ? () => _openPerformance('disk') : null)));
+  bool get _canVpn => (caps?.feature('vpn') ?? false) && (caps?.view ?? false);
+  void _openVpn() => Navigator.push(context, MaterialPageRoute(builder: (_) => VpnPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canPresets => (caps?.feature('presets') ?? false) && (caps?.presetsRun ?? false);
   void _openPresets() => Navigator.push(context, MaterialPageRoute(builder: (_) => PresetsPage(client: client, serverName: widget.profile.name, guard: _guard, onRevoked: _revoked)));
 
@@ -306,6 +309,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canPresets) MoreItem(Icons.terminal_rounded, 'Command presets', 'Quick commands set up on the server', _openPresets, color: context.c.brand),
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),
+        if (_canVpn) MoreItem(Icons.vpn_lock_rounded, 'VPN', 'Devices and servers on the Quick VPN', _openVpn, color: context.c.ok),
         if (_canHistory) MoreItem(Icons.show_chart_rounded, 'Performance', 'CPU, memory, disk and load over time', _openPerformance, color: const Color(0xFF7C3AED)),
       ]),
       MoreSection('Safety', [

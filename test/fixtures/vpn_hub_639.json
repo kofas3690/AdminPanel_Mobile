@@ -1,0 +1,78 @@
+{
+ "body": {
+  "data": {
+   "address": "10.77.0.1",
+   "counts": {
+    "devices": 3,
+    "devices_online": 1,
+    "max_devices": 120,
+    "max_servers": 120,
+    "servers": 1,
+    "servers_online": 1
+   },
+   "devices": [
+    {
+     "address": "10.77.0.3",
+     "name": "Kofi's phone",
+     "online": true,
+     "panel_url": null,
+     "rx": 52000,
+     "seen_ago": 12,
+     "this_phone": true,
+     "tx": 310000
+    },
+    {
+     "address": "10.77.0.4",
+     "name": "My-Laptop",
+     "online": false,
+     "panel_url": null,
+     "rx": 9,
+     "seen_ago": 4000,
+     "this_phone": false,
+     "tx": 10
+    },
+    {
+     "address": "10.77.0.5",
+     "name": "device",
+     "online": false,
+     "panel_url": null,
+     "rx": 0,
+     "seen_ago": null,
+     "this_phone": false,
+     "tx": 0
+    }
+   ],
+   "hub": null,
+   "kernel": true,
+   "panel_url": "https://10.77.0.1:8443/",
+   "pending": false,
+   "port": 51819,
+   "problems": [],
+   "servers": [
+    {
+     "address": "10.77.0.129",
+     "name": "debian",
+     "online": true,
+     "panel_url": "https://10.77.0.129:8443/",
+     "rx": 7,
+     "seen_ago": 30,
+     "this_phone": false,
+     "tx": 8
+    }
+   ],
+   "state": "hub",
+   "subnet": "10.77.0.0/24",
+   "up": true,
+   "via_vpn": true,
+   "where": "Networking, Configuration, VPN"
+  },
+  "ok": true,
+  "request_id": "e7b3fe5ca70145c2b7cd78f2e10f77be",
+  "server_time": {
+   "epoch": 1795550396,
+   "iso": "2026-11-24T19:59:56Z"
+  }
+ },
+ "request_id_header": "e7b3fe5ca70145c2b7cd78f2e10f77be",
+ "status": 200
+}

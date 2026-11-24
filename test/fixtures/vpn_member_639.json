@@ -1,0 +1,40 @@
+{
+ "body": {
+  "data": {
+   "address": "10.77.0.129",
+   "counts": {
+    "devices": 0,
+    "devices_online": 0,
+    "max_devices": 120,
+    "max_servers": 120,
+    "servers": 0,
+    "servers_online": 0
+   },
+   "devices": [],
+   "hub": {
+    "endpoint": "16.192.106.140:51819",
+    "online": true,
+    "seen_ago": 40
+   },
+   "kernel": true,
+   "panel_url": "https://10.77.0.129:8443/",
+   "pending": false,
+   "port": null,
+   "problems": [],
+   "servers": [],
+   "state": "member",
+   "subnet": "10.77.0.0/24",
+   "up": true,
+   "via_vpn": false,
+   "where": "Networking, Configuration, VPN"
+  },
+  "ok": true,
+  "request_id": "f52636d707f442ae9e3eda04ed4cbe81",
+  "server_time": {
+   "epoch": 1795550396,
+   "iso": "2026-11-24T19:59:56Z"
+  }
+ },
+ "request_id_header": "f52636d707f442ae9e3eda04ed4cbe81",
+ "status": 200
+}

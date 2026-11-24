@@ -1,0 +1,36 @@
+{
+ "body": {
+  "data": {
+   "address": null,
+   "counts": {
+    "devices": 0,
+    "devices_online": 0,
+    "max_devices": 120,
+    "max_servers": 120,
+    "servers": 0,
+    "servers_online": 0
+   },
+   "devices": [],
+   "hub": null,
+   "kernel": true,
+   "panel_url": null,
+   "pending": false,
+   "port": null,
+   "problems": [],
+   "servers": [],
+   "state": "off",
+   "subnet": null,
+   "up": false,
+   "via_vpn": false,
+   "where": "Networking, Configuration, VPN"
+  },
+  "ok": true,
+  "request_id": "db8b2723ba1e49b68655c3a736e08b10",
+  "server_time": {
+   "epoch": 1795550396,
+   "iso": "2026-11-24T19:59:56Z"
+  }
+ },
+ "request_id_header": "db8b2723ba1e49b68655c3a736e08b10",
+ "status": 200
+}

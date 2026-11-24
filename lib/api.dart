@@ -7,6 +7,7 @@ import 'maintenance.dart';
 import 'approvals.dart';
 import 'distro.dart';
 import 'freespace.dart';
+import 'vpn.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
 import 'presets.dart';
@@ -173,6 +174,13 @@ class PanelClient {
   Future<FreeSpace> freeSpace() async {
     final o = FreeSpace.tryParse(await _send('GET', '$_v1/freespace'));
     if (o == null) throw const ApiError(0, 'The panel sent a free-space answer this app does not understand.');
+    return o;
+  }
+
+  /// The server's Quick VPN: on or off, connected devices and servers, and what is wrong (panel 6.39.0). Read only.
+  Future<VpnStatus> vpn() async {
+    final o = VpnStatus.tryParse(await _send('GET', '$_v1/vpn'));
+    if (o == null) throw const ApiError(0, 'The panel sent a VPN answer this app does not understand.');
     return o;
   }
 

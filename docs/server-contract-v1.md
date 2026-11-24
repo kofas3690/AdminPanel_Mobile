@@ -157,3 +157,6 @@ Administrators only (`capabilities.audit_view`, `features.audit`, `features.time
 - `GET /incidents` returns up to 20 incidents of the last 30 days (alerts closer than 30 minutes form one): `id`, `title`, `start`, `end`, `count`, `critical`, `held`, `targets`, `ongoing`. The app opens the timeline from 10 minutes before the start to 30 minutes after the end.
 - Unknown fields and unknown action codes are shown as received. A 403 means the account is not an administrator; a 404 means the panel is older than 6.9.0.
 - Exports are built on the phone from these answers and carry no more than the screen shows.
+
+## Quick VPN status (panel 6.39.0)
+`features.vpn`. `GET /api/mobile/v1/vpn`, read only, for every role. `{state, kernel, up, pending, address, subnet, port, panel_url, via_vpn, devices, servers, hub, counts, problems, where}`. `state` is `hub`, `member`, `off` or `unavailable`. Devices and servers (a hub only, at most 250 each) are `{name, address, online, seen_ago, rx, tx, this_phone, panel_url}`; `seen_ago` is `null` for never connected; `panel_url` is for servers only. `hub` (a member only) is `{endpoint, online, seen_ago}`. `problems` is a list of `{id, text, where}` in the web page's order. No keys, no sign-in address list, no firewall rule text. Full text: the panel's `docs/mobile-api-v1.md`, section 25.
