@@ -80,7 +80,7 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     client = PanelClient(_pairing.host, _pairing.fingerprint, token: _pairing.token);
     _load();
-    timer = Timer.periodic(Duration(seconds: 15), (_) { if (!paused && tab == 0) _load(); });
+    timer = Timer.periodic(Duration(seconds: 5), (_) { if (!paused && tab == 0) _load(); });
   }
 
   @override
@@ -392,7 +392,7 @@ class _DashboardPageState extends State<DashboardPage> {
           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 10), child: Row(children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: error != null ? c.bad : paused ? c.muted : c.ok, shape: BoxShape.circle)),
             const SizedBox(width: 8),
-            Expanded(child: Text(error != null ? 'Offline - trying again every 15 s' : paused ? 'Paused' : 'Live - refreshing every 15 s', style: TextStyle(color: c.muted, fontSize: 12.5))),
+            Expanded(child: Text(error != null ? 'Offline - trying again every 5 s' : paused ? 'Paused' : 'Live - refreshing every 5 s', style: TextStyle(color: c.muted, fontSize: 12.5))),
             TextButton(onPressed: () => setState(() => paused = !paused), style: TextButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 10)), child: Text(paused ? 'Resume' : 'Pause')),
           ])),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),

@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Faster refresh (0.33.0, no panel change)
+The Overview now refreshes every 5 seconds (was 15) and, while the app is open, the home-screen widgets get fresh numbers every 15 seconds (was once a minute at most). With the app closed Android still decides, about every 15 minutes; a widget cannot be refreshed every 15 seconds by the system (and an iPhone does not run the app in the background at all). Each refresh is a small request, so it uses a little more battery and data; *Pause* on the Overview stops its refresh.
+
 ## iPhone: push wording and widget switch (0.32.3)
 The Push alerts page now says to install ntfy from the App Store on an iPhone (Google Play or F-Droid on Android). On an iPhone install with no App Group (free Apple ID) the widget switch is greyed out, because the widget cannot get numbers there. The app itself cannot alert you while closed on an iPhone without a paid Apple account; ntfy can.
 
@@ -130,7 +133,7 @@ The text beside the fingerprint switch was squeezed into a narrow column on phon
 Two widgets, as in the mockups: **Health** (the name and health ring of the server you opened last) and **Fleet** (how many servers are Healthy, Warning or Offline, and the number of active alerts, with the time of the last update). They show **status only**: a name, a score and four counts. The address, the sign-in, alert text and service names never reach the home screen, and tapping a widget just opens the app.
 - **Set up once** (setup.sh and setup.ps1 now do it for you; on an existing project run it yourself): `flutter pub get`, then `dart run tools/android_widget.dart`. It writes the Kotlin provider, the layouts and the two receivers into `android/`, and is safe to run again. Then `flutter run`.
 - **Switch on:** putting a widget on the home screen switches it on by itself (0.20.1); nothing is saved for the widgets before that. You can also use *More, Home-screen widget*: switching it off wipes what was saved and stays off even with a widget on the screen; removing the last widget switches it off again. To add one, press and hold an empty spot on the home screen, choose Widgets, AdminPanel, and drag one out. If a widget you placed with 0.20.0 still says "open the app", open *More, Home-screen widget* once and switch it on (or run `dart run tools/android_widget.dart` and rebuild).
-- **Refresh:** whenever you open the app or change server, and about every 15 to 30 minutes in the background (the same Android check that looks for alerts now also refreshes the widgets while the switch is on). A widget older than 3 hours says "Not updated since HH:mm". Android may delay background work to save battery.
+- **Refresh:** every 15 seconds while the app is open (0.33.0), and about every 15 to 30 minutes in the background (the same Android check that looks for alerts now also refreshes the widgets while the switch is on). A widget older than 3 hours says "Not updated since HH:mm". Android may delay background work to save battery.
 - If you ever turn on resource shrinking for release builds, keep the widget layouts (they are looked up by name); debug and normal release builds are not affected.
 
 ## Pushed screens like the mockups (0.19.0, no panel change)
@@ -241,7 +244,7 @@ The phone must reach the panel's address (same Wi-Fi, VPN, or a tunnel), and tha
 - `lib/services_page.dart` the services list and the per-service sheet (logs and buttons)
 - `lib/updates_page.dart` updates, install progress and the scheduled restart
 - `lib/ui.dart` the light and dark themes and the shared widgets (panel, pill, ring gauge, tiles)
-- `lib/dashboard_page.dart` the dashboard, refreshes every 15 s, signs out by itself if the token is revoked
+- `lib/dashboard_page.dart` the dashboard, refreshes every 5 s, signs out by itself if the token is revoked
 - `test/models_test.dart` parsing, pinning, summary, services and updates tests
 - `test/ui_test.dart` builds the shared widgets in both themes
 - `test/history_test.dart` real 6.6.0 history answers: gaps, missing metrics, tolerant parsing, the offline cache

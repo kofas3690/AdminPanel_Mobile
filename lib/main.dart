@@ -60,22 +60,33 @@ class Gate extends StatefulWidget {
   State<Gate> createState() => _GateState();
 }
 
-class _GateState extends State<Gate> {
+class _GateState extends State<Gate> with WidgetsBindingObserver {
   late final ServerManager mgr = ServerManager(widget.store);
   late final Safety safety = Safety(widget.store);
   String? _screenKey; // which server (and pairing) is on screen; a change closes every page opened for the old one
   String? _alertKey; // which servers want background checks
+  Timer? _widgetTimer; // widgets: fresh numbers every 15 s while the app is open
+  bool _open = true;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) => _open = s == AppLifecycleState.resumed;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     mgr.addListener(_changed);
     mgr.load();
+    _widgetTimer = Timer.periodic(const Duration(seconds: widgetEverySeconds), (_) {
+      if (_open && mgr.servers.isNotEmpty) unawaited(syncWidgets(List.of(mgr.servers), activeId: mgr.active?.id));
+    });
     unawaited(safety.load()); // never throws; until it answers the check counts as ON
   }
 
   @override
   void dispose() {
+    _widgetTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     mgr.removeListener(_changed);
     mgr.dispose();
     safety.dispose();
@@ -97,7 +108,7 @@ class _GateState extends State<Gate> {
       WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) Navigator.of(context).popUntil((r) => r.isFirst); });
     }
     if (alertsChanged) unawaited(syncBackground(mgr.servers));
-    // home-screen widget: now when the server list or the chosen server changed, otherwise at most once a minute
+    // home-screen widget: now when the server list or the chosen server changed, otherwise the 15 s timer above
     unawaited(syncWidgets(List.of(mgr.servers), activeId: mgr.active?.id, force: changed || alertsChanged));
   }
 

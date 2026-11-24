@@ -16,6 +16,9 @@ bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
 bool _groupSet = false;
 int _lastPush = 0;
 
+/// While the app is open the widgets get fresh numbers this often (seconds). With the app closed Android decides (about every 15 minutes).
+const widgetEverySeconds = 15;
+
 /// On an iPhone the values go into the shared App Group. Without the group (a build without the widget) every call below just does nothing.
 Future<void> _group() async {
   if (!_ios || _groupSet) return;
@@ -83,7 +86,7 @@ Future<void> syncWidgets(List<ServerProfile> servers, {String? activeId, bool fo
   try {
     if (!await widgetEnabled()) return;
     final t = _now();
-    if (!force && t - _lastPush < 60) return;
+    if (!force && t - _lastPush < widgetEverySeconds - 1) return;
     _lastPush = t;
     if (servers.isEmpty) {
       await _write(emptyWidgetData);
