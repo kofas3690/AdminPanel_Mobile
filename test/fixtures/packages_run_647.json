@@ -1,0 +1,18 @@
+{
+ "body": {
+  "data": {
+   "action": "install",
+   "id": "1700000001",
+   "job": "/api/updates/job",
+   "name": "btop"
+  },
+  "ok": true,
+  "request_id": "499c465cc8544513b258dba690dc5bea",
+  "server_time": {
+   "epoch": 1795585385,
+   "iso": "2026-11-25T05:43:05Z"
+  }
+ },
+ "request_id_header": "499c465cc8544513b258dba690dc5bea",
+ "status": 202
+}

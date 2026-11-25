@@ -1,0 +1,22 @@
+{
+ "body": {
+  "data": {
+   "action": "install",
+   "add": [
+    "libnl-3-200",
+    "btop"
+   ],
+   "name": "btop",
+   "remove": [],
+   "size": "After this operation, 1,024 kB of additional disk space will be used."
+  },
+  "ok": true,
+  "request_id": "c1b15d84b8a241c1aeda3eed2e30bb33",
+  "server_time": {
+   "epoch": 1795585385,
+   "iso": "2026-11-25T05:43:05Z"
+  }
+ },
+ "request_id_header": "c1b15d84b8a241c1aeda3eed2e30bb33",
+ "status": 200
+}
