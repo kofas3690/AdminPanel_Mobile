@@ -52,6 +52,23 @@ void main() {
       expect(v.problems, isEmpty);
       expect(v.hub, isNull);
       expect(v.summary, '1 of 3 devices connected, 1 of 1 servers');
+      expect(v.panelAccess!.vpnOnly, isTrue); // 6.44.0
+      expect(v.panelAccess!.port, 8443);
+      expect(v.panelAccess!.title, 'Only through the VPN');
+    });
+    test('panel access: open, unknown, waiting, and older panels', () {
+      final o = fixture('vpn_open_644').panelAccess!;
+      expect(o.vpnOnly, isFalse);
+      expect(o.title, 'Open to everyone');
+      expect(o.detail, contains('port 8443'));
+      expect(fixture('vpn_member_639').panelAccess!.vpnOnly, isNull);
+      expect(fixture('vpn_member_639').panelAccess!.title, 'Not known');
+      expect(fixture('vpn_off_639').panelAccess, isNull);
+      expect(VpnStatus.tryParse(env({'state': 'hub'}))!.panelAccess, isNull); // a 6.39 to 6.43 panel sends none
+      final w = VpnPanelAccess.tryParse({'vpn_only': true, 'pending': true, 'port': 99999})!;
+      expect(w.title, 'A change is waiting');
+      expect(w.port, isNull);
+      expect(VpnPanelAccess.tryParse('x'), isNull);
     });
     test('a joined server, an off VPN and the warnings', () {
       final m = fixture('vpn_member_639');
@@ -147,6 +164,17 @@ void main() {
       expect(find.textContaining('UDP port 51819'), findsWidgets);
       expect(t.takeException(), isNull);
     });
+    testWidgets('panel access is shown, open or closed', (t) async {
+      await showCards(t, fixture('vpn_hub_639'));
+      expect(find.text('Panel access'), findsOneWidget);
+      expect(find.text('Only through the VPN'), findsOneWidget);
+      await showCards(t, fixture('vpn_open_644'));
+      expect(find.text('Open to everyone'), findsOneWidget);
+      expect(find.textContaining('Allow only the VPN'), findsOneWidget);
+      await showCards(t, fixture('vpn_off_639'));
+      expect(find.text('Panel access'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
     testWidgets('a joined server shows its link and no device lists', (t) async {
       await showCards(t, fixture('vpn_member_639'));
       expect(find.text('Joined a VPN'), findsOneWidget);
@@ -188,6 +216,8 @@ void main() {
           await showCards(t, long, width: w, scale: s);
           expect(t.takeException(), isNull);
           await showCards(t, fixture('vpn_problems_639'), width: w, scale: s);
+          expect(t.takeException(), isNull);
+          await showCards(t, fixture('vpn_open_644'), width: w, scale: s);
           expect(t.takeException(), isNull);
         });
       }

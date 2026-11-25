@@ -147,6 +147,7 @@ class VpnView extends StatelessWidget {
           _address(context, d.panelUrl!),
         ],
       ])),
+      if (d.panelAccess != null) Padding(padding: const EdgeInsets.only(top: 12), child: _access(context, d.panelAccess!)),
       for (final p in d.problems) Padding(
         padding: const EdgeInsets.only(top: 10),
         child: Notice(p.where.isEmpty ? p.text : '${p.text} On the web panel: ${p.where}.', color: c.warn),
@@ -175,6 +176,23 @@ class VpnView extends StatelessWidget {
             'Each asks for your password and 2FA code again.', style: TextStyle(color: c.muted, fontSize: 13)),
       ])),
     ]);
+  }
+
+  Widget _access(BuildContext context, VpnPanelAccess a) {
+    final c = context.c;
+    final tone = a.pending ? c.warn : a.vpnOnly == null ? c.muted : a.vpnOnly! ? c.ok : c.warn;
+    return Panel(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      IconBadge(a.vpnOnly == true && !a.pending ? Icons.lock_rounded : Icons.lock_open_rounded, tone, size: 40),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('Panel access', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 15.5))),
+          Pill(a.title, tone),
+        ]),
+        const SizedBox(height: 6),
+        Text(a.detail, style: TextStyle(color: c.muted, fontSize: 13)),
+      ])),
+    ]));
   }
 
   Widget _address(BuildContext context, String text) => Row(children: [

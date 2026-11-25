@@ -35,6 +35,7 @@ void main() {
   });
   test('only VPN types count as VPN alerts', () {
     expect(isVpnEvent('vpn_port_closed'), isTrue);
+    expect(isVpnEvent('vpn_panel_open'), isTrue); // 6.44.0: opens the VPN screen like the others
     expect(isVpnEvent('vpn_something_new'), isTrue); // a newer panel's type still gets the VPN icon
     expect(isVpnEvent('service_failed'), isFalse);
     expect(isVpnEvent('backup_vpn'), isFalse);

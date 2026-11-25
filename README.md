@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Panel access on the VPN screen (0.36.0, needs panel 6.44.0)
+The VPN screen shows **Panel access**: *Only through the VPN* (a closed lock), *Open to everyone* with the port, or a change waiting to be kept. It is read only; closing or opening the port is done on the web panel. On an older panel the card is simply not shown. A new alert, *The panel is open to everyone again*, arrives when a server that was set to VPN only has its port opened some other way; it has the VPN icon and opens the VPN screen. Code: `VpnPanelAccess` in `lib/vpn.dart`, the card in `lib/vpn_page.dart`; tests in `test/vpn_test.dart`.
+
 ## VPN alerts (0.35.0, needs panel 6.41.0)
 The panel now raises alerts when its Quick VPN has a problem: the tunnel not running, its protection rules not active, a joined server that lost its link, forwarding or the firewall rule for the servers missing, or the VPN's UDP port blocked. They arrive like any other alert (the bell, background notifications, push) with a VPN icon, and tapping one opens **More, VPN**. When one clears you get a calm entry such as "Server debian is back on the VPN". Phones and laptops going offline never raise one. Code: `isVpnEvent` in `lib/vpn.dart`, the icon in `lib/notifications_page.dart`, the route in `lib/dashboard_page.dart`; tests in `test/vpn_alerts_test.dart`.
 

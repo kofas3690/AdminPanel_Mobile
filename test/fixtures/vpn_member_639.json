@@ -17,6 +17,11 @@
     "seen_ago": 40
    },
    "kernel": true,
+   "panel_access": {
+    "pending": false,
+    "port": null,
+    "vpn_only": null
+   },
    "panel_url": "https://10.77.0.129:8443/",
    "pending": false,
    "port": null,
@@ -29,12 +34,12 @@
    "where": "Networking, Configuration, VPN"
   },
   "ok": true,
-  "request_id": "f52636d707f442ae9e3eda04ed4cbe81",
+  "request_id": "ba12082129a6438aba43f015ddc1aad2",
   "server_time": {
-   "epoch": 1795550396,
-   "iso": "2026-11-24T19:59:56Z"
+   "epoch": 1795564909,
+   "iso": "2026-11-25T00:01:49Z"
   }
  },
- "request_id_header": "f52636d707f442ae9e3eda04ed4cbe81",
+ "request_id_header": "ba12082129a6438aba43f015ddc1aad2",
  "status": 200
 }

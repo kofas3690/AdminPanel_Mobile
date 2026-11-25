@@ -53,6 +53,29 @@ class VpnProblem {
   }
 }
 
+/// Who can reach this server's panel (panel 6.44.0). [vpnOnly] is null when the server could not read its firewall.
+class VpnPanelAccess {
+  final bool? vpnOnly;
+  final bool pending; // a change is waiting to be kept on the web panel
+  final int? port;
+  const VpnPanelAccess({this.vpnOnly, this.pending = false, this.port});
+
+  static VpnPanelAccess? tryParse(Object? j) {
+    if (j is! Map) return null;
+    final v = j['vpn_only'], p = j['port'];
+    return VpnPanelAccess(vpnOnly: v is bool ? v : null, pending: j['pending'] == true, port: p is int && p > 0 && p < 65536 ? p : null);
+  }
+
+  String get title => pending ? 'A change is waiting' : vpnOnly == null ? 'Not known' : vpnOnly! ? 'Only through the VPN' : 'Open to everyone';
+  String get detail {
+    final pt = port == null ? 'its port' : 'port $port';
+    if (pending) return 'A change to who can reach this panel is waiting to be kept on the web panel. If nobody keeps it, $pt reopens by itself within two minutes.';
+    if (vpnOnly == null) return 'The server could not read its firewall, so who can reach the panel is not known.';
+    if (vpnOnly!) return 'The panel\'s $pt is closed to everyone outside the VPN. Devices on the VPN reach it as usual.';
+    return 'Anyone who can reach $pt sees the panel\'s sign-in page. To close it, open the panel through the VPN: VPN page, Panel access, Allow only the VPN.';
+  }
+}
+
 /// For a server that joined another server's VPN: its link to the server that runs it.
 class VpnHub {
   final String endpoint;
@@ -70,12 +93,13 @@ class VpnStatus {
   final int? port;
   final List<VpnPeer> devices, servers;
   final VpnHub? hub;
+  final VpnPanelAccess? panelAccess; // null on panels before 6.44.0, and when the VPN is off
   final List<VpnProblem> problems;
   final int maxDevices, maxServers;
   final String where; // the web page that changes the VPN
   const VpnStatus({
     required this.state, this.kernel, this.up = false, this.pending = false, this.viaVpn = false, this.address, this.subnet, this.panelUrl, this.port,
-    this.devices = const [], this.servers = const [], this.hub, this.problems = const [], this.maxDevices = 0, this.maxServers = 0, this.where = '',
+    this.devices = const [], this.servers = const [], this.hub, this.panelAccess, this.problems = const [], this.maxDevices = 0, this.maxServers = 0, this.where = '',
   });
 
   static VpnStatus? tryParse(Object? json) {
@@ -116,6 +140,7 @@ class VpnStatus {
       devices: peers(d['devices'], 'device'),
       servers: peers(d['servers'], 'server'),
       hub: h is Map ? VpnHub(endpoint: _s(h['endpoint']), online: h['online'] == true, seenAgo: _ago(h['seen_ago'])) : null,
+      panelAccess: VpnPanelAccess.tryParse(d['panel_access']),
       problems: probs,
       maxDevices: _i(counts['max_devices']),
       maxServers: _i(counts['max_servers']),

@@ -31,3 +31,5 @@ Delete a backup copy (panel 6.35.0): `delete_done_635`, `delete_only_635` (the l
 Quick VPN status (panel 6.39.0): `vpn_hub_639` (three devices, one of them this phone, one never connected, and a joined server), `vpn_member_639` (a server that joined another server's VPN), `vpn_off_639`, `vpn_problems_639` (every warning the web page shows, in its order). Produced by the panel's real route code (`mobilevpn.py`) over a scripted VPN status; names and addresses are throw-away test values.
 
 VPN alerts (panel 6.41.0): `notifications_vpn_641` (a server that lost its link, the tunnel down, protection rules not active, then two of them clearing with calm `vpn_recovered` entries, and one changing severity). Produced by the panel's real alert-to-event code (`mobileevents.py`) over scripted VPN alerts.
+
+Panel access (panel 6.44.0): `vpn_open_644` (a hub whose panel port is open to everyone). The 6.39.0 hub, member, off and problems answers were captured again from 6.44.0 code and now carry `panel_access` (the member as "not known").

@@ -44,6 +44,11 @@
    ],
    "hub": null,
    "kernel": true,
+   "panel_access": {
+    "pending": false,
+    "port": 8443,
+    "vpn_only": true
+   },
    "panel_url": "https://10.77.0.1:8443/",
    "pending": false,
    "port": 51819,
@@ -67,12 +72,12 @@
    "where": "Networking, Configuration, VPN"
   },
   "ok": true,
-  "request_id": "e7b3fe5ca70145c2b7cd78f2e10f77be",
+  "request_id": "bd9d513e5d544afda9bb4b9dfc5e01ea",
   "server_time": {
-   "epoch": 1795550396,
-   "iso": "2026-11-24T19:59:56Z"
+   "epoch": 1795564909,
+   "iso": "2026-11-25T00:01:49Z"
   }
  },
- "request_id_header": "e7b3fe5ca70145c2b7cd78f2e10f77be",
+ "request_id_header": "bd9d513e5d544afda9bb4b9dfc5e01ea",
  "status": 200
 }
