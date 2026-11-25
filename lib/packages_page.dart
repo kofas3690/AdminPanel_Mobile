@@ -162,7 +162,7 @@ class _PackagesPageState extends State<PackagesPage> {
             child: Notice('Look only: this phone cannot install or remove software. An administrator can allow it in the web panel, on the Packages page; it then works on an administrator\'s full phone.', color: c.muted),
           ),
         Panel(child: Row(children: [
-          Expanded(child: TextField(
+          Expanded(child: TextField(onTapOutside: (_) => hideKeyboard(),
             controller: _q,
             maxLength: 40,
             textInputAction: TextInputAction.search,

@@ -118,11 +118,11 @@ class _PairPageState extends State<PairPage> {
               if (manual)
                 Expanded(
                   child: ListView(children: [
-                    TextField(controller: host, decoration: InputDecoration(labelText: 'Panel address', hintText: '192.168.1.5:8443')),
+                    TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.next, controller: host, decoration: InputDecoration(labelText: 'Panel address', hintText: '192.168.1.5:8443')),
                     SizedBox(height: 12),
-                    TextField(controller: fp, decoration: InputDecoration(labelText: 'Certificate fingerprint', hintText: '64 hex characters')),
+                    TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.next, controller: fp, decoration: InputDecoration(labelText: 'Certificate fingerprint', hintText: '64 hex characters')),
                     SizedBox(height: 12),
-                    TextField(controller: code, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: 'Pairing code', hintText: 'ABCD-EFGH-JKLM')),
+                    TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done, controller: code, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: 'Pairing code', hintText: 'ABCD-EFGH-JKLM')),
                     SizedBox(height: 16),
                     FilledButton(onPressed: busy ? null : _typed, child: Text('Pair')),
                   ]),

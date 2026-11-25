@@ -60,7 +60,7 @@ class _ServicesPageState extends State<ServicesPage> {
         if (embedded) TabHeader(topBar: widget.topBar!, title: 'Services', subtitle: loading ? null : '${all.where((u) => u.type == 'service').length} services - $failedCount failed'),
         Padding(
           padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: TextField(
+          child: TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.search,
             controller: _search,
             decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search services'),
             onChanged: (v) => setState(() => query = v),

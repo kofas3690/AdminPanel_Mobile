@@ -117,7 +117,7 @@ class _RestorePageState extends State<RestorePage> {
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!, color: c.brand)),
           Row(children: [
-            Expanded(child: TextField(
+            Expanded(child: TextField(onTapOutside: (_) => hideKeyboard(),
               controller: _q, textInputAction: TextInputAction.search, onSubmitted: (_) => _load(),
               decoration: const InputDecoration(hintText: 'Search names', prefixIcon: Icon(Icons.search_rounded), isDense: true),
             )),

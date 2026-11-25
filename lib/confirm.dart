@@ -105,7 +105,7 @@ class _ConfirmBodyState extends State<ConfirmBody> {
           const SizedBox(height: 14),
           Text('Type ${g.hostname} to confirm', style: TextStyle(color: context.c.muted, fontSize: 13)),
           const SizedBox(height: 6),
-          TextField(
+          TextField(onTapOutside: (_) => hideKeyboard(),
             controller: _typed, autocorrect: false, enableSuggestions: false, textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(hintText: g.hostname, border: const OutlineInputBorder()),

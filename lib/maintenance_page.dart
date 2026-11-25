@@ -241,7 +241,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
           ChoiceChip(label: Text(later == null ? 'Later...' : formatWhen(later!)), selected: later != null, onSelected: acting ? null : (_) => _pickLater()),
         ]),
         const SizedBox(height: 12),
-        TextField(
+        TextField(onTapOutside: (_) => hideKeyboard(),
           controller: _reason, maxLength: 120, textInputAction: TextInputAction.done,
           decoration: const InputDecoration(labelText: 'Reason (optional)', hintText: 'Kernel update', border: OutlineInputBorder(), counterText: ''),
         ),

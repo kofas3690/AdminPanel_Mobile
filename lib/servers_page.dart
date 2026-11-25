@@ -239,7 +239,7 @@ class _EditSheetState extends State<_EditSheet> {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          TextField(controller: name, maxLength: 40, decoration: InputDecoration(labelText: 'Name')),
+          TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done, controller: name, maxLength: 40, decoration: InputDecoration(labelText: 'Name')),
           SizedBox(height: 8),
           Text('Colour', style: TextStyle(color: context.c.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
           SizedBox(height: 8),

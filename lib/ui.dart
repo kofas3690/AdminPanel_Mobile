@@ -64,6 +64,10 @@ Widget limitWidth(Widget page) => LayoutBuilder(builder: (context, box) {
     });
 
 /// Puts the dark theme's gradient behind every page (the pages themselves are transparent in the dark theme), and keeps every page within [kMaxPageWidth].
+/// Closes the on-screen keyboard (0.37.1). Every text field calls it on a tap anywhere outside it (another text field counts
+/// as inside, so moving between fields keeps the keyboard), and Enter on the last field of a form closes it too.
+void hideKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
+
 Widget appBackground(BuildContext context, Widget? child) {
   final page = limitWidth(child ?? const SizedBox.shrink());
   if (Theme.of(context).brightness != Brightness.dark) return ColoredBox(color: context.c.bg, child: page);

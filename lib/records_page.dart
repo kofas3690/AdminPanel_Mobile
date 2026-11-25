@@ -231,7 +231,7 @@ class _AuditTabState extends State<_AuditTab> {
           ActionChip(avatar: const Icon(Icons.bolt_outlined, size: 18), label: Text(action.isEmpty ? 'Action' : actions.where((a) => a.name == action).map((a) => a.label).firstOrNull ?? action), onPressed: () => _pick('Action', [for (final a in actions) (a.name, a.label)], action, (v) => action = v)),
         ]),
         const SizedBox(height: 8),
-        TextField(
+        TextField(onTapOutside: (_) => hideKeyboard(),
           controller: _q, textInputAction: TextInputAction.search, maxLength: 80,
           decoration: InputDecoration(
             hintText: 'Search person, action or target', prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder(), counterText: '', isDense: true,

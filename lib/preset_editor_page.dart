@@ -231,9 +231,9 @@ class _PresetFormState extends State<_PresetForm> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.existing == null ? 'New preset' : 'Edit preset', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          TextField(controller: label, maxLength: 60, decoration: const InputDecoration(labelText: 'Name (shown in the app)', counterText: '')),
+          TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.next, controller: label, maxLength: 60, decoration: const InputDecoration(labelText: 'Name (shown in the app)', counterText: '')),
           const SizedBox(height: 10),
-          TextField(
+          TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.next,
             controller: command, autocorrect: false, enableSuggestions: false, keyboardType: TextInputType.url, onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'Command', hintText: '/usr/bin/df -h -x tmpfs'),
           ),
@@ -243,16 +243,16 @@ class _PresetFormState extends State<_PresetForm> {
                 style: TextStyle(color: parts.error != null ? c.bad : c.muted, fontSize: 12, fontFamily: 'monospace')),
           ),
           const SizedBox(height: 10),
-          TextField(controller: description, maxLength: 160, decoration: const InputDecoration(labelText: 'Description (optional)', counterText: '')),
+          TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.next, controller: description, maxLength: 160, decoration: const InputDecoration(labelText: 'Description (optional)', counterText: '')),
           const SizedBox(height: 10),
-          TextField(controller: note, maxLength: 80, decoration: const InputDecoration(labelText: 'Note, for example a warning (optional)', counterText: '')),
+          TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.next, controller: note, maxLength: 80, decoration: const InputDecoration(labelText: 'Note, for example a warning (optional)', counterText: '')),
           const SizedBox(height: 10),
           Wrap(spacing: 8, children: [
             ChoiceChip(label: const Text('Only reads'), selected: kind == 'safe', onSelected: (_) => setState(() => kind = 'safe')),
             ChoiceChip(label: const Text('Changes things'), selected: kind != 'safe', onSelected: (_) => setState(() => kind = 'changes')),
           ]),
           const SizedBox(height: 10),
-          TextField(controller: timeout, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stop after (seconds, 1 to 25)')),
+          TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done, controller: timeout, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stop after (seconds, 1 to 25)')),
           const SizedBox(height: 6),
           Row(children: [
             Expanded(child: Text('Only administrators may run it', style: TextStyle(color: c.ink))),

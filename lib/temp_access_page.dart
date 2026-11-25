@@ -212,9 +212,9 @@ class _TempAccessPageState extends State<TempAccessPage> {
                 for (final m in o.options) ChoiceChip(label: Text(tempMinutesWord(m)), selected: minutes == m, onSelected: acting ? null : (_) => setState(() => minutes = m)),
               ]),
               const SizedBox(height: 10),
-              TextField(controller: _name, maxLength: 40, decoration: const InputDecoration(labelText: 'Name (optional)', hintText: 'For example: Kwame on call', counterText: '')),
+              TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.next, controller: _name, maxLength: 40, decoration: const InputDecoration(labelText: 'Name (optional)', hintText: 'For example: Kwame on call', counterText: '')),
               const SizedBox(height: 10),
-              TextField(controller: _addr, maxLength: 100, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Address the other phone should use', hintText: '192.168.1.5:8443', helperText: 'Leave empty to use the one this phone uses. Not https:// and no path.', counterText: '')),
+              TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done, controller: _addr, maxLength: 100, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Address the other phone should use', hintText: '192.168.1.5:8443', helperText: 'Leave empty to use the one this phone uses. Not https:// and no path.', counterText: '')),
               const SizedBox(height: 12),
               SizedBox(width: double.infinity, child: FilledButton.icon(
                 onPressed: acting || o.full ? null : _make, icon: const Icon(Icons.qr_code_2_rounded), label: Text(o.full ? 'Limit reached (${o.max})' : 'Make QR'),
