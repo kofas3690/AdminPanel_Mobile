@@ -185,8 +185,9 @@ class VpnView extends StatelessWidget {
       IconBadge(a.vpnOnly == true && !a.pending ? Icons.lock_rounded : Icons.lock_open_rounded, tone, size: 40),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text('Panel access', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 15.5))),
+        // a Wrap, not a Row: on a narrow screen or with large text the pill goes under the title instead of past the edge
+        Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('Panel access', style: TextStyle(color: c.ink, fontWeight: FontWeight.w800, fontSize: 15.5)),
           Pill(a.title, tone),
         ]),
         const SizedBox(height: 6),
