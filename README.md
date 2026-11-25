@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Push alerts on an iPhone (0.38.2)
+The iPhone ntfy app does not open `ntfy://` subscribe links (only the Android app does), so on an iPhone the Push alerts screen now has **Copy topic for the ntfy app**: it copies the topic and shows the steps (ntfy, +, paste, Subscribe), including "Use another server" when the panel does not use ntfy.sh. On Android the button still opens ntfy; if that fails, the same steps are shown. Code: `PushInfo.manualSteps` in `lib/push.dart`; tests in `test/push_test.dart`.
+
 ## Instant alerts (0.38.0 and 0.38.1, needs panel 6.48.0 and the ntfy app)
 With the free **ntfy** app installed (Google Play or F-Droid), *Alerts while the app is closed* becomes instant: the panel wakes AdminPanel through ntfy the moment it records an alert, and AdminPanel fetches it and shows the notification, usually within half a minute. Nothing to set up: install ntfy, then open AdminPanel (or switch the alerts off and on). *Notification settings* says "On, instant" when it works. The wake-up carries no alert text, held alerts and alerts below *Tell me about* wake nothing, and the 15-minute check keeps running as a backup. The phone must reach the panel at that moment (Wi-Fi or the VPN); if it cannot, a short "New alert on ..." notice appears instead. Android only. Without ntfy, or with an older panel, nothing changes.
 

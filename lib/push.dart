@@ -25,6 +25,22 @@ class PushInfo {
     );
   }
 
+  /// The ntfy server is the one the ntfy app uses unless told otherwise.
+  bool get defaultServer => RegExp(r'^https://ntfy\.sh/?$').hasMatch(server);
+
+  /// How to subscribe by hand. The iPhone ntfy app does not open ntfy:// links (only the Android app does), so on an
+  /// iPhone this is the way (0.38.2); on Android it is the fallback when the link does not open.
+  List<String> get manualSteps => [
+        'Open the ntfy app and tap + (top right).',
+        'Long-press the topic box and choose Paste (the topic was copied).',
+        defaultServer
+            ? 'Leave "Use another server" off: this panel uses ntfy.sh.'
+            : 'Switch on "Use another server" and enter $server (Copy server copies it).',
+        if (hasToken) 'If the server asks you to sign in, use the access token saved on the panel.',
+        'Tap Subscribe and allow notifications.',
+        'Come back here and press "Send a test message".',
+      ];
+
   /// Hides the middle of the topic for display (the full value is copied, not shown, unless asked).
   String get topicShort => topic.length <= 14 ? topic : '${topic.substring(0, 11)}...${topic.substring(topic.length - 3)}';
 }

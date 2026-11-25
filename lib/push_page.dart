@@ -58,13 +58,26 @@ class _PushPageState extends State<PushPage> {
     }
   }
 
+  /// iPhone: the ntfy app does not open ntfy:// links there, so copy the topic and show the steps instead (0.38.2).
+  Future<void> _copyForIos(PushInfo i) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: i.topic));
+    } catch (_) {
+      if (mounted) setState(() => note = 'Could not copy the topic. Use Show topic and type it into the ntfy app.');
+      return;
+    }
+    if (mounted) setState(() => note = 'Topic copied. Now, in the ntfy app:\n${_numbered(i.manualSteps)}');
+  }
+
+  static String _numbered(List<String> s) => [for (var n = 0; n < s.length; n++) '${n + 1}. ${s[n]}'].join('\n');
+
   Future<void> _open(PushInfo i) async {
     String msg;
     try {
       final ok = i.link.isNotEmpty && await launchUrl(Uri.parse(i.link), mode: LaunchMode.externalApplication);
-      msg = ok ? 'Opened the ntfy app. Confirm the subscription there.' : 'The ntfy app did not open. Install it first, then press this again, or copy the topic and add it in the app.';
+      msg = ok ? 'Opened the ntfy app. Confirm the subscription there.' : 'The ntfy app did not open. Install it first, then press this again, or press Copy topic and add it in the app by hand:\n${_numbered(i.manualSteps)}';
     } catch (_) {
-      msg = 'The ntfy app did not open. Install it first, then press this again, or copy the topic and add it in the app.';
+      msg = 'The ntfy app did not open. Install it first, then press this again, or press Copy topic and add it in the app by hand:\n${_numbered(i.manualSteps)}';
     }
     if (mounted) setState(() => note = msg);
   }
@@ -132,12 +145,14 @@ class _PushPageState extends State<PushPage> {
                 OutlinedButton.icon(onPressed: () => _copy('Server', i.server), icon: const Icon(Icons.dns_rounded), label: const Text('Copy server')),
               ]),
               const SizedBox(height: 12),
-              SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: i.link.isEmpty ? null : () => _open(i), icon: const Icon(Icons.notifications_active_rounded), label: const Text('Subscribe in the ntfy app'))),
+              SizedBox(width: double.infinity, child: isIOS
+                  ? FilledButton.icon(onPressed: i.topic.isEmpty ? null : () => _copyForIos(i), icon: const Icon(Icons.copy_rounded), label: const Text('Copy topic for the ntfy app'))
+                  : FilledButton.icon(onPressed: i.link.isEmpty ? null : () => _open(i), icon: const Icon(Icons.notifications_active_rounded), label: const Text('Subscribe in the ntfy app'))),
               const SizedBox(height: 8),
               SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: busy ? null : _test, icon: const Icon(Icons.send_rounded), label: Text(busy ? 'Sending...' : 'Send a test message'))),
             ])),
             const SectionTitle('How it works'),
-            Panel(child: Text('1. Install the free ntfy app (${isIOS ? 'App Store' : 'Google Play or F-Droid'}).\n2. Press "Subscribe in the ntfy app" and confirm. If it does not open, copy the topic and add it in the app with the server above.\n3. Press "Send a test message". It should appear on this phone within seconds.\n\nAnyone who knows the topic can read your alerts, so do not share it. To change it, make a new topic on the panel\'s Alerts page.', style: TextStyle(color: c.muted, fontSize: 13.5, height: 1.4))),
+            Panel(child: Text('${isIOS ? '1. Install the free ntfy app (App Store).\n2. Press "Copy topic for the ntfy app", then add it in the ntfy app: tap +, paste the topic${i.defaultServer ? '' : ', switch on "Use another server" and enter the server above'}, tap Subscribe.' : '1. Install the free ntfy app (Google Play or F-Droid).\n2. Press "Subscribe in the ntfy app" and confirm. If it does not open, copy the topic and add it in the app with the server above.'}\n3. Press "Send a test message". It should appear on this phone within seconds.\n\nAnyone who knows the topic can read your alerts, so do not share it. To change it, make a new topic on the panel\'s Alerts page.', style: TextStyle(color: c.muted, fontSize: 13.5, height: 1.4))),
           ],
           Padding(padding: const EdgeInsets.only(top: 12), child: Text('Needs admin on a full phone - logged as push_view. Pull down to refresh.', style: TextStyle(color: c.muted, fontSize: 12.5))),
         ]),

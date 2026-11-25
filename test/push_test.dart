@@ -62,4 +62,22 @@ void main() {
       expect(const PushInfo(topic: 'short').topicShort, 'short');
     });
   });
+
+  group('subscribing by hand (0.38.2: the iPhone ntfy app does not open ntfy:// links)', () {
+    test('ntfy.sh: leave "Use another server" off', () {
+      const i = PushInfo(configured: true, enabled: true, server: 'https://ntfy.sh', topic: 'adminpanel-abcdefghijklmnop');
+      expect(i.defaultServer, isTrue);
+      expect(i.manualSteps.join(' '), allOf(contains('tap +'), contains('Paste'), contains('Leave "Use another server" off'), contains('Send a test message')));
+      expect(i.manualSteps.any((s) => s.contains('token')), isFalse);
+    });
+    test('another server: say which, and the token when there is one', () {
+      const i = PushInfo(configured: true, enabled: true, server: 'https://push.example.org', topic: 'adminpanel-abcdefghijklmnop', hasToken: true);
+      expect(i.defaultServer, isFalse);
+      expect(i.manualSteps.join(' '), allOf(contains('Switch on "Use another server" and enter https://push.example.org'), contains('access token')));
+    });
+    test('the topic itself is never in the steps (it is copied, not shown)', () {
+      const i = PushInfo(configured: true, enabled: true, server: 'https://ntfy.sh', topic: 'adminpanel-secretsecretsecret');
+      expect(i.manualSteps.join(' '), isNot(contains('secretsecret')));
+    });
+  });
 }
