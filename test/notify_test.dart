@@ -59,7 +59,7 @@ void main() {
       expect(d.provider, 'poll');
       expect(d.generation, 1);
       expect(d.pollSeconds, 900);
-      expect(d.providers, ['poll']);
+      expect(d.providers, ['poll', 'unifiedpush']);
     });
     test('preferences', () {
       final d = DeviceReg.tryParse(body('preferences'))!;

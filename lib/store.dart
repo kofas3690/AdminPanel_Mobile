@@ -118,6 +118,7 @@ class PairingStore {
   Future<void> deleteProfile(String id) async {
     await _s.delete('srv.$id');
     await _s.delete('evt_seen.$id');
+    await _s.delete('instant_ep.$id');
     final o = await _order();
     o.remove(id);
     await _s.write('srv_order', jsonEncode(o));
@@ -138,6 +139,18 @@ class PairingStore {
   /// The newest alert of one server that the phone has already shown or seen (so the background check never repeats one).
   Future<int?> loadSeenEvent(String id) async => int.tryParse(await _s.read('evt_seen.$id') ?? '');
   Future<void> saveSeenEvent(String id, int seq) => _s.write('evt_seen.$id', '$seq');
+
+  /// Instant alerts (0.38.0): the servers registered with UnifiedPush, and the push address each panel was last given.
+  Future<List<String>> loadInstantIds() async {
+    try {
+      final j = jsonDecode(await _s.read('instant_ids') ?? '[]');
+      if (j is List) return [for (final x in j) if (x is String) x];
+    } catch (_) {}
+    return [];
+  }
+  Future<void> saveInstantIds(List<String> ids) => _s.write('instant_ids', jsonEncode(ids));
+  Future<String?> loadInstantEndpoint(String id) => _s.read('instant_ep.$id');
+  Future<void> saveInstantEndpoint(String id, String? url) => url == null ? _s.delete('instant_ep.$id') : _s.write('instant_ep.$id', url);
 
   /// The "ask for fingerprint or screen lock" choice. false = never set (off); null = could not be read, which callers
   /// treat as ON. Never throws, never waits long.

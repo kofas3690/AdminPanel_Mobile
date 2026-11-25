@@ -4,13 +4,14 @@
    "items": [
     {
      "actor": null,
-     "created": 1795083849,
+     "created": 1795606779,
      "deep_link": {
       "params": {},
       "screen": "backups"
      },
      "detail": "d",
      "id": "evt_000003",
+     "muted": false,
      "read": false,
      "request_id": null,
      "result": null,
@@ -24,7 +25,7 @@
     },
     {
      "actor": null,
-     "created": 1795083849,
+     "created": 1795606779,
      "deep_link": {
       "params": {
        "metric": "disk"
@@ -33,6 +34,7 @@
      },
      "detail": "d",
      "id": "evt_000002",
+     "muted": false,
      "read": false,
      "request_id": null,
      "result": null,
@@ -46,7 +48,7 @@
     },
     {
      "actor": null,
-     "created": 1795083849,
+     "created": 1795606779,
      "deep_link": {
       "params": {
        "name": "nginx.service"
@@ -55,6 +57,7 @@
      },
      "detail": "d",
      "id": "evt_000001",
+     "muted": false,
      "read": false,
      "request_id": null,
      "result": null,
@@ -73,12 +76,12 @@
    "unread_critical": 2
   },
   "ok": true,
-  "request_id": "0ad220af91b64655b0cbdd372e8cd81f",
+  "request_id": "2bca3be5f2344c64a06c5f092c20f73c",
   "server_time": {
-   "epoch": 1795083849,
-   "iso": "2026-11-19T10:24:09Z"
+   "epoch": 1795606779,
+   "iso": "2026-11-25T11:39:39Z"
   }
  },
- "request_id_header": "0ad220af91b64655b0cbdd372e8cd81f",
+ "request_id_header": "2bca3be5f2344c64a06c5f092c20f73c",
  "status": 200
 }

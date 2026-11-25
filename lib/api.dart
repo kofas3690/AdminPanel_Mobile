@@ -358,8 +358,9 @@ class PanelClient {
     return d;
   }
 
-  Future<DeviceReg> registerDevice(String appVersion) =>
-      _dev(_send('POST', '$_n/devices', body: {'provider': 'poll', 'platform': 'android', 'app_version': appVersion}));
+  /// [endpoint] is the UnifiedPush address from the ntfy app (provider 'unifiedpush', panel 6.48.0); 'poll' has none.
+  Future<DeviceReg> registerDevice(String appVersion, {String provider = 'poll', String? endpoint}) =>
+      _dev(_send('POST', '$_n/devices', body: {'provider': provider, 'platform': 'android', 'app_version': appVersion, if (endpoint != null) 'endpoint': endpoint}));
   Future<DeviceReg> myDevice() => _dev(_send('GET', '$_n/devices/me'));
   Future<DeviceReg> unregisterDevice() => _dev(_send('DELETE', '$_n/devices/me'));
   Future<DeviceReg> setPrefs(String minSeverity) => _dev(_send('PUT', '$_n/preferences', body: {'min_severity': minSeverity}));

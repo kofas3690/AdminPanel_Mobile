@@ -108,9 +108,34 @@ Future<int> pollOnce({PairingStore? store}) async {
     return 0;
   }
   final counts = await Future.wait([for (final s in all) _pollServer(st, s, all.length > 1)]);
-  return counts.fold<int>(0, (a, b) => a + b);
+  return counts.fold<int>(0, (a, b) => a + (b > 0 ? b : 0));
 }
 
+/// A wake-up from the panel (instant alerts, 0.38.0): check that one server now, exactly as the background check does.
+/// When the panel cannot be reached at that moment (the phone is off Wi-Fi and the VPN), a short notice says there is
+/// something new, so the alert is not missed; it is replaced, not repeated, and the real alert follows on the next check.
+Future<void> pollForWake(String serverId, int seq, {PairingStore? store}) async {
+  final st = store ?? PairingStore();
+  final List<ServerProfile> on;
+  try {
+    on = [for (final s in await st.loadAll()) if (s.alerts && !s.revoked) s];
+  } catch (_) {
+    return;
+  }
+  final s = on.where((x) => x.id == serverId).firstOrNull;
+  if (s == null) return;
+  final shown = await _pollServer(st, s, on.length > 1);
+  if (shown >= 0 || seq <= 0) return;
+  final seen = await st.loadSeenEvent(s.id);
+  if (seen != null && seq <= seen) return;
+  try {
+    await _initPlugin();
+    await _plugin.show(id: noteId(s.id, 0), title: on.length > 1 ? '${s.name}: new alert' : 'New alert on ${s.name}',
+        body: 'Open AdminPanel to see it.', notificationDetails: _details);
+  } catch (_) {}
+}
+
+/// How many notifications were shown, or -1 when the panel could not be asked.
 Future<int> _pollServer(PairingStore st, ServerProfile s, bool several) async {
   final p = s.pairing;
   final client = PanelClient(p.host, p.fingerprint, token: p.token);
@@ -131,7 +156,7 @@ Future<int> _pollServer(PairingStore st, ServerProfile s, bool several) async {
     await st.saveSeenEvent(s.id, nextSeen(page, seen));
     return notes.length;
   } catch (_) {
-    return 0; // offline, or 401 (the app marks that server revoked the next time it is opened): try again next time
+    return -1; // offline, or 401 (the app marks that server revoked the next time it is opened): try again next time
   } finally {
     client.close();
   }

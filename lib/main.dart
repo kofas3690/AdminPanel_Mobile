@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dashboard_page.dart';
 import 'safety.dart';
 import 'home_widget_sync.dart';
+import 'instant.dart';
 import 'notify.dart';
 import 'pair_page.dart';
 import 'servers.dart';
@@ -10,8 +11,10 @@ import 'servers_page.dart';
 import 'store.dart';
 import 'ui.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initInstant(); // instant alerts: must be listening before a wake-up is handed over
+  if (isWakeStart(args)) return; // started in the background by a wake-up: check the server, show no screen
   unawaited(initBackground()); // never makes the first screen wait
   runApp(const App());
 }
@@ -100,7 +103,8 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
     final changed = _screenKey != null && key != _screenKey;
     _screenKey = key;
     final ak = [for (final s in mgr.servers) if (s.alerts && !s.revoked) s.id].join(',');
-    final alertsChanged = _alertKey != null && ak != _alertKey;
+    final first = _alertKey == null;
+    final alertsChanged = !first && ak != _alertKey;
     _alertKey = ak;
     setState(() {});
     if (changed) {
@@ -108,6 +112,7 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) Navigator.of(context).popUntil((r) => r.isFirst); });
     }
     if (alertsChanged) unawaited(syncBackground(mgr.servers));
+    if (first || alertsChanged) unawaited(syncInstant(List.of(mgr.servers))); // UnifiedPush wants a register() on every start
     // home-screen widget: now when the server list or the chosen server changed, otherwise the 15 s timer above
     unawaited(syncWidgets(List.of(mgr.servers), activeId: mgr.active?.id, force: changed || alertsChanged));
   }

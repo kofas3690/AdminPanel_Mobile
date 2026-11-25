@@ -8,19 +8,21 @@
    "poll_interval_seconds": 900,
    "provider": "poll",
    "providers_available": [
-    "poll"
+    "poll",
+    "unifiedpush"
    ],
+   "push_server": null,
    "registered": true,
    "types": null,
-   "updated": 1795083849
+   "updated": 1795606779
   },
   "ok": true,
-  "request_id": "462023d82a7545368ed11a9331c2bd4f",
+  "request_id": "75ca4c3ac7b94c3ba571f3869acd07fc",
   "server_time": {
-   "epoch": 1795083849,
-   "iso": "2026-11-19T10:24:09Z"
+   "epoch": 1795606779,
+   "iso": "2026-11-25T11:39:39Z"
   }
  },
- "request_id_header": "462023d82a7545368ed11a9331c2bd4f",
+ "request_id_header": "75ca4c3ac7b94c3ba571f3869acd07fc",
  "status": 200
 }

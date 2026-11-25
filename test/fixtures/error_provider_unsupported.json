@@ -2,15 +2,15 @@
  "body": {
   "error": {
    "code": "bad_request",
-   "message": "This panel delivers notifications by: poll"
+   "message": "This panel delivers notifications by: poll, unifiedpush"
   },
   "ok": false,
-  "request_id": "f0896807db1249a3bcf06e59d8a24544",
+  "request_id": "b7c7ba2a5bd9449a8f63236e911fa53d",
   "server_time": {
-   "epoch": 1795083849,
-   "iso": "2026-11-19T10:24:09Z"
+   "epoch": 1795606779,
+   "iso": "2026-11-25T11:39:39Z"
   }
  },
- "request_id_header": "f0896807db1249a3bcf06e59d8a24544",
+ "request_id_header": "b7c7ba2a5bd9449a8f63236e911fa53d",
  "status": 400
 }

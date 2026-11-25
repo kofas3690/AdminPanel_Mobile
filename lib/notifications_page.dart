@@ -223,6 +223,8 @@ class _NotifySettingsPageState extends State<NotifySettingsPage> {
         final allowed = await askPermission();
         final d = await widget.client.registerDevice(appVersion);
         await widget.onAlerts(true); // the app then starts the background check for the servers that want it
+        // instant alerts: the ntfy app hands over this server's address a moment later, and the app passes it to the panel
+        Future.delayed(const Duration(seconds: 4), () { if (mounted) _load(); });
         if (mounted) setState(() { dev = d; if (!allowed) error = isIOS ? 'iOS is blocking notifications for this app. Allow them in Settings, Notifications, AdminPanel. On an iPhone alerts only arrive while the app is open.' : 'Android is blocking notifications for this app. Allow them in the phone settings (Apps, AdminPanel, Notifications).'; });
       } else {
         final d = await widget.client.unregisterDevice();
@@ -258,7 +260,7 @@ class _NotifySettingsPageState extends State<NotifySettingsPage> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('Alerts while the app is closed', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700)),
-              subtitle: Text(on ? 'On. Checked about every ${(d?.pollSeconds ?? 900) ~/ 60} minutes.' : 'Off. You only see alerts when you open the app.', style: TextStyle(color: context.c.muted)),
+              subtitle: Text(deliveryLine(d, android: backgroundSupported), style: TextStyle(color: context.c.muted)),
               value: on,
               onChanged: d == null || busy ? null : _toggle,
             ),
@@ -279,7 +281,10 @@ class _NotifySettingsPageState extends State<NotifySettingsPage> {
           ]),
         ),
         SizedBox(height: 12),
-        Notice('Android decides the exact time of each check to save battery, so an alert can arrive up to about 15 to 30 minutes late. Notifications show only a title; details stay in the app. If you unpair this phone, checks stop.', color: context.c.muted),
+        Notice(d?.instant ?? false
+            ? 'The panel sends a tiny wake-up through the ntfy app (no alert text), and AdminPanel then fetches the alert itself. The phone must be able to reach the panel at that moment (Wi-Fi or the VPN). The check about every 15 minutes keeps running as a backup. Notifications show only a title; details stay in the app. If you unpair this phone, alerts stop.'
+            : 'Android decides the exact time of each check to save battery, so an alert can arrive up to about 15 to 30 minutes late. With the free ntfy app installed and panel 6.48.0 or newer they arrive at once. Notifications show only a title; details stay in the app. If you unpair this phone, checks stop.',
+            color: context.c.muted),
       ]),
     );
   }

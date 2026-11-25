@@ -1,0 +1,28 @@
+{
+ "body": {
+  "data": {
+   "app_version": "0.38.0",
+   "generation": 1,
+   "min_severity": "info",
+   "platform": "android",
+   "poll_interval_seconds": 900,
+   "provider": "unifiedpush",
+   "providers_available": [
+    "poll",
+    "unifiedpush"
+   ],
+   "push_server": "ntfy.sh",
+   "registered": true,
+   "types": null,
+   "updated": 1795606776
+  },
+  "ok": true,
+  "request_id": "41d9bab2ca6d40b98da9db0249b9bb64",
+  "server_time": {
+   "epoch": 1795606776,
+   "iso": "2026-11-25T11:39:36Z"
+  }
+ },
+ "request_id_header": "41d9bab2ca6d40b98da9db0249b9bb64",
+ "status": 200
+}

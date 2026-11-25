@@ -1,3 +1,4 @@
+import 'dart:convert';
 /// What the QR square (or a hand-typed address and code) tells the app.
 class PairPayload {
   final String host; // "192.168.1.5:8443" or "panel.example.com"
@@ -383,10 +384,14 @@ class NotificationPage {
 /// This phone's notification registration on the panel.
 class DeviceReg {
   final bool registered;
-  final String provider, minSeverity;
+  final String provider, minSeverity, pushServer;
   final int generation, pollSeconds;
   final List<String> providers;
-  const DeviceReg({this.registered = false, this.provider = '', this.minSeverity = 'info', this.generation = 0, this.pollSeconds = 900, this.providers = const []});
+  const DeviceReg({this.registered = false, this.provider = '', this.minSeverity = 'info', this.generation = 0, this.pollSeconds = 900, this.providers = const [], this.pushServer = ''});
+
+  /// Instant alerts (panel 6.48.0): the panel wakes this phone through the ntfy app the moment it records an alert.
+  bool get instant => registered && provider == 'unifiedpush';
+  bool get panelCanInstant => providers.contains('unifiedpush');
   static DeviceReg? tryParse(Object? json) {
     final d = envelopeData(json);
     if (d == null) return null;
@@ -394,6 +399,7 @@ class DeviceReg {
       registered: d['registered'] == true, provider: '${d['provider'] ?? ''}', minSeverity: '${d['min_severity'] ?? 'info'}',
       generation: d['generation'] is int ? d['generation'] as int : 0, pollSeconds: d['poll_interval_seconds'] is int ? d['poll_interval_seconds'] as int : 900,
       providers: [for (final p in (d['providers_available'] is List ? d['providers_available'] as List : const [])) '$p'],
+      pushServer: d['push_server'] is String ? d['push_server'] as String : '',
     );
   }
 }
@@ -431,4 +437,32 @@ List<NoteText> composeNotes(List<AppEvent> all, {String? serverId, String? serve
 int nextSeen(NotificationPage page, int seen) {
   if (page.nextCursor != null && page.items.isNotEmpty) return page.items.last.seq;
   return page.latestSeq > seen ? page.latestSeq : seen;
+}
+
+/// The newest event number in a wake-up from the panel (`{"v": 1, "seq": N}`), or 0 when it is not one.
+/// The content may arrive as text or as bytes, depending on the push library.
+int wakeSeq(Object? content) {
+  String text;
+  if (content is String) {
+    text = content;
+  } else if (content is List<int>) {
+    text = utf8.decode(content, allowMalformed: true);
+  } else {
+    return 0;
+  }
+  if (text.length > 500) return 0;
+  try {
+    final j = jsonDecode(text);
+    if (j is Map && j['v'] == 1 && j['seq'] is int && (j['seq'] as int) > 0) return j['seq'] as int;
+  } catch (_) {}
+  return 0;
+}
+
+/// What the notification settings say about how alerts reach this phone.
+String deliveryLine(DeviceReg? d, {required bool android}) {
+  if (d == null || !d.registered) return 'Off. You only see alerts when you open the app.';
+  if (d.instant) return 'On, instant: the ntfy app wakes AdminPanel the moment the panel records an alert${d.pushServer.isEmpty ? '' : ' (through ${d.pushServer})'}.';
+  final every = 'On. Checked about every ${d.pollSeconds ~/ 60} minutes.';
+  if (!android || !d.panelCanInstant) return every;
+  return '$every For instant alerts install the free ntfy app, then close and open AdminPanel.';
 }
