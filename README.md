@@ -18,7 +18,7 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
-## Keyboard (0.37.1, no panel change)
+## Keyboard (0.37.1, 0.37.2: no panel change)
 The keyboard now gets out of the way. Tap anywhere outside the box you are typing in (empty space, a button, the list) and it closes; tapping another box keeps it open there. Enter in a form moves to the next box, and Enter in the last box closes the keyboard; a search box searches and closes it. Code: `hideKeyboard()` in `lib/ui.dart`, used by every text field; tests in `test/keyboard_test.dart` (one of them checks that every text field in the app has it).
 
 ## Software (0.37.0, needs panel 6.47.0)
