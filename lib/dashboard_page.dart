@@ -29,6 +29,7 @@ import 'servers_page.dart';
 import 'services_page.dart';
 import 'ui.dart';
 import 'vpn_page.dart';
+import 'packages_page.dart';
 import 'updates_page.dart';
 import 'version.dart';
 
@@ -145,6 +146,9 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canFreeSpace => caps?.feature('freespace') ?? false;
   void _openFreeSpace() => Navigator.push(context, MaterialPageRoute(builder: (_) => FreeSpacePage(
       client: client, serverName: widget.profile.name, onRevoked: _revoked, onHistory: _canHistory ? () => _openPerformance('disk') : null)));
+  bool get _canPackages => (caps?.feature('packages') ?? false) && (caps?.view ?? false);
+  void _openPackages() => Navigator.push(context, MaterialPageRoute(builder: (_) => PackagesPage(
+      client: client, serverName: widget.profile.name, canChange: caps?.packagesChange ?? false, guard: _guard, onRevoked: _revoked)));
   bool get _canVpn => (caps?.feature('vpn') ?? false) && (caps?.view ?? false);
   void _openVpn() => Navigator.push(context, MaterialPageRoute(builder: (_) => VpnPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canPresets => (caps?.feature('presets') ?? false) && (caps?.presetsRun ?? false);
@@ -308,6 +312,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (many) MoreItem(Icons.grid_view_rounded, 'Fleet overview', 'All servers at a glance', () => Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager)))),
         if (s != null) MoreItem(Icons.favorite_rounded, 'Health score', 'Why it is ${healthScore(s!).score}', _openHealth, color: context.c.ok),
         MoreItem(Icons.system_update_alt_rounded, 'Updates', 'Install updates, schedule a restart', _openUpdates),
+        if (_canPackages) MoreItem(Icons.apps_rounded, 'Software', (caps?.packagesChange ?? false) ? 'Find, install and remove packages' : 'Find packages', _openPackages, color: context.c.brand),
         if (_canPresets) MoreItem(Icons.terminal_rounded, 'Command presets', 'Quick commands set up on the server', _openPresets, color: context.c.brand),
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),

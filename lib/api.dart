@@ -8,6 +8,7 @@ import 'approvals.dart';
 import 'distro.dart';
 import 'freespace.dart';
 import 'vpn.dart';
+import 'packages.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
 import 'presets.dart';
@@ -182,6 +183,26 @@ class PanelClient {
     final o = VpnStatus.tryParse(await _send('GET', '$_v1/vpn'));
     if (o == null) throw const ApiError(0, 'The panel sent a VPN answer this app does not understand.');
     return o;
+  }
+
+  /// Software (panel 6.47.0): search, the dry-run plan for a change, and starting it (returns the job id; follow it with [job]).
+  Future<PackageSearch> searchPackages(String q) async {
+    final o = PackageSearch.tryParse(await _send('GET', '$_v1/packages?q=${Uri.encodeQueryComponent(q)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent a software answer this app does not understand.');
+    return o;
+  }
+
+  Future<PackagePlan> packagePlan(String action, String name) async {
+    final o = PackagePlan.tryParse(await _send('GET', '$_v1/packages/plan?action=$action&name=${Uri.encodeQueryComponent(name)}', wait: const Duration(seconds: 100)));
+    if (o == null) throw const ApiError(0, 'The panel sent a plan this app does not understand.');
+    return o;
+  }
+
+  Future<String> runPackage(String key, String action, String name) async {
+    final d = envelopeData(await _send('POST', '$_v1/packages/run', headers: {'Idempotency-Key': key}, body: {'action': action, 'name': name}));
+    final id = d == null ? '' : '${d['id'] ?? ''}';
+    if (id.isEmpty) throw const ApiError(0, 'The panel did not say which job it started.');
+    return id;
   }
 
   Future<PresetsOverview> presets() async {

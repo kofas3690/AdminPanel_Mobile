@@ -1,0 +1,30 @@
+{
+ "body": {
+  "data": {
+   "capped": false,
+   "query": "monitor",
+   "results": [
+    {
+     "installed": false,
+     "name": "btop",
+     "summary": "modern resource monitor",
+     "version": ""
+    },
+    {
+     "installed": true,
+     "name": "htop",
+     "summary": "interactive processes viewer",
+     "version": "3.3.0-4"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "f0f91f03ec444ac0867481e28a3139d6",
+  "server_time": {
+   "epoch": 1795585385,
+   "iso": "2026-11-25T05:43:05Z"
+  }
+ },
+ "request_id_header": "f0f91f03ec444ac0867481e28a3139d6",
+ "status": 200
+}

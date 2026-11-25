@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Software (0.37.0, needs panel 6.47.0)
+More, **Software** searches the server's packages. An administrator on a full phone can also install or remove one, once an administrator has ticked "Let administrators install and remove software from the phone app" on the web Packages page (it is off by default, and off on the phone while installing updates needs a second administrator's approval). Before anything is sent the app shows apt's own plan (what would be added or taken away) and asks for confirmation; removing, or an install that would take something away, also asks for the server's name to be typed. The job's progress shows live, and a retry never starts it twice. Code: `lib/packages.dart`, `lib/packages_page.dart`; tests in `test/packages_test.dart`.
+
 ## Panel access on the VPN screen (0.36.0, needs panel 6.44.0)
 The VPN screen shows **Panel access**: *Only through the VPN* (a closed lock), *Open to everyone* with the port, or a change waiting to be kept. It is read only; closing or opening the port is done on the web panel. On an older panel the card is simply not shown. A new alert, *The panel is open to everyone again*, arrives when a server that was set to VPN only has its port opened some other way; it has the VPN icon and opens the VPN screen. Code: `VpnPanelAccess` in `lib/vpn.dart`, the card in `lib/vpn_page.dart`; tests in `test/vpn_test.dart`.
 
