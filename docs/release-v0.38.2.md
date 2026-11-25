@@ -1,0 +1,4 @@
+## Push alerts on an iPhone (0.38.2)
+The iPhone ntfy app does not open `ntfy://` subscribe links (only the Android app does), so on an iPhone the Push alerts screen now has **Copy topic for the ntfy app**: it copies the topic and shows the steps (ntfy, +, paste, Subscribe), including "Use another server" when the panel does not use ntfy.sh. On Android the button still opens ntfy; if that fails, the same steps are shown. Code: `PushInfo.manualSteps` in `lib/push.dart`; tests in `test/push_test.dart`.
+
+**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file (if the install says NO_MATCHING_ABIS, use the other one). Open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.
