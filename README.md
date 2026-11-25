@@ -18,10 +18,11 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
-## Instant alerts (0.38.0, needs panel 6.48.0 and the ntfy app)
+## Instant alerts (0.38.0 and 0.38.1, needs panel 6.48.0 and the ntfy app)
 With the free **ntfy** app installed (Google Play or F-Droid), *Alerts while the app is closed* becomes instant: the panel wakes AdminPanel through ntfy the moment it records an alert, and AdminPanel fetches it and shows the notification, usually within half a minute. Nothing to set up: install ntfy, then open AdminPanel (or switch the alerts off and on). *Notification settings* says "On, instant" when it works. The wake-up carries no alert text, held alerts and alerts below *Tell me about* wake nothing, and the 15-minute check keeps running as a backup. The phone must reach the panel at that moment (Wi-Fi or the VPN); if it cannot, a short "New alert on ..." notice appears instead. Android only. Without ntfy, or with an older panel, nothing changes.
 
 - New package: `unifiedpush`. Run `flutter pub get`. If `flutter build apk` then stops with *Duplicate class com.google.crypto.tink...*, run `.\tools\android_unifiedpush.ps1` (Windows) or `sh tools/android_unifiedpush.sh` once, and build again.
+- 0.38.1 keeps `unifiedpush_linux` at 1.0.0 (`dependency_overrides` in `pubspec.yaml`): 1.1.0 pulls in `nativeapi`, which does not compile with this Flutter.
 - Code: `lib/instant.dart` (registration, wake-ups), `pollForWake` in `lib/notify.dart`, `main(args)` in `lib/main.dart` (a background start shows no screen); tests in `test/instant_test.dart`.
 
 ## Keyboard (0.37.1 to 0.37.3, no panel change)

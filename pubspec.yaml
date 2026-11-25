@@ -1,7 +1,7 @@
 name: adminpanel_mobile
 description: Companion app for AdminPanel - monitor your server and do the everyday actions from your phone.
 publish_to: none
-version: 0.38.0+68
+version: 0.38.1+69
 
 environment:
   sdk: ">=3.10.0 <4.0.0"
@@ -21,6 +21,11 @@ dependencies:
   url_launcher: ^6.3.0
   flutter_svg: ^2.0.10
   workmanager: ^0.10.10
+
+# unifiedpush_linux 1.1.0 (published 2026-11-25) pulls in nativeapi 0.5.10, which does not compile with this Flutter
+# ("Member not found: 'Isolate.create'") and breaks even the Android build. The app does not use Linux, so stay on 1.0.0.
+dependency_overrides:
+  unifiedpush_linux: 1.0.0
 
 dev_dependencies:
   flutter_test:
