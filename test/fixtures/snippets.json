@@ -1,0 +1,27 @@
+{
+ "body": {
+  "data": {
+   "max": 30,
+   "snippets": [
+    {
+     "cmd": "df -h /",
+     "id": "f9d85af306d0",
+     "name": "Disk use"
+    },
+    {
+     "cmd": "sudo tail -n 50 /var/log/nginx/error.log",
+     "id": "40e0efd12c3e",
+     "name": "Nginx log"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "3572765176dd40dfaa148664631421d2",
+  "server_time": {
+   "epoch": 1795733519,
+   "iso": "2026-11-26T22:51:59Z"
+  }
+ },
+ "request_id_header": "3572765176dd40dfaa148664631421d2",
+ "status": 200
+}
