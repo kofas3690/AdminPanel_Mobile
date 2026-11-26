@@ -1,5 +1,6 @@
 import 'api.dart';
 import 'health.dart';
+import 'panel_update.dart';
 import 'profiles.dart';
 
 /// Asks one server for its summary and works out its health. Never throws: a failure is an entry with a [FleetEntry.problem].
@@ -8,7 +9,11 @@ Future<FleetEntry> loadFleetEntry(ServerProfile s) async {
   final c = PanelClient(s.pairing.host, s.pairing.fingerprint, token: s.pairing.token);
   try {
     final d = await c.summary();
-    return FleetEntry(s, summary: d, health: healthScore(d));
+    PanelUpdate? u;
+    try {
+      u = await c.panelUpdate().timeout(const Duration(seconds: 8)); // panel 6.51.0 or newer; older ones: no version shown
+    } catch (_) {}
+    return FleetEntry(s, summary: d, health: healthScore(d), update: u);
   } on ApiError catch (e) {
     return FleetEntry(s, problem: e.unauthorised ? 'revoked' : 'offline');
   } catch (_) {

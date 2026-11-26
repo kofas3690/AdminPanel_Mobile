@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'panel_update.dart';
 import 'profiles.dart';
 
 /// One number (0 to 100) that says how a server is doing, worked out on the phone from the summary the panel already sends.
@@ -52,7 +53,8 @@ class FleetEntry {
   final Summary? summary;
   final Health? health;
   final String? problem; // 'offline' | 'revoked' | a short reason; null when the summary is there
-  const FleetEntry(this.server, {this.summary, this.health, this.problem});
+  final PanelUpdate? update; // the panel's version and the newest it knows (panel 6.51.0); null on older panels (app 0.40.0)
+  const FleetEntry(this.server, {this.summary, this.health, this.problem, this.update});
 
   bool get reachable => summary != null;
 

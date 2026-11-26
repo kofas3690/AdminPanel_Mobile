@@ -56,4 +56,38 @@ void main() {
     expect(src, contains('if (pu != null && pu!.newer) _panelUpdateCard(context, pu!)'));
     expect(src, contains('an older panel has no such call: show nothing'));
   });
+
+  group('servers behind (app 0.40.0)', () {
+    PanelUpdate u(String cur, [String latest = '']) => PanelUpdate(current: cur, latest: latest, newer: latest.isNotEmpty);
+    test('versions compare as numbers', () {
+      expect(comparePanelVersions('6.10.0', '6.9.9'), 1);
+      expect(comparePanelVersions('6.52.1', '6.52.1'), 0);
+      expect(comparePanelVersions('6.49.1', '6.52.0'), -1);
+      expect(comparePanelVersions('junk', '6.0.0'), -1);
+    });
+    test('the newest is what any server runs or knows is out', () {
+      expect(newestPanel([u('6.51.0'), u('6.52.0'), null, u('6.49.1')]), '6.52.0');
+      expect(newestPanel([u('6.51.0', '6.53.0'), u('6.52.0')]), '6.53.0');
+      expect(newestPanel([null, u('')]), '');
+    });
+    test('behind only with a known version that is older', () {
+      expect(panelBehind(u('6.49.1'), '6.52.0'), isTrue);
+      expect(panelBehind(u('6.52.0'), '6.52.0'), isFalse);
+      expect(panelBehind(u(''), '6.52.0'), isFalse);
+      expect(panelBehind(null, '6.52.0'), isFalse);
+      expect(panelBehind(u('6.49.1'), ''), isFalse);
+    });
+    test('a real answer from the panel', () {
+      final real = PanelUpdate.tryParse(body('panel_update_newer'))!;
+      expect(newestPanel([real]), '6.52.0');
+      expect(panelBehind(real, newestPanel([real])), isTrue, reason: 'it runs 6.50.0 and knows 6.52.0 is out');
+    });
+  });
+
+  test('the Fleet overview shows the version and the behind note', () {
+    final src = File('lib/fleet_page.dart').readAsStringSync();
+    expect(src, contains("an older AdminPanel than \$newest"));
+    expect(src, contains("'AdminPanel \${e.update!.current} - behind \$newest'"));
+    expect(File('lib/fleet.dart').readAsStringSync(), contains('c.panelUpdate().timeout'));
+  });
 }

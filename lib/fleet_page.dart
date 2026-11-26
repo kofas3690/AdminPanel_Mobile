@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fleet.dart';
 import 'health.dart';
 import 'models.dart' show formatUptime;
+import 'panel_update.dart';
 import 'servers.dart';
 import 'servers_page.dart' show statusColor;
 import 'ui.dart';
@@ -43,6 +44,8 @@ class _FleetPageState extends State<FleetPage> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final newest = newestPanel(entries.map((e) => e.update));
+    final behind = entries.where((e) => panelBehind(e.update, newest)).length;
     return Scaffold(
       appBar: AppBar(title: const Text('Fleet overview')),
       body: RefreshIndicator(
@@ -56,8 +59,12 @@ class _FleetPageState extends State<FleetPage> {
             const SizedBox(width: 8),
             _count(context, entries.where((e) => !e.reachable).length, 'Offline', c.muted),
           ])),
+          if (behind > 0)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(
+                '$behind server${behind == 1 ? ' runs' : 's run'} an older AdminPanel than $newest. Open it and go to Updates for the command.',
+                color: c.warn)),
           if (loading && entries.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
-          for (final e in entries) _card(context, e),
+          for (final e in entries) _card(context, e, newest),
           if (entries.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('The score is a summary worked out on this phone from alerts, disk, memory, backup and restart state. Open a server to see the details. Pull down to refresh.', style: TextStyle(color: c.muted, fontSize: 12.5))),
         ]),
       ),
@@ -72,7 +79,7 @@ class _FleetPageState extends State<FleetPage> {
         ]),
       ));
 
-  Widget _card(BuildContext context, FleetEntry e) {
+  Widget _card(BuildContext context, FleetEntry e, String newest) {
     final c = context.c;
     final s = e.server;
     final h = e.health;
@@ -90,6 +97,10 @@ class _FleetPageState extends State<FleetPage> {
               Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 15.5)),
               const SizedBox(height: 2),
               Text(e.reachable ? '${e.summary!.os}${e.summary!.os.isEmpty ? '' : ' - '}up ${formatUptime(e.summary!.uptime)}' : e.problem == 'revoked' ? 'This phone was signed out. Open it to pair again.' : 'Not reachable right now', style: TextStyle(color: c.muted, fontSize: 12.5)),
+              if (e.update != null && e.update!.current.isNotEmpty)
+                Padding(padding: const EdgeInsets.only(top: 4), child: Text(
+                    panelBehind(e.update, newest) ? 'AdminPanel ${e.update!.current} - behind $newest' : 'AdminPanel ${e.update!.current}',
+                    style: TextStyle(color: panelBehind(e.update, newest) ? c.warn : c.muted, fontSize: 12.5, fontWeight: panelBehind(e.update, newest) ? FontWeight.w700 : FontWeight.w400))),
               if (h != null && h.reasons.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(h.reasons.take(3).join('. '), style: TextStyle(color: c.muted, fontSize: 12.5))),
             ])),
             const SizedBox(width: 8),
