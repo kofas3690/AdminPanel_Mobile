@@ -1,0 +1,4 @@
+## Servers behind (0.40.0, needs panel 6.51.0)
+**Fleet overview** shows each paired server's AdminPanel version, and a note when some run an older one than the newest any of them runs or knows is out: *2 servers run an older AdminPanel than 6.52.0*. An older server's line says *behind* in the warning colour; open it and go to **Updates** for the exact command. A server with an older panel (before 6.51.0) shows no version and is never marked. The phone asks each server's own `GET /panel-update`, so no panel change was needed. Code: `comparePanelVersions`, `newestPanel` and `panelBehind` in `lib/panel_update.dart`; tests in `test/panel_update_test.dart`.
+
+**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file (if the install says NO_MATCHING_ABIS, use the other one). Open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.
