@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Snippets (0.41.0, needs panel 6.54.0)
+Under **More, Snippets** an administrator on a full phone sees their saved Terminal snippets from the web panel (6.53.0) and taps one to copy the command, for example into an SSH app. Look and copy only: the phone cannot add, change or delete them, and it has no Terminal, so nothing runs from it. Read-only phones and other roles do not see the item. Code: `lib/snippets.dart`, `lib/snippets_page.dart`; tests in `test/snippets_test.dart`.
+
 ## Servers behind (0.40.0 and 0.40.1, needs panel 6.51.0)
 **Fleet overview** shows each paired server's AdminPanel version, and a note when some run an older one than the newest any of them runs or knows is out: *2 servers run an older AdminPanel than 6.52.0*. An older server's line says *behind* in the warning colour; open it and go to **Updates** for the exact command. A server with an older panel (before 6.51.0) shows no version and is never marked. The phone asks each server's own `GET /panel-update`, so no panel change was needed. Since 0.40.1 the home-screen **Fleet** widget (Android and iPhone) adds it to its title, *Fleet - 4 servers - 1 behind*; only that count reaches the widget (`fl_behind`), never a version number. After updating, run `tools\\verify.ps1` (it rewrites the Android widget code) before building. Code: `comparePanelVersions`, `newestPanel` and `panelBehind` in `lib/panel_update.dart`; tests in `test/panel_update_test.dart`.
 

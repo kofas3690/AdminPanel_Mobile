@@ -10,6 +10,7 @@ import 'freespace.dart';
 import 'vpn.dart';
 import 'packages.dart';
 import 'panel_update.dart';
+import 'snippets.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
 import 'presets.dart';
@@ -191,6 +192,13 @@ class PanelClient {
   Future<PanelUpdate> panelUpdate() async {
     final o = PanelUpdate.tryParse(await _send('GET', '$_v1/panel-update'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Your Terminal snippets (panel 6.54.0), to look at and copy.
+  Future<List<Snippet>> snippets() async {
+    final o = parseSnippets(await _send('GET', '$_v1/snippets'));
+    if (o == null) throw const ApiError(0, 'The panel sent a snippets answer this app does not understand.');
     return o;
   }
 

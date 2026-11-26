@@ -30,6 +30,7 @@ import 'services_page.dart';
 import 'ui.dart';
 import 'vpn_page.dart';
 import 'packages_page.dart';
+import 'snippets_page.dart';
 import 'updates_page.dart';
 import 'version.dart';
 
@@ -147,6 +148,8 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openFreeSpace() => Navigator.push(context, MaterialPageRoute(builder: (_) => FreeSpacePage(
       client: client, serverName: widget.profile.name, onRevoked: _revoked, onHistory: _canHistory ? () => _openPerformance('disk') : null)));
   bool get _canPackages => (caps?.feature('packages') ?? false) && (caps?.view ?? false);
+  bool get _canSnippets => (caps?.feature('snippets') ?? false) && (caps?.snippets ?? false);
+  void _openSnippets() => Navigator.push(context, MaterialPageRoute(builder: (_) => SnippetsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   void _openPackages() => Navigator.push(context, MaterialPageRoute(builder: (_) => PackagesPage(
       client: client, serverName: widget.profile.name, canChange: caps?.packagesChange ?? false, guard: _guard, onRevoked: _revoked)));
   bool get _canVpn => (caps?.feature('vpn') ?? false) && (caps?.view ?? false);
@@ -314,6 +317,7 @@ class _DashboardPageState extends State<DashboardPage> {
         MoreItem(Icons.system_update_alt_rounded, 'Updates', 'Install updates, schedule a restart', _openUpdates),
         if (_canPackages) MoreItem(Icons.apps_rounded, 'Software', (caps?.packagesChange ?? false) ? 'Find, install and remove packages' : 'Find packages', _openPackages, color: context.c.brand),
         if (_canPresets) MoreItem(Icons.terminal_rounded, 'Command presets', 'Quick commands set up on the server', _openPresets, color: context.c.brand),
+        if (_canSnippets) MoreItem(Icons.content_copy_rounded, 'Snippets', 'Your Terminal snippets, to copy', _openSnippets, color: context.c.brand),
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),
         if (_canVpn) MoreItem(Icons.vpn_lock_rounded, 'VPN', 'Devices and servers on the Quick VPN', _openVpn, color: context.c.ok),

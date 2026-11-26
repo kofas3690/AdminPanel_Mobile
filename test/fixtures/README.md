@@ -35,3 +35,7 @@ VPN alerts (panel 6.41.0): `notifications_vpn_641` (a server that lost its link,
 Panel access (panel 6.44.0): `vpn_open_644` (a hub whose panel port is open to everyone). The 6.39.0 hub, member, off and problems answers were captured again from 6.44.0 code and now carry `panel_access` (the member as "not known").
 
 Software (panel 6.47.0): `packages_search_647`, `packages_plan_647`, `packages_run_647` and `capabilities_packages_647`. Produced by the panel's real routes (`mobilepackages.py`, `packages.py`) with real phone tokens, over a stand-in for apt; the package names are ordinary Debian ones.
+
+Is a newer AdminPanel out? (panel 6.51.0): `panel_update` (up to date) and `panel_update_newer` (the APT repository offers 6.52.0). Produced by `updatecheck.py` with a stand-in for apt and GitHub.
+
+Terminal snippets (panel 6.54.0): `snippets`, `capabilities_snippets_654` (an administrator on a full phone) and `capabilities_snippets_readonly_654`. Produced by `termsnips.py` and `mobileapi.py` with real phone tokens.
