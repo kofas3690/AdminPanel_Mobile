@@ -1,0 +1,21 @@
+{
+ "body": {
+  "data": {
+   "checked": 1795727356,
+   "current": "6.50.0",
+   "how": "",
+   "latest": "",
+   "newer": false,
+   "source": "",
+   "url": "https://github.com/kofas3690/AdminPanel/releases"
+  },
+  "ok": true,
+  "request_id": "7705e61331b045db8e2112a5130c2ff7",
+  "server_time": {
+   "epoch": 1795727356,
+   "iso": "2026-11-26T21:09:16Z"
+  }
+ },
+ "request_id_header": "7705e61331b045db8e2112a5130c2ff7",
+ "status": 200
+}

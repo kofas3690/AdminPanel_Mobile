@@ -9,6 +9,7 @@ import 'distro.dart';
 import 'freespace.dart';
 import 'vpn.dart';
 import 'packages.dart';
+import 'panel_update.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
 import 'presets.dart';
@@ -186,6 +187,13 @@ class PanelClient {
   }
 
   /// Software (panel 6.47.0): search, the dry-run plan for a change, and starting it (returns the job id; follow it with [job]).
+  /// Is a newer AdminPanel out? (panel 6.51.0). An older panel answers 404, which the caller treats as "nothing to show".
+  Future<PanelUpdate> panelUpdate() async {
+    final o = PanelUpdate.tryParse(await _send('GET', '$_v1/panel-update'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
   Future<PackageSearch> searchPackages(String q) async {
     final o = PackageSearch.tryParse(await _send('GET', '$_v1/packages?q=${Uri.encodeQueryComponent(q)}'));
     if (o == null) throw const ApiError(0, 'The panel sent a software answer this app does not understand.');

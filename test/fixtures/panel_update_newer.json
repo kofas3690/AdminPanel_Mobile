@@ -1,0 +1,21 @@
+{
+ "body": {
+  "data": {
+   "checked": 1795727356,
+   "current": "6.50.0",
+   "how": "sudo apt update && sudo apt upgrade\nsudo adminpanel-selfcheck",
+   "latest": "6.52.0",
+   "newer": true,
+   "source": "apt",
+   "url": "https://github.com/kofas3690/AdminPanel/releases/tag/v6.52.0"
+  },
+  "ok": true,
+  "request_id": "ba09d84a61b9477fa4b15efa4ada8cf4",
+  "server_time": {
+   "epoch": 1795727356,
+   "iso": "2026-11-26T21:09:16Z"
+  }
+ },
+ "request_id_header": "ba09d84a61b9477fa4b15efa4ada8cf4",
+ "status": 200
+}

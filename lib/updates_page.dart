@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'confirm.dart';
 import 'models.dart';
+import 'panel_update.dart';
 import 'safety.dart';
 import 'ui.dart';
 
@@ -21,6 +24,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
   UpdatesOverview? ov;
   RebootInfo? rb;
   ScheduleInfo? sc;
+  PanelUpdate? pu; // is a newer AdminPanel out? (panel 6.51.0; null on older panels)
   String? error, scheduleError;
   bool loading = true, busy = false;
   JobState? job;
@@ -51,7 +55,57 @@ class _UpdatesPageState extends State<UpdatesPage> {
     } on ApiError catch (e) {
       if (mounted) setState(() => scheduleError = e.message);
     }
+    try {
+      final u = await widget.client.panelUpdate();
+      if (mounted) setState(() => pu = u);
+    } catch (_) {
+      // an older panel has no such call: show nothing
+    }
     if (mounted) setState(() => loading = false);
+  }
+
+  Widget _panelUpdateCard(BuildContext context, PanelUpdate u) {
+    final c = context.c;
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12),
+      child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          IconBadge(Icons.new_releases_rounded, c.brand, size: 44),
+          SizedBox(width: 14),
+          Expanded(child: Text(u.headline, style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700))),
+        ]),
+        SizedBox(height: 8),
+        Text(u.detail, style: TextStyle(color: c.muted, fontSize: 13)),
+        if (u.how.isNotEmpty)
+          Container(
+            margin: EdgeInsets.only(top: 10), padding: EdgeInsets.all(10), width: double.infinity,
+            decoration: BoxDecoration(color: c.code, borderRadius: BorderRadius.circular(12)),
+            child: SelectableText(u.how, style: TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: c.ink)),
+          ),
+        SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (u.how.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () async {
+                try {
+                  await Clipboard.setData(ClipboardData(text: u.how));
+                  _say('Command copied.');
+                } catch (_) {
+                  _say('Could not copy. Press and hold the command to select it.');
+                }
+              },
+              icon: Icon(Icons.copy_rounded), label: Text('Copy command')),
+          if (u.url.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () async {
+                bool ok = false;
+                try { ok = await launchUrl(Uri.parse(u.url), mode: LaunchMode.externalApplication); } catch (_) {}
+                if (!ok) _say('Could not open the browser.');
+              },
+              icon: Icon(Icons.open_in_new_rounded), label: Text("What's new")),
+        ]),
+      ])),
+    );
   }
 
   /// If a job is already running (started from the web panel, say), follow it.
@@ -176,6 +230,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
               child: ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
                 PageHeading('Updates', subtitle: o == null ? 'Software updates and restart' : '${o.packages.length} package${o.packages.length == 1 ? '' : 's'}${running ? ' - installing now' : ''}'),
                 if (error != null) Padding(padding: EdgeInsets.only(bottom: 12), child: Notice(error!)),
+                if (pu != null && pu!.newer) _panelUpdateCard(context, pu!),
                 Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     IconBadge(Icons.system_update_alt_rounded, (o?.packages.isEmpty ?? true) ? context.c.ok : context.c.brand, size: 48),

@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## A newer AdminPanel (0.39.0, needs panel 6.51.0)
+When the panel knows a newer AdminPanel is out, the **Updates** screen starts with a card: *AdminPanel X is available*, which version this server has, and the exact command to update it, with **Copy command** and **What's new** (opens only this project's release pages). When the server has the AdminPanel APT repository, **Install updates** on the same screen includes it. The phone only shows; it never starts a check or an update of the panel. An older panel shows no card. Every app version already gets the one *AdminPanel X is available* alert, which opens this screen. Code: `lib/panel_update.dart`; tests in `test/panel_update_test.dart` (fixtures `panel_update` and `panel_update_newer` from the panel's own code).
+
 ## Push alerts on an iPhone (0.38.2)
 The iPhone ntfy app does not open `ntfy://` subscribe links (only the Android app does), so on an iPhone the Push alerts screen now has **Copy topic for the ntfy app**: it copies the topic and shows the steps (ntfy, +, paste, Subscribe), including "Use another server" when the panel does not use ntfy.sh. On Android the button still opens ntfy; if that fails, the same steps are shown. Code: `PushInfo.manualSteps` in `lib/push.dart`; tests in `test/push_test.dart`.
 
