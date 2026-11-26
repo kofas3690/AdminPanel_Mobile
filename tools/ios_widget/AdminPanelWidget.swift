@@ -42,6 +42,7 @@ struct Snapshot {
     var memText = ""
     var diskText = ""
     var total = 0
+    var behind = 0
     var healthy = 0
     var warning = 0
     var offline = 0
@@ -70,6 +71,7 @@ struct Snapshot {
         x.offline = i("fl_offline", 0)
         x.alerts = i("fl_alerts", 0)
         x.time = i("fl_time", 0)
+        x.behind = i("fl_behind", 0)
         return x
     }
 
@@ -304,7 +306,7 @@ struct FleetView: View {
             OpenApp()
         } else {
             VStack(alignment: .leading, spacing: 5) {
-                Text("\(s.total) server" + (s.total == 1 ? "" : "s")).font(.footnote).fontWeight(.semibold)
+                Text("\(s.total) server" + (s.total == 1 ? "" : "s") + (s.behind > 0 ? " - \(s.behind) behind" : "")).font(.footnote).fontWeight(.semibold)
                 CountRow(label: "Healthy", value: s.healthy, color: levelColor("ok"))
                 CountRow(label: "Warning", value: s.warning, color: levelColor("warning"))
                 CountRow(label: "Offline", value: s.offline, color: Color.gray)

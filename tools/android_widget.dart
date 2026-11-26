@@ -253,7 +253,8 @@ class FleetWidgetProvider : ResizableProvider() {
             try {
                 val v = RemoteViews(context.packageName, resId(context, "widget_fleet", "layout"))
                 val total = text(context, "fl_total", "0").toIntOrNull() ?: 0
-                v.setTextViewText(resId(context, "fl_title", "id"), if (total == 0) "AdminPanel - open the app to load" else "Fleet - \$total server" + (if (total == 1) "" else "s"))
+                val behind = text(context, "fl_behind", "0").toIntOrNull() ?: 0
+                v.setTextViewText(resId(context, "fl_title", "id"), if (total == 0) "AdminPanel - open the app to load" else "Fleet - \$total server" + (if (total == 1) "" else "s") + (if (behind > 0) " - \$behind behind" else ""))
                 v.setTextViewText(resId(context, "fl_healthy", "id"), text(context, "fl_healthy", "0"))
                 v.setTextViewText(resId(context, "fl_warning", "id"), text(context, "fl_warning", "0"))
                 v.setTextViewText(resId(context, "fl_offline", "id"), text(context, "fl_offline", "0"))

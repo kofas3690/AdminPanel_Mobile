@@ -1,5 +1,6 @@
 import 'health.dart';
 import 'models.dart';
+import 'panel_update.dart';
 
 /// What the Android home-screen widgets may show: the server name, a score, a level, four counts and a time. Nothing else
 /// ever leaves the app for the home screen (no address, token, hostname, alert text or service name).
@@ -61,6 +62,8 @@ Map<String, String> buildWidgetData(List<FleetEntry> entries, {String? activeId,
     'hw_name': name, 'hw_score': '$score', 'hw_level': level,
     'fl_total': '${c.total}', 'fl_healthy': '${c.healthy}', 'fl_warning': '${c.warning}', 'fl_offline': '${c.offline}', 'fl_alerts': '${c.alerts}',
     'fl_time': '$nowEpoch',
+    // 0.40.1: how many run an older AdminPanel than the newest any of them runs or knows is out (a count only)
+    'fl_behind': '${entries.where((e) => panelBehind(e.update, newestPanel(entries.map((x) => x.update)))).length}',
   };
 }
 
@@ -68,5 +71,5 @@ Map<String, String> buildWidgetData(List<FleetEntry> entries, {String? activeId,
 const emptyWidgetData = <String, String>{
   'rs_cpu': '-1', 'rs_cpu_text': '', 'rs_mem': '-1', 'rs_mem_text': '', 'rs_disk': '-1', 'rs_disk_text': '',
   'hw_name': '', 'hw_score': '-1', 'hw_level': 'none',
-  'fl_total': '0', 'fl_healthy': '0', 'fl_warning': '0', 'fl_offline': '0', 'fl_alerts': '0', 'fl_time': '0',
+  'fl_total': '0', 'fl_healthy': '0', 'fl_warning': '0', 'fl_offline': '0', 'fl_alerts': '0', 'fl_time': '0', 'fl_behind': '0',
 };

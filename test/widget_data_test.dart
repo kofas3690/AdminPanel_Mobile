@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:adminpanel_mobile/health.dart';
 import 'package:adminpanel_mobile/models.dart';
+import 'package:adminpanel_mobile/panel_update.dart';
 import 'package:adminpanel_mobile/profiles.dart';
 import 'package:adminpanel_mobile/widget_data.dart';
 
@@ -58,7 +59,7 @@ void main() {
     expect(all, isNot(contains('SECRET-TOKEN')));
     expect(all, isNot(contains('10.1.2.3')));
     expect(all, isNot(contains('secret-host')));
-    expect(d.keys.toSet(), {'rs_cpu', 'rs_cpu_text', 'rs_mem', 'rs_mem_text', 'rs_disk', 'rs_disk_text', 'hw_name', 'hw_score', 'hw_level', 'fl_total', 'fl_healthy', 'fl_warning', 'fl_offline', 'fl_alerts', 'fl_time'});
+    expect(d.keys.toSet(), {'rs_cpu', 'rs_cpu_text', 'rs_mem', 'rs_mem_text', 'rs_disk', 'rs_disk_text', 'hw_name', 'hw_score', 'hw_level', 'fl_total', 'fl_healthy', 'fl_warning', 'fl_offline', 'fl_alerts', 'fl_time', 'fl_behind'});
     expect(emptyWidgetData.keys.toSet(), d.keys.toSet()); // switching off overwrites every value that was saved
   });
 
@@ -83,5 +84,17 @@ void main() {
     expect(usageText(null), '');
     expect(usageText(Usage(50, 5, 0)), '');
     expect(usageText(Usage(50, 900 * 1024 * 1024, 2 * 1024 * 1024 * 1024)), '900 MB / 2.0 GB');
+  });
+
+  test('the fleet widget counts servers behind (0.40.1), and nothing else about versions', () {
+    FleetEntry withVer(String id, String cur, [String latest = '']) {
+      final e = up(id, sum());
+      return FleetEntry(e.server, summary: e.summary, health: e.health, update: PanelUpdate(current: cur, latest: latest, newer: latest.isNotEmpty));
+    }
+    final d = buildWidgetData([withVer('a', '6.52.0'), withVer('b', '6.49.1'), withVer('c', '6.51.0', '6.52.1'), down('d')], activeId: 'a', nowEpoch: 1);
+    expect(d['fl_behind'], '3', reason: 'c knows 6.52.1 is out, so a, b and c run older ones; d is offline');
+    expect(d.values.join(' '), isNot(contains('6.4')), reason: 'only a count reaches the widget, no version numbers');
+    expect(buildWidgetData([withVer('a', '6.52.0')], nowEpoch: 1)['fl_behind'], '0');
+    expect(emptyWidgetData['fl_behind'], '0');
   });
 }
