@@ -1,0 +1,4 @@
+## Release notes (0.44.0, needs panel 6.60.0)
+When a newer AdminPanel is out, the card at the top of **Updates** also lists *What is new since X*: each newer version (at most 5), newest first and open, with its date; tap one to open or close its notes, and **Release page** opens it on GitHub. The notes are plain text (selectable), never HTML. A version only apt offers says its notes are on the release page. An older panel shows the card without notes. Code: `lib/release_notes.dart`, `lib/updates_page.dart`; tests in `test/release_notes_test.dart` (fixture `release_notes_660` from the panel's own code).
+
+**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file (if the install says NO_MATCHING_ABIS, use the other one). Open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.
