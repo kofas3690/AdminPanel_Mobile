@@ -1,0 +1,75 @@
+{
+ "body": {
+  "data": {
+   "busy": [
+    {
+     "command": "apt install ./adminpanel/dist/adminpanel_6.52.0_all.deb",
+     "hint": "It was paused (Ctrl+Z) in terminal pts/2 and keeps the lock while paused. In that terminal type fg, then answer it or press Ctrl+C.",
+     "kind": "stopped",
+     "locks": [
+      "dpkg frontend",
+      "dpkg",
+      "downloads"
+     ],
+     "pid": 103,
+     "program": "apt",
+     "seconds": 600,
+     "started_by": "kofas",
+     "stopped": true,
+     "tty": "pts/2",
+     "user": "root"
+    },
+    {
+     "command": "apt-get -y upgrade",
+     "hint": "The panel's own update job.",
+     "kind": "panel",
+     "locks": [],
+     "pid": 300,
+     "program": "apt-get",
+     "seconds": 5,
+     "started_by": "",
+     "stopped": false,
+     "tty": "",
+     "user": "root"
+    },
+    {
+     "command": "",
+     "hint": "h",
+     "kind": "hidden",
+     "locks": [
+      "dpkg frontend"
+     ],
+     "pid": 4242,
+     "program": "?",
+     "seconds": null,
+     "started_by": "?",
+     "stopped": false,
+     "tty": "",
+     "user": "?"
+    },
+    {
+     "command": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "hint": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+     "kind": "busy",
+     "locks": [],
+     "pid": 7,
+     "program": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "seconds": null,
+     "started_by": "",
+     "stopped": false,
+     "tty": "tttttttttttttttt",
+     "user": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+    }
+   ],
+   "free": false
+  },
+  "ok": true,
+  "request_id": "b3710ba8911043429211ffbf75720fe5",
+  "server_time": {
+   "epoch": 1795741924,
+   "iso": "2026-11-27T01:12:04Z"
+  }
+ },
+ "request_id_header": "b3710ba8911043429211ffbf75720fe5",
+ "status": 200
+}

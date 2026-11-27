@@ -11,6 +11,7 @@ import 'vpn.dart';
 import 'packages.dart';
 import 'panel_update.dart';
 import 'snippets.dart';
+import 'apt_busy.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -193,6 +194,13 @@ class PanelClient {
   Future<PanelUpdate> panelUpdate() async {
     final o = PanelUpdate.tryParse(await _send('GET', '$_v1/panel-update'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Who is holding apt (panel 6.57.0). Looking only. An older panel answers 404, which the caller treats as "nothing to show".
+  Future<AptBusy> aptBusy() async {
+    final o = AptBusy.tryParse(await _send('GET', '$_v1/apt-busy'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about apt this app does not understand.');
     return o;
   }
 

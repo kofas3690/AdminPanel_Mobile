@@ -41,3 +41,5 @@ Is a newer AdminPanel out? (panel 6.51.0): `panel_update` (up to date) and `pane
 Terminal snippets (panel 6.54.0): `snippets`, `capabilities_snippets_654` (an administrator on a full phone) and `capabilities_snippets_readonly_654`. Produced by `termsnips.py` and `mobileapi.py` with real phone tokens.
 
 Disk health (panel 6.55.0): `disks_655`, produced by `mobiledisks.py` from a sample SMART reading (one healthy NVMe, one failing hard disk, one virtual disk, one with odd values that the panel cleans).
+
+Who is holding apt (panel 6.57.0): `apt_busy_657`, produced by `mobileaptbusy.py` from sample rows (an apt paused with Ctrl+Z in pts/2, the panel's own job, a holder this server hides, and one with odd values that the panel cleans).

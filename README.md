@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Who is holding apt (0.43.0, needs panel 6.57.0)
+When another program is using apt, the **Updates** screen starts with a box saying which one: the program and its command, its terminal (such as `pts/2`), who started it, how long it has run, which locks it holds, and what to do. It might be *Waiting for an answer*, *Paused (Ctrl+Z)*, *Installing*, *Downloading* or *Automatic updates*. It shows when the screen opens and after an update finishes or fails, and it refreshes every 5 seconds until apt is free. Everyone who may view sees it. Looking only: the phone can stop nothing. An older panel shows no box. Code: `lib/apt_busy.dart`, `lib/updates_page.dart`; tests in `test/apt_busy_test.dart` (fixture `apt_busy_657` from the panel's own code).
+
 ## Disk health (0.42.0, needs panel 6.55.0)
 **More, Disk health** shows each disk's SMART health from the panel's hourly reading, worst first: *Healthy*, *Warning signs*, *Failing*, *Asleep* or *No SMART*, with temperature, power-on time, power cycles, NVMe wear and the reasons in plain sentences. Everyone who may view sees it. Looking only: the phone never starts a reading. A *disk is failing* alert opens this screen. Code: `lib/disks.dart`, `lib/disks_page.dart`; tests in `test/disks_test.dart` (fixture `disks_655` from the panel's own code).
 

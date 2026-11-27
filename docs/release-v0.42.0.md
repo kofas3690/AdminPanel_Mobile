@@ -1,0 +1,4 @@
+## Disk health (0.42.0, needs panel 6.55.0)
+**More, Disk health** shows each disk's SMART health from the panel's hourly reading, worst first: *Healthy*, *Warning signs*, *Failing*, *Asleep* or *No SMART*, with temperature, power-on time, power cycles, NVMe wear and the reasons in plain sentences. Everyone who may view sees it. Looking only: the phone never starts a reading. A *disk is failing* alert opens this screen. Code: `lib/disks.dart`, `lib/disks_page.dart`; tests in `test/disks_test.dart` (fixture `disks_655` from the panel's own code).
+
+**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file (if the install says NO_MATCHING_ABIS, use the other one). Open it on the phone (allow installs from this source when asked), or run `adb install -r` with it over USB. Check the file with the `.sha256` next to it.

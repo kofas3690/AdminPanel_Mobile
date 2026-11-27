@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'apt_busy.dart';
 import 'confirm.dart';
 import 'models.dart';
 import 'panel_update.dart';
@@ -25,6 +26,8 @@ class _UpdatesPageState extends State<UpdatesPage> {
   RebootInfo? rb;
   ScheduleInfo? sc;
   PanelUpdate? pu; // is a newer AdminPanel out? (panel 6.51.0; null on older panels)
+  AptBusy? ab; // who is holding apt (panel 6.57.0; null on older panels)
+  Timer? abTimer;
   String? error, scheduleError;
   bool loading = true, busy = false;
   JobState? job;
@@ -36,7 +39,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
   void initState() { super.initState(); _loadAll(); _attach(); }
 
   @override
-  void dispose() { poll?.cancel(); super.dispose(); }
+  void dispose() { poll?.cancel(); abTimer?.cancel(); super.dispose(); }
 
   Future<void> _loadAll() async {
     try {
@@ -61,7 +64,58 @@ class _UpdatesPageState extends State<UpdatesPage> {
     } catch (_) {
       // an older panel has no such call: show nothing
     }
+    await _loadBusy();
     if (mounted) setState(() => loading = false);
+  }
+
+  /// Who is holding apt; while something is, look again every 5 seconds until apt is free.
+  Future<void> _loadBusy() async {
+    abTimer?.cancel();
+    try {
+      final b = await widget.client.aptBusy();
+      if (!mounted) return;
+      setState(() => ab = b);
+      if (b.others.isNotEmpty) abTimer = Timer(Duration(seconds: 5), _loadBusy);
+    } catch (_) {
+      // an older panel has no such call: show nothing
+    }
+  }
+
+  Widget _aptBusyCard(BuildContext context, AptBusy b) {
+    final c = context.c;
+    final list = b.others;
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12),
+      child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          IconBadge(Icons.lock_outline_rounded, c.warn, size: 44),
+          SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(b.headline, style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700)),
+            Text('Updates have to wait until it is done.', style: TextStyle(color: c.muted, fontSize: 13)),
+          ])),
+        ]),
+        for (final x in list) ...[
+          Divider(height: 22),
+          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(x.title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+            Pill(x.word, x.needsYou ? c.warn : c.muted),
+          ]),
+          SizedBox(height: 2),
+          Text(x.detail, style: TextStyle(color: c.muted, fontSize: 12.5)),
+          if (x.command.isNotEmpty)
+            Container(
+              margin: EdgeInsets.only(top: 6), padding: EdgeInsets.all(8), width: double.infinity,
+              decoration: BoxDecoration(color: c.code, borderRadius: BorderRadius.circular(10)),
+              child: SelectableText(x.command, style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: c.ink)),
+            ),
+          if (x.hint.isNotEmpty) Padding(padding: EdgeInsets.only(top: 6), child: Text(x.hint, style: TextStyle(color: c.ink, fontSize: 13))),
+        ],
+        SizedBox(height: 10),
+        Text('Never delete the lock files to get past this: that can break the package database. This refreshes by itself.',
+            style: TextStyle(color: c.muted, fontSize: 12)),
+      ])),
+    );
   }
 
   Widget _panelUpdateCard(BuildContext context, PanelUpdate u) {
@@ -126,7 +180,10 @@ class _UpdatesPageState extends State<UpdatesPage> {
         final j = await widget.client.job(id: id, since: since);
         if (!mounted) return;
         setState(() { log.addAll(j.lines); since = j.next; job = j; });
-        if (j.finished) { poll?.cancel(); _loadAll(); }
+        if (j.finished) {
+          poll?.cancel();
+          _loadAll(); // also asks who is holding apt, so a lock failure shows the reason
+        }
       } on ApiError catch (e) {
         if (mounted) setState(() => error = e.message);
       }
@@ -230,6 +287,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
               child: ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
                 PageHeading('Updates', subtitle: o == null ? 'Software updates and restart' : '${o.packages.length} package${o.packages.length == 1 ? '' : 's'}${running ? ' - installing now' : ''}'),
                 if (error != null) Padding(padding: EdgeInsets.only(bottom: 12), child: Notice(error!)),
+                if (ab != null && ab!.others.isNotEmpty) _aptBusyCard(context, ab!),
                 if (pu != null && pu!.newer) _panelUpdateCard(context, pu!),
                 Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
