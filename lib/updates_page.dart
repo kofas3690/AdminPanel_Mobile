@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'apt_busy.dart';
+import 'md_lite.dart';
 import 'release_notes.dart';
 import 'confirm.dart';
 import 'models.dart';
@@ -204,7 +205,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
           Container(
             width: double.infinity, padding: EdgeInsets.all(10),
             decoration: BoxDecoration(color: c.code, borderRadius: BorderRadius.circular(10)),
-            child: SelectableText(r.body, style: TextStyle(color: c.ink, fontSize: 12.5, height: 1.35)),
+            child: MdLite(r.body), // headings, lists, tables and code as such (app 0.44.1); text only, never HTML
           ),
           if (r.url.isNotEmpty)
             TextButton.icon(

@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Formatted release notes (0.44.1)
+The release notes are drawn with their headings, lists, tables, bold, italic and code (`lib/md_lite.dart`, the same rules as the panel's `mdlite.js` from 6.60.1). It only draws text: no HTML, no images, nothing fetched; a link shows as underlined text. Works with panel 6.60.0 and later. Tests in `test/md_lite_test.dart`.
+
 ## Release notes (0.44.0, needs panel 6.60.0)
 When a newer AdminPanel is out, the card at the top of **Updates** also lists *What is new since X*: each newer version (at most 5), newest first and open, with its date; tap one to open or close its notes, and **Release page** opens it on GitHub. The notes are plain text (selectable), never HTML. A version only apt offers says its notes are on the release page. An older panel shows the card without notes. Code: `lib/release_notes.dart`, `lib/updates_page.dart`; tests in `test/release_notes_test.dart` (fixture `release_notes_660` from the panel's own code).
 
