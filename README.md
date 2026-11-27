@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Release notes (0.44.0, needs panel 6.60.0)
+When a newer AdminPanel is out, the card at the top of **Updates** also lists *What is new since X*: each newer version (at most 5), newest first and open, with its date; tap one to open or close its notes, and **Release page** opens it on GitHub. The notes are plain text (selectable), never HTML. A version only apt offers says its notes are on the release page. An older panel shows the card without notes. Code: `lib/release_notes.dart`, `lib/updates_page.dart`; tests in `test/release_notes_test.dart` (fixture `release_notes_660` from the panel's own code).
+
 ## Alerts about apt (0.43.1, needs panel 6.58.0)
 The panel sends one *warning* alert when a program has held apt for 30 minutes while it needs a person (paused with Ctrl+Z, or waiting for an answer in a terminal), and one *ok* alert when it has ended. Both open the Updates screen. Since 0.43.1 they show a lock (closed while held, open when free) instead of the general bell; older app versions show them with the bell. Code: `lib/notifications_page.dart`, `isAptEvent` in `lib/apt_busy.dart`.
 

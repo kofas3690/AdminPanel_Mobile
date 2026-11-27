@@ -12,6 +12,7 @@ import 'packages.dart';
 import 'panel_update.dart';
 import 'snippets.dart';
 import 'apt_busy.dart';
+import 'release_notes.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -194,6 +195,13 @@ class PanelClient {
   Future<PanelUpdate> panelUpdate() async {
     final o = PanelUpdate.tryParse(await _send('GET', '$_v1/panel-update'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Release notes (panel 6.60.0): what is new since this server's version. Looking only; an older panel answers 404.
+  Future<ReleaseNotes> releaseNotes() async {
+    final o = ReleaseNotes.tryParse(await _send('GET', '$_v1/release-notes'));
+    if (o == null) throw const ApiError(0, 'The panel sent release notes this app does not understand.');
     return o;
   }
 

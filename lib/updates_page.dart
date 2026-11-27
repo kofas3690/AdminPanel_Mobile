@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'apt_busy.dart';
+import 'release_notes.dart';
 import 'confirm.dart';
 import 'models.dart';
 import 'panel_update.dart';
@@ -27,6 +28,8 @@ class _UpdatesPageState extends State<UpdatesPage> {
   ScheduleInfo? sc;
   PanelUpdate? pu; // is a newer AdminPanel out? (panel 6.51.0; null on older panels)
   AptBusy? ab; // who is holding apt (panel 6.57.0; null on older panels)
+  ReleaseNotes? rn; // what is new since this version (panel 6.60.0; null on older panels)
+  final Set<String> openNotes = {};
   Timer? abTimer;
   String? error, scheduleError;
   bool loading = true, busy = false;
@@ -65,6 +68,19 @@ class _UpdatesPageState extends State<UpdatesPage> {
       // an older panel has no such call: show nothing
     }
     await _loadBusy();
+    if (pu != null && pu!.newer) {
+      try {
+        final n = await widget.client.releaseNotes();
+        if (mounted) {
+          setState(() {
+            rn = n;
+            if (openNotes.isEmpty && n.newer.isNotEmpty) openNotes.add(n.newer.first.version); // the newest starts open
+          });
+        }
+      } catch (_) {
+        // an older panel has no release notes: the card shows only the link
+      }
+    }
     if (mounted) setState(() => loading = false);
   }
 
@@ -158,8 +174,51 @@ class _UpdatesPageState extends State<UpdatesPage> {
               },
               icon: Icon(Icons.open_in_new_rounded), label: Text("What's new")),
         ]),
+        if (rn != null && rn!.newer.isNotEmpty) ..._notes(context, rn!),
       ])),
     );
+  }
+
+  /// The release notes under the card (panel 6.60.0): each newer version, tap to open or close. Plain text only.
+  List<Widget> _notes(BuildContext context, ReleaseNotes n) {
+    final c = context.c;
+    return [
+      Divider(height: 24),
+      Text(n.heading, style: TextStyle(color: c.ink, fontSize: 14, fontWeight: FontWeight.w700)),
+      for (final r in n.newer) ...[
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => setState(() => openNotes.contains(r.version) ? openNotes.remove(r.version) : openNotes.add(r.version)),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Row(children: [
+              Icon(openNotes.contains(r.version) ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: c.muted, size: 20),
+              SizedBox(width: 6),
+              Text(r.version, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+              SizedBox(width: 8),
+              Expanded(child: Text(r.sub, style: TextStyle(color: c.muted, fontSize: 12), overflow: TextOverflow.ellipsis)),
+            ]),
+          ),
+        ),
+        if (openNotes.contains(r.version)) ...[
+          Container(
+            width: double.infinity, padding: EdgeInsets.all(10),
+            decoration: BoxDecoration(color: c.code, borderRadius: BorderRadius.circular(10)),
+            child: SelectableText(r.body, style: TextStyle(color: c.ink, fontSize: 12.5, height: 1.35)),
+          ),
+          if (r.url.isNotEmpty)
+            TextButton.icon(
+              onPressed: () async {
+                bool ok = false;
+                try { ok = await launchUrl(Uri.parse(r.url), mode: LaunchMode.externalApplication); } catch (_) {}
+                if (!ok) _say('Could not open the browser.');
+              },
+              icon: Icon(Icons.open_in_new_rounded, size: 18), label: Text('Release page')),
+        ],
+      ],
+      if (n.githubOff) Text('GitHub is not asked on this server, so only apt\'s version is known.', style: TextStyle(color: c.muted, fontSize: 12)),
+      if (n.githubError.isNotEmpty) Text('GitHub: ${n.githubError}.', style: TextStyle(color: c.muted, fontSize: 12)),
+    ];
   }
 
   /// If a job is already running (started from the web panel, say), follow it.
