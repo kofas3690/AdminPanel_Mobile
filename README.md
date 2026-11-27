@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Disk health (0.42.0, needs panel 6.55.0)
+**More, Disk health** shows each disk's SMART health from the panel's hourly reading, worst first: *Healthy*, *Warning signs*, *Failing*, *Asleep* or *No SMART*, with temperature, power-on time, power cycles, NVMe wear and the reasons in plain sentences. Everyone who may view sees it. Looking only: the phone never starts a reading. A *disk is failing* alert opens this screen. Code: `lib/disks.dart`, `lib/disks_page.dart`; tests in `test/disks_test.dart` (fixture `disks_655` from the panel's own code).
+
 ## Snippets (0.41.0, needs panel 6.54.0)
 Under **More, Snippets** an administrator on a full phone sees their saved Terminal snippets from the web panel (6.53.0) and taps one to copy the command, for example into an SSH app. Look and copy only: the phone cannot add, change or delete them, and it has no Terminal, so nothing runs from it. Read-only phones and other roles do not see the item. Code: `lib/snippets.dart`, `lib/snippets_page.dart`; tests in `test/snippets_test.dart`.
 

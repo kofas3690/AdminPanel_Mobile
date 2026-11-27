@@ -11,6 +11,7 @@ import 'vpn.dart';
 import 'packages.dart';
 import 'panel_update.dart';
 import 'snippets.dart';
+import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
 import 'presets.dart';
@@ -192,6 +193,13 @@ class PanelClient {
   Future<PanelUpdate> panelUpdate() async {
     final o = PanelUpdate.tryParse(await _send('GET', '$_v1/panel-update'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Disk health (panel 6.55.0): the last SMART reading. Looking only.
+  Future<DiskReport> disks() async {
+    final o = DiskReport.tryParse(await _send('GET', '$_v1/disks'));
+    if (o == null) throw const ApiError(0, 'The panel sent a disk health answer this app does not understand.');
     return o;
   }
 

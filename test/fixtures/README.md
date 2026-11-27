@@ -39,3 +39,5 @@ Software (panel 6.47.0): `packages_search_647`, `packages_plan_647`, `packages_r
 Is a newer AdminPanel out? (panel 6.51.0): `panel_update` (up to date) and `panel_update_newer` (the APT repository offers 6.52.0). Produced by `updatecheck.py` with a stand-in for apt and GitHub.
 
 Terminal snippets (panel 6.54.0): `snippets`, `capabilities_snippets_654` (an administrator on a full phone) and `capabilities_snippets_readonly_654`. Produced by `termsnips.py` and `mobileapi.py` with real phone tokens.
+
+Disk health (panel 6.55.0): `disks_655`, produced by `mobiledisks.py` from a sample SMART reading (one healthy NVMe, one failing hard disk, one virtual disk, one with odd values that the panel cleans).

@@ -1,0 +1,85 @@
+{
+ "body": {
+  "data": {
+   "checked": 1795740000,
+   "counts": {
+    "asleep": 0,
+    "failing": 1,
+    "ok": 1,
+    "unavailable": 2,
+    "warning": 0
+   },
+   "disks": [
+    {
+     "cycles": 812,
+     "device": "nvme0n1",
+     "hours": 5321,
+     "kind": "nvme",
+     "model": "Samsung SSD 980 1TB",
+     "reasons": [],
+     "size": 1000204886016,
+     "status": "ok",
+     "temp": 41,
+     "wear": 7
+    },
+    {
+     "cycles": 210,
+     "device": "sda",
+     "hours": 41230,
+     "kind": "hdd",
+     "model": "WDC WD40EFRX",
+     "reasons": [
+      "The disk reports that it is failing its own health check.",
+      "8 reallocated sectors."
+     ],
+     "size": 4000787030016,
+     "status": "failing",
+     "temp": 47,
+     "wear": null
+    },
+    {
+     "cycles": null,
+     "device": "sdb",
+     "hours": null,
+     "kind": "disk",
+     "model": "",
+     "reasons": [
+      "SMART is not available for this disk (usual for virtual and cloud disks)."
+     ],
+     "size": 0,
+     "status": "unavailable",
+     "temp": null,
+     "wear": null
+    },
+    {
+     "cycles": null,
+     "device": "sdc",
+     "hours": null,
+     "kind": "disk",
+     "model": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "reasons": [
+      "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "ok",
+      "more",
+      "more",
+      "more",
+      "more"
+     ],
+     "size": 0,
+     "status": "unavailable",
+     "temp": null,
+     "wear": null
+    }
+   ],
+   "installed": true
+  },
+  "ok": true,
+  "request_id": "31e444050c9648db855489d721d2afc6",
+  "server_time": {
+   "epoch": 1795738976,
+   "iso": "2026-11-27T00:22:56Z"
+  }
+ },
+ "request_id_header": "31e444050c9648db855489d721d2afc6",
+ "status": 200
+}

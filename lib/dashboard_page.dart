@@ -31,6 +31,7 @@ import 'ui.dart';
 import 'vpn_page.dart';
 import 'packages_page.dart';
 import 'snippets_page.dart';
+import 'disks_page.dart';
 import 'updates_page.dart';
 import 'version.dart';
 
@@ -148,6 +149,8 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openFreeSpace() => Navigator.push(context, MaterialPageRoute(builder: (_) => FreeSpacePage(
       client: client, serverName: widget.profile.name, onRevoked: _revoked, onHistory: _canHistory ? () => _openPerformance('disk') : null)));
   bool get _canPackages => (caps?.feature('packages') ?? false) && (caps?.view ?? false);
+  bool get _canDisks => (caps?.feature('disk_health') ?? false) && (caps?.view ?? false);
+  void _openDisks() => Navigator.push(context, MaterialPageRoute(builder: (_) => DisksPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canSnippets => (caps?.feature('snippets') ?? false) && (caps?.snippets ?? false);
   void _openSnippets() => Navigator.push(context, MaterialPageRoute(builder: (_) => SnippetsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   void _openPackages() => Navigator.push(context, MaterialPageRoute(builder: (_) => PackagesPage(
@@ -213,6 +216,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canRecords) _openRecords();
       case 'vpn':
         if (_canVpn) _openVpn();
+      case 'disks':
+        if (_canDisks) _openDisks();
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
       default:
@@ -319,6 +324,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canPresets) MoreItem(Icons.terminal_rounded, 'Command presets', 'Quick commands set up on the server', _openPresets, color: context.c.brand),
         if (_canSnippets) MoreItem(Icons.content_copy_rounded, 'Snippets', 'Your Terminal snippets, to copy', _openSnippets, color: context.c.brand),
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
+        if (_canDisks) MoreItem(Icons.storage_rounded, 'Disk health', 'SMART health, temperature and wear of each disk', _openDisks, color: context.c.ok),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),
         if (_canVpn) MoreItem(Icons.vpn_lock_rounded, 'VPN', 'Devices and servers on the Quick VPN', _openVpn, color: context.c.ok),
         if (_canHistory) MoreItem(Icons.show_chart_rounded, 'Performance', 'CPU, memory, disk and load over time', _openPerformance, color: const Color(0xFF7C3AED)),
