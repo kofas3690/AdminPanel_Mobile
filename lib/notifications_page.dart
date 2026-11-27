@@ -95,6 +95,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'disk_high' || 'disk_health' => Icons.storage_rounded, 'memory_high' || 'cpu_high' => Icons.memory_rounded,
         'security_updates' || 'updates_installed' => Icons.system_update_alt_rounded, 'reboot_required' => Icons.restart_alt_rounded,
         'certificate_expiring' => Icons.verified_user_rounded,
+        'apt_held' => Icons.lock_outline_rounded, 'apt_free' => Icons.lock_open_rounded, // panel 6.58.0
         'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded,
         final t when isVpnEvent(t) => Icons.vpn_lock_rounded,
         _ => Icons.notifications_rounded,

@@ -5,6 +5,9 @@ import 'models.dart';
 const aptBusyKinds = ['panel', 'automatic', 'stopped', 'installing', 'downloading', 'waiting', 'busy', 'hidden'];
 const aptLockNames = ['dpkg frontend', 'dpkg', 'package lists', 'downloads'];
 
+/// The alerts about apt (panel 6.58.0): held for 30 minutes by a program that needs a person, and free again.
+bool isAptEvent(String type) => type == 'apt_held' || type == 'apt_free';
+
 String _cap(Object? v, int n) => v is String ? (v.length > n ? v.substring(0, n) : v) : '';
 
 class AptHolder {

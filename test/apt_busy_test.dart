@@ -62,6 +62,13 @@ void main() {
     expect(aptAge(7300), 'for 2 h 1 min');
   });
 
+  test('the apt alerts (panel 6.58.0)', () {
+    expect(isAptEvent('apt_held'), isTrue);
+    expect(isAptEvent('apt_free'), isTrue);
+    expect(isAptEvent('apt'), isFalse);
+    expect(isAptEvent('disk_health'), isFalse);
+  });
+
   test('at most 16 rows', () {
     final b = AptBusy.tryParse(env({'busy': [for (var i = 0; i < 30; i++) {'pid': i, 'kind': 'busy'}]}))!;
     expect(b.busy.length, 16);
