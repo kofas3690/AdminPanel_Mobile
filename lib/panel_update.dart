@@ -5,11 +5,46 @@ import 'models.dart';
 final panelVersionRe = RegExp(r'^\d{1,4}\.\d{1,4}\.\d{1,4}$');
 const panelReleasesUrl = 'https://github.com/kofas3690/AdminPanel/releases';
 
+/// The last update started from a phone on that server (panel 6.62.0, contract section 32; app 0.45.0).
+class SelfRun {
+  final String state; // none | running | done | failed
+  final String step, words, from, version, error, by;
+  final List<String> tail;
+  const SelfRun({this.state = 'none', this.step = '', this.words = '', this.from = '', this.version = '', this.error = '', this.by = '', this.tail = const []});
+
+  static SelfRun? tryParse(Object? j) {
+    if (j is! Map) return null;
+    String s(String k, [int n = 300]) => j[k] is String ? ((j[k] as String).length > n ? (j[k] as String).substring(0, n) : j[k] as String) : '';
+    final st = s('state', 10);
+    if (!const ['none', 'running', 'done', 'failed'].contains(st)) return null;
+    return SelfRun(
+      state: st, step: const ['update', 'upgrade'].contains(s('step', 10)) ? s('step', 10) : '', words: s('words', 80),
+      from: panelVersionRe.hasMatch(s('from', 20)) ? s('from', 20) : '', version: panelVersionRe.hasMatch(s('version', 20)) ? s('version', 20) : '',
+      error: s('error'), by: s('by', 64),
+      tail: [for (final x in (j['tail'] is List ? j['tail'] as List : const [])) if (x is String) x.length > 300 ? x.substring(0, 300) : x].take(15).toList(),
+    );
+  }
+
+  bool get running => state == 'running';
+
+  /// One line for the Fleet overview card.
+  String get line => switch (state) {
+        'running' => '${words.isEmpty ? 'Updating' : words}...',
+        'done' => version.isEmpty ? 'Updated.' : 'Updated to $version.',
+        'failed' => error.isEmpty ? 'The update failed.' : error,
+        _ => '',
+      };
+}
+
 class PanelUpdate {
   final String current, latest, source, url, how;
   final bool newer;
   final int? checked;
-  const PanelUpdate({this.current = '', this.latest = '', this.newer = false, this.source = '', this.url = '', this.how = '', this.checked});
+  final String host; // the server's own name, typed to confirm an update (panel 6.62.0)
+  final bool canUpdate, needsApproval; // whether this phone may update it from Fleet overview, or must ask for an approval
+  final SelfRun? run;
+  const PanelUpdate({this.current = '', this.latest = '', this.newer = false, this.source = '', this.url = '', this.how = '', this.checked,
+      this.host = '', this.canUpdate = false, this.needsApproval = false, this.run});
 
   static PanelUpdate? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -28,6 +63,10 @@ class PanelUpdate {
       url: (url == panelReleasesUrl || url.startsWith('$panelReleasesUrl/')) && url.length < 200 && !url.contains('..') ? url : '',
       how: how.length <= 600 ? how : '',
       checked: d['checked'] is int ? d['checked'] as int : null,
+      host: s('host').length <= 64 && RegExp(r'^[A-Za-z0-9][A-Za-z0-9.-]*$').hasMatch(s('host')) ? s('host') : '',
+      canUpdate: d['can_update'] == true,
+      needsApproval: d['needs_approval'] == true,
+      run: SelfRun.tryParse(d['run']),
     );
   }
 

@@ -45,3 +45,5 @@ Disk health (panel 6.55.0): `disks_655`, produced by `mobiledisks.py` from a sam
 Who is holding apt (panel 6.57.0): `apt_busy_657`, produced by `mobileaptbusy.py` from sample rows (an apt paused with Ctrl+Z in pts/2, the panel's own job, a holder this server hides, and one with odd values that the panel cleans).
 
 Release notes (panel 6.60.0): `release_notes_660`, produced by `updatecheck.py` from sample releases (an apt-only 6.61.0 and a GitHub 6.60.0 whose long notes the panel cuts at 4000 characters).
+
+Update from the phone (panel 6.62.0): `panel_update_run_662`, `GET /panel-update` from `updatecheck.py` and `mobileselfupdate.py` after an update an operator's phone started (the job simulated).

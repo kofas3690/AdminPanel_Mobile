@@ -198,6 +198,17 @@ class PanelClient {
     return o;
   }
 
+  /// Update this server from the phone (panel 6.62.0): refresh its package lists, then install its updates. [host] is typed by the person.
+  Future<void> runPanelUpdate(String key, String host) =>
+      _send('POST', '$_v1/panel-update/run', headers: {'Idempotency-Key': key}, body: {'confirm': host});
+
+  /// How that update is going. Asked again while it runs; the panel restarts during it, so a failed ask is not the end.
+  Future<SelfRun> panelUpdateRun() async {
+    final o = SelfRun.tryParse(envelopeData(await _send('GET', '$_v1/panel-update/run')));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
   /// Release notes (panel 6.60.0): what is new since this server's version. Looking only; an older panel answers 404.
   Future<ReleaseNotes> releaseNotes() async {
     final o = ReleaseNotes.tryParse(await _send('GET', '$_v1/release-notes'));

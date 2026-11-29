@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Update a server from Fleet overview (0.45.0, needs panel 6.62.0)
+A server that runs an older AdminPanel gets **Update now** in Fleet overview: the usual confirmation sheet (type the server's host name, then fingerprint or screen lock when switched on), then that server refreshes its package lists and installs its updates by itself, AdminPanel included. The card shows *Refreshing the package lists...*, *Installing the updates...*, then *Updated to X* or why it failed (with the last lines). The panel restarts during the install, so a failed look is simply tried again a few seconds later; the server goes on if the app is closed. Operators and administrators on a full phone; when that server makes installing updates approval-only for phones, the button is **Ask for approval to update** instead. Code: `lib/fleet_page.dart`, `SelfRun` in `lib/panel_update.dart`; tests in `test/panel_update_run_test.dart` (fixture `panel_update_run_662`).
+
 ## Formatted release notes (0.44.1)
 The release notes are drawn with their headings, lists, tables, bold, italic and code (`lib/md_lite.dart`, the same rules as the panel's `mdlite.js` from 6.60.1). It only draws text: no HTML, no images, nothing fetched; a link shows as underlined text. Works with panel 6.60.0 and later. Tests in `test/md_lite_test.dart`.
 

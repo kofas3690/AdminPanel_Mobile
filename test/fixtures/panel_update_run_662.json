@@ -1,0 +1,36 @@
+{
+ "body": {
+  "data": {
+   "can_update": true,
+   "checked": null,
+   "current": "unknown",
+   "host": "vm",
+   "how": "",
+   "latest": "",
+   "needs_approval": false,
+   "newer": false,
+   "run": {
+    "by": "ops",
+    "error": "",
+    "finished": 1795906393,
+    "from": "6.61.0",
+    "started": 1795906393,
+    "state": "done",
+    "step": "upgrade",
+    "tail": [],
+    "version": "6.61.0",
+    "words": "Done"
+   },
+   "source": "",
+   "url": "https://github.com/kofas3690/AdminPanel/releases"
+  },
+  "ok": true,
+  "request_id": "e213637029d542439aec6fcbfc063f6f",
+  "server_time": {
+   "epoch": 1795906393,
+   "iso": "2026-11-28T22:53:13Z"
+  }
+ },
+ "request_id_header": "e213637029d542439aec6fcbfc063f6f",
+ "status": 200
+}

@@ -317,7 +317,7 @@ class _DashboardPageState extends State<DashboardPage> {
       MoreSection('Server', [
         MoreItem(Icons.dns_rounded, 'Servers', '${widget.manager.servers.length} paired - manage, rename, re-pair', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ManageServersPage(manager: widget.manager)))),
         MoreItem(Icons.shield_outlined, 'Connection', 'Pinned certificate - ${_pairing.host}', _connectionSheet, color: context.c.ok, badge: 'secure'),
-        if (many) MoreItem(Icons.grid_view_rounded, 'Fleet overview', 'All servers at a glance', () => Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager)))),
+        if (many) MoreItem(Icons.grid_view_rounded, 'Fleet overview', 'All servers at a glance', () => Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager, safety: widget.safety)))),
         if (s != null) MoreItem(Icons.favorite_rounded, 'Health score', 'Why it is ${healthScore(s!).score}', _openHealth, color: context.c.ok),
         MoreItem(Icons.system_update_alt_rounded, 'Updates', 'Install updates, schedule a restart', _openUpdates),
         if (_canPackages) MoreItem(Icons.apps_rounded, 'Software', (caps?.packagesChange ?? false) ? 'Find, install and remove packages' : 'Find packages', _openPackages, color: context.c.brand),
