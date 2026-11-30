@@ -1,4 +1,5 @@
 import 'api.dart';
+import 'clock.dart';
 import 'fleet_schedule.dart';
 import 'health.dart';
 import 'panel_update.dart';
@@ -10,15 +11,22 @@ Future<FleetEntry> loadFleetEntry(ServerProfile s) async {
   final c = PanelClient(s.pairing.host, s.pairing.fingerprint, token: s.pairing.token);
   try {
     final d = await c.summary();
-    PanelUpdate? u;
-    try {
-      u = await c.panelUpdate().timeout(const Duration(seconds: 8)); // panel 6.51.0 or newer; older ones: no version shown
-    } catch (_) {}
-    FleetSchedule? sch;
-    try {
-      sch = await c.fleetSchedule().timeout(const Duration(seconds: 8)); // panel 6.64.0 or newer
-    } catch (_) {}
-    return FleetEntry(s, summary: d, health: healthScore(d), update: u, schedule: sch);
+    // The extras are asked at the same time (app 0.48.0), so a slow one costs 8 seconds at most, not 8 each.
+    Future<T?> opt<T>(Future<T> f) async {
+      try {
+        return await f.timeout(const Duration(seconds: 8));
+      } catch (_) {
+        return null;
+      }
+    }
+    final t0 = DateTime.now().millisecondsSinceEpoch;
+    final uF = opt(c.panelUpdate()); // panel 6.51.0 or newer; older ones: no version shown
+    final schF = opt(c.fleetSchedule()); // panel 6.64.0 or newer
+    final clkF = opt(c.clock()); // panel 6.66.0 or newer
+    final u = await uF, sch = await schF, clk = await clkF;
+    final t1 = DateTime.now().millisecondsSinceEpoch;
+    return FleetEntry(s, summary: d, health: healthScore(d), update: u, schedule: sch, clock: clk,
+        clockSkew: clk == null ? null : clockSkewFrom(clk.now, t0, t1));
   } on ApiError catch (e) {
     return FleetEntry(s, problem: e.unauthorised ? 'revoked' : 'offline');
   } catch (_) {

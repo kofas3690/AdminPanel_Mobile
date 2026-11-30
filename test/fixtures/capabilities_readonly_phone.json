@@ -3,65 +3,27 @@
   "data": {
    "api_version": 1,
    "capabilities": {
-    "approval_decide": false,
-    "approval_needed_backup": false,
-    "approval_needed_updates": false,
-    "approval_request": false,
     "audit_view": false,
-    "backup_delete": false,
     "backup_run": false,
-    "clock_fix": false,
-    "fleet_schedule": false,
-    "maintenance": false,
     "notifications": true,
-    "packages_change": false,
-    "presets_edit": false,
-    "presets_run": false,
-    "push_info": false,
     "reboot_now": false,
     "restart_schedule": false,
-    "restore": false,
     "service_actions": false,
-    "snippets": false,
-    "temp_access": false,
     "updates_run": false,
     "view": true
    },
    "features": {
-    "approvals": true,
-    "apt_busy": true,
-    "audit": true,
-    "backup_check": true,
-    "backup_delete": true,
-    "backups": true,
-    "clock": true,
-    "disk_health": true,
-    "distro": true,
-    "fleet_schedule": true,
-    "freespace": true,
-    "instant_alerts": true,
-    "maintenance": true,
+    "audit": false,
+    "backups": false,
+    "maintenance": false,
     "metrics_history": true,
     "notifications": true,
-    "packages": true,
-    "panel_update": true,
-    "panel_update_run": true,
-    "presets": true,
-    "presets_edit": true,
-    "push": true,
-    "release_notes": true,
-    "restore": true,
-    "server_status": false,
-    "service_dependents": true,
-    "snippets": true,
-    "temp_access": true,
-    "timeline": true,
-    "vpn": true
+    "server_status": false
    },
    "identity": {
     "effective_role": "viewer",
     "phone": {
-     "id": "5df6ececfcbd",
+     "id": "77f2053b8669",
      "read_only": true
     },
     "role": "admin",
@@ -75,15 +37,15 @@
    },
    "min_api_version": 1,
    "min_app_version": "0.6.0",
-   "server_version": "unknown"
+   "server_version": "6.6.0"
   },
   "ok": true,
-  "request_id": "3c79fd7436c74b838c71e07adc6af97b",
+  "request_id": "fdebc47f0e3a464ea2b4fd77f52c2b45",
   "server_time": {
-   "epoch": 1796077383,
-   "iso": "2026-11-30T22:23:03Z"
+   "epoch": 1795147558,
+   "iso": "2026-11-20T04:05:58Z"
   }
  },
- "request_id_header": "3c79fd7436c74b838c71e07adc6af97b",
+ "request_id_header": "fdebc47f0e3a464ea2b4fd77f52c2b45",
  "status": 200
 }

@@ -4,7 +4,7 @@ import 'models.dart';
 import 'notify.dart';
 import 'ui.dart';
 import 'vpn.dart' show isVpnEvent;
-import 'clock.dart' show isClockEvent;
+import 'clock.dart' show isClockEvent, isFleetClockEvent;
 import 'version.dart';
 
 enum AlertFilter { all, critical, warning, info, unread }
@@ -97,7 +97,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'security_updates' || 'updates_installed' => Icons.system_update_alt_rounded, 'reboot_required' => Icons.restart_alt_rounded,
         'certificate_expiring' => Icons.verified_user_rounded,
         'apt_held' => Icons.lock_outline_rounded, 'apt_free' => Icons.lock_open_rounded, // panel 6.58.0
-        final t when isClockEvent(t) => Icons.update_disabled_rounded, // panel 6.65.0
+        final t when isClockEvent(t) || isFleetClockEvent(t) => Icons.update_disabled_rounded, // panel 6.65.0 and 6.67.0
         'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded,
         final t when isVpnEvent(t) => Icons.vpn_lock_rounded,
         _ => Icons.notifications_rounded,

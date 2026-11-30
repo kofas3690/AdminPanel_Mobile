@@ -9,9 +9,9 @@
      "title": "/opt/claude-code is 93% full"
     },
     {
-     "detail": "Backups are set to run daily, but the last good one is 22 days old. Check that the machine is on at the scheduled hour (03:00) and that the backup destination is available.",
+     "detail": "Backups are set to run daily, but the last good one is 10 days old. Check that the machine is on at the scheduled hour (03:00) and that the backup destination is available.",
      "severity": "warning",
-     "title": "No backup for 22 days"
+     "title": "No backup for 10 days"
     }
    ],
    "warning": 2
@@ -29,9 +29,9 @@
   "cpu_cores": 2,
   "cpu_percent": 0.0,
   "disk": {
-   "percent": 36.2,
+   "percent": 32.7,
    "total": 270553174016,
-   "used": 16272338944
+   "used": 14680948736
   },
   "hostname": "vm",
   "ips": [
@@ -41,22 +41,22 @@
    }
   ],
   "load": [
-   0.90283203125,
-   0.22265625,
-   0.07373046875
+   1.25927734375,
+   0.51220703125,
+   0.19140625
   ],
   "mem": {
-   "percent": 7.1,
-   "total": 8413396992,
-   "used": 598937600
+   "percent": 7.3,
+   "total": 8413847552,
+   "used": 617271296
   },
   "net": {
-   "rx": 773154,
-   "tx": 4577003
+   "rx": 508000,
+   "tx": 35704563
   },
   "os": "Ubuntu 24.04.5 LTS",
   "phone": {
-   "id": "f21958fe027a",
+   "id": "7d94b9523ff6",
    "read_only": false
   },
   "reboot": {
@@ -70,8 +70,8 @@
    "total": 0,
    "used": 0
   },
-  "time": 1796077383.773359,
-  "uptime": 158
+  "time": 1795083845.8053286,
+  "uptime": 190
  },
  "request_id_header": null,
  "status": 200

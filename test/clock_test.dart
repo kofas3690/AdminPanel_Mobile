@@ -58,9 +58,11 @@ void main() {
   test('the clock alerts and the capability', () {
     expect(isClockEvent('clock_wrong') && isClockEvent('clock_ntp_off') && isClockEvent('clock_unsynced'), isTrue);
     expect(isClockEvent('apt_held'), isFalse);
-    final caps = Capabilities.tryParse(body('capabilities_operator_phone'))!;
+    // the shape a 6.66.0 panel sends (the capabilities_* fixtures stay as recorded from older panels)
+    final caps = Capabilities.tryParse(env({'capabilities': {'view': true, 'clock_fix': true}, 'features': {'clock': true}}))!;
     expect(caps.clockFix, isTrue);
     expect(caps.feature('clock'), isTrue);
-    expect(Capabilities.tryParse(body('capabilities_readonly_phone'))!.clockFix, isFalse);
+    expect(Capabilities.tryParse(env({'capabilities': {'view': true}, 'features': {}}))!.clockFix, isFalse);
+    expect(Capabilities.tryParse(body('capabilities_operator_phone'))!.feature('clock'), isFalse); // an older panel
   });
 }

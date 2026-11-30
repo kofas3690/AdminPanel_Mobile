@@ -226,6 +226,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canDisks) _openDisks();
       case 'clock':
         if (_canClock) _openClock();
+      case 'fleet': // panel 6.67.0: another server's clock is off
+        Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager, safety: widget.safety)));
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
       default:

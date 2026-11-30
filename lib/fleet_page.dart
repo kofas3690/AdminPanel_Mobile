@@ -5,6 +5,7 @@ import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
 import 'fleet.dart';
 import 'fleet_schedule.dart';
+import 'clock.dart' show clockFar;
 import 'health.dart';
 import 'models.dart' show formatUptime;
 import 'panel_update.dart';
@@ -363,6 +364,7 @@ class _FleetPageState extends State<FleetPage> {
     final c = context.c;
     final newest = newestPanel(entries.map((e) => e.update));
     final behind = entries.where((e) => panelBehind(e.update, newest)).length;
+    final clockOff = entries.where((e) => e.clockLine != null).length;
     return Scaffold(
       appBar: AppBar(title: const Text('Fleet overview')),
       body: RefreshIndicator(
@@ -379,6 +381,10 @@ class _FleetPageState extends State<FleetPage> {
           if (behind > 0)
             Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(
                 '$behind server${behind == 1 ? ' runs' : 's run'} an older AdminPanel than $newest. Update now updates one where you may; otherwise open it and go to Updates.',
+                color: c.warn)),
+          if (clockOff > 0)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(
+                '$clockOff server${clockOff == 1 ? ' has a clock' : 's have clocks'} that ${clockOff == 1 ? 'is' : 'are'} wrong or more than ${clockFar ~/ 60} minutes from this phone\'s. Sign-in codes fail there.',
                 color: c.warn)),
           ..._batchParts(context, newest),
           if (loading && entries.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
@@ -453,6 +459,11 @@ class _FleetPageState extends State<FleetPage> {
                     style: TextStyle(color: panelBehind(e.update, newest) ? c.warn : c.muted, fontSize: 12.5, fontWeight: panelBehind(e.update, newest) ? FontWeight.w700 : FontWeight.w400))),
               if (h != null && h.reasons.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(h.reasons.take(3).join('. '), style: TextStyle(color: c.muted, fontSize: 12.5))),
               ..._updateParts(context, e, newest),
+              if (e.clockLine != null) Padding(padding: const EdgeInsets.only(top: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.update_disabled_rounded, size: 18, color: c.warn),
+                const SizedBox(width: 8),
+                Expanded(child: Text('${e.clockLine!}. Sign-in codes fail there: open it, then More, Clock.', style: TextStyle(color: c.warn, fontSize: 12.5, fontWeight: FontWeight.w600))),
+              ])),
               ..._scheduleParts(context, e),
             ])),
             const SizedBox(width: 8),

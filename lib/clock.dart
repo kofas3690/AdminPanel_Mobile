@@ -96,3 +96,24 @@ class ClockFixed {
     return ClockFixed(a, c);
   }
 }
+
+/// More than this many seconds apart, sign-in codes fail (the panel uses the same 2 minutes).
+const clockFar = 120;
+
+/// The fleet clock alert (panel 6.67.0): another server on that server's Servers page has a clock that is off. It opens Fleet overview.
+bool isFleetClockEvent(String type) => type == 'fleet_clock';
+
+/// Seconds the server's clock ([serverNow], from its answer) is ahead of this phone's, taking the middle of the request
+/// ([t0Ms] to [t1Ms], this phone's milliseconds) as the moment it answered. null when the server sent no time, or the
+/// request took so long (over 10 s) that the answer says little.
+int? clockSkewFrom(int? serverNow, int t0Ms, int t1Ms) {
+  if (serverNow == null || serverNow <= 0 || t1Ms < t0Ms || t1Ms - t0Ms > 10000) return null;
+  return (serverNow - (t0Ms + t1Ms) / 2000).round();
+}
+
+/// "5 h 5 min behind", "3 min ahead of", "30 s behind"
+String skewWords(int s) {
+  final a = s.abs();
+  final amount = a < 120 ? '$a s' : a < 7200 ? '${a ~/ 60} min' : '${a ~/ 3600} h ${a % 3600 ~/ 60} min';
+  return '$amount ${s < 0 ? 'behind' : 'ahead of'}';
+}

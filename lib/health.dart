@@ -1,3 +1,4 @@
+import 'clock.dart';
 import 'fleet_schedule.dart';
 import 'models.dart';
 import 'panel_update.dart';
@@ -56,7 +57,20 @@ class FleetEntry {
   final String? problem; // 'offline' | 'revoked' | a short reason; null when the summary is there
   final PanelUpdate? update; // the panel's version and the newest it knows (panel 6.51.0); null on older panels (app 0.40.0)
   final FleetSchedule? schedule; // its scheduled updates of other servers (panel 6.64.0); null on older panels (app 0.46.0)
-  const FleetEntry(this.server, {this.summary, this.health, this.problem, this.update, this.schedule});
+  final ClockHealth? clock; // its clock (panel 6.66.0); null on older panels (app 0.48.0)
+  final int? clockSkew; // seconds its clock is ahead of this phone's (negative: behind); null when unknown
+  const FleetEntry(this.server, {this.summary, this.health, this.problem, this.update, this.schedule, this.clock, this.clockSkew});
+
+  /// What is wrong with its clock, in one line, or null: the server's own verdict first; otherwise more than 2 minutes from
+  /// this phone's clock (phones keep the network's time, so the server is the likely one to be wrong).
+  String? get clockLine {
+    final k = clock;
+    if (k == null || !reachable) return null;
+    if (k.hasProblem) return k.title.isNotEmpty ? k.title : k.word;
+    final s = clockSkew;
+    if (s != null && s.abs() > clockFar) return 'Its clock is ${skewWords(s)} this phone\'s';
+    return null;
+  }
 
   bool get reachable => summary != null;
 
