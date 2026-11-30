@@ -18,6 +18,17 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Clock (0.47.0, needs panel 6.66.0)
+**More, Clock** shows whether the server's clock is right. Sign-in codes (two-step verification) fail while it is wrong:
+- whether network time has synchronized it, and with which service;
+- how many of chrony's time servers are usable;
+- how far it is from the hardware clock;
+- what is wrong, with the fix.
+
+Operators and administrators on a full phone get **Restart network time** and, while the clock is not synchronized, **Set the clock from the hardware clock**. Both go through the usual confirmation sheet, then fingerprint or screen lock when that is switched on. The clock alerts (`clock_wrong`, `clock_ntp_off`, `clock_unsynced`, panel 6.65.0) show a clock icon and open this screen.
+
+Code: `lib/clock.dart`, `lib/clock_page.dart`. Tests: `test/clock_test.dart`, with the fixtures `clock_far_666`, `clock_fix_666` and `clock_ok_666` from the panel's own code.
+
 ## Scheduled updates in Fleet overview (0.46.0, needs panel 6.64.0)
 A server that manages others (servers on its remote list) or has a schedule switched on shows a line under its card: *Scheduled updates of its servers: Sunday at 03:00 (GMT)*, the next run in the phone's own time, *Updating 2 of 3: hub* while a run goes on, or how the last run went. Tap it: an administrator on a full phone can switch it on or off and pick the day and time (24-hour); anyone else is told only an administrator can. The change carries an Idempotency-Key and is in that server's audit log. Code: `lib/fleet_schedule.dart`, `lib/fleet_page.dart`; tests in `test/fleet_schedule_test.dart` (fixture `fleet_schedule_664`).
 

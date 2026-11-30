@@ -13,6 +13,8 @@ import 'records_page.dart';
 import 'confirm.dart';
 import 'fleet_page.dart';
 import 'freespace_page.dart';
+import 'clock.dart' show isClockEvent;
+import 'clock_page.dart';
 import 'health.dart';
 import 'health_page.dart';
 import 'more_page.dart';
@@ -150,6 +152,9 @@ class _DashboardPageState extends State<DashboardPage> {
       client: client, serverName: widget.profile.name, onRevoked: _revoked, onHistory: _canHistory ? () => _openPerformance('disk') : null)));
   bool get _canPackages => (caps?.feature('packages') ?? false) && (caps?.view ?? false);
   bool get _canDisks => (caps?.feature('disk_health') ?? false) && (caps?.view ?? false);
+  bool get _canClock => (caps?.feature('clock') ?? false) && (caps?.view ?? false);
+  void _openClock() => Navigator.push(context, MaterialPageRoute(builder: (_) => ClockPage(
+      client: client, serverName: widget.profile.name, canFix: caps?.clockFix ?? false, guard: _guard, onRevoked: _revoked)));
   void _openDisks() => Navigator.push(context, MaterialPageRoute(builder: (_) => DisksPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canSnippets => (caps?.feature('snippets') ?? false) && (caps?.snippets ?? false);
   void _openSnippets() => Navigator.push(context, MaterialPageRoute(builder: (_) => SnippetsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
@@ -201,6 +206,7 @@ class _DashboardPageState extends State<DashboardPage> {
   /// An alert opened from the list: go to the screen it is about (the panel checks the rights again on every action).
   void _openEvent(AppEvent e) {
     if (e.type == 'disk_high' && _canFreeSpace) { _openFreeSpace(); return; } // a full disk: what could give space back, with the history one tap away
+    if (isClockEvent(e.type) && _canClock) { _openClock(); return; } // panel 6.65.0 sends no screen; 6.66.0 sends 'clock'
     switch (e.screen) {
       case 'service':
         Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, dependents: _canDependents, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
@@ -218,6 +224,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canVpn) _openVpn();
       case 'disks':
         if (_canDisks) _openDisks();
+      case 'clock':
+        if (_canClock) _openClock();
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
       default:
@@ -325,6 +333,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canSnippets) MoreItem(Icons.content_copy_rounded, 'Snippets', 'Your Terminal snippets, to copy', _openSnippets, color: context.c.brand),
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
         if (_canDisks) MoreItem(Icons.storage_rounded, 'Disk health', 'SMART health, temperature and wear of each disk', _openDisks, color: context.c.ok),
+        if (_canClock) MoreItem(Icons.schedule_rounded, 'Clock', 'Is the time right? Sign-in codes need it', _openClock, color: context.c.brand),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),
         if (_canVpn) MoreItem(Icons.vpn_lock_rounded, 'VPN', 'Devices and servers on the Quick VPN', _openVpn, color: context.c.ok),
         if (_canHistory) MoreItem(Icons.show_chart_rounded, 'Performance', 'CPU, memory, disk and load over time', _openPerformance, color: const Color(0xFF7C3AED)),

@@ -268,6 +268,7 @@ class Capabilities {
   final bool pushInfo; // how to subscribe to push alerts (panel 6.12.0, admins on a full phone)
   final bool snippets; // look at and copy your Terminal snippets (panel 6.54.0, admins on a full phone)
   final bool fleetSchedule; // change the scheduled updates of the servers (panel 6.64.0, admins on a full phone)
+  final bool clockFix; // restart network time, set the clock from the hardware clock (panel 6.66.0, operators and admins on a full phone)
   final Map<String, bool> features;
   final int? serverEpoch;
   final bool legacy; // true when the panel is older than 6.4.0 and the answer was guessed from the role
@@ -277,7 +278,7 @@ class Capabilities {
     this.view = true, this.serviceActions = false, this.updatesRun = false, this.restartSchedule = false,
     this.backupRun = false, this.rebootNow = false, this.auditView = false, this.maintenance = false, this.features = const {},
     this.approvalRequest = false, this.approvalDecide = false, this.approvalNeededUpdates = false, this.approvalNeededBackup = false,
-    this.presetsRun = false, this.tempAccess = false, this.pushInfo = false, this.snippets = false, this.fleetSchedule = false, this.presetsEdit = false, this.restore = false, this.backupDelete = false, this.packagesChange = false,
+    this.presetsRun = false, this.tempAccess = false, this.pushInfo = false, this.snippets = false, this.fleetSchedule = false, this.clockFix = false, this.presetsEdit = false, this.restore = false, this.backupDelete = false, this.packagesChange = false,
     this.serverEpoch, this.legacy = false,
   });
 
@@ -305,7 +306,7 @@ class Capabilities {
       view: c['view'] != false, serviceActions: b('service_actions'), updatesRun: b('updates_run'),
       restartSchedule: b('restart_schedule'), backupRun: b('backup_run'), rebootNow: b('reboot_now'), auditView: b('audit_view'), maintenance: b('maintenance'),
       approvalRequest: b('approval_request'), approvalDecide: b('approval_decide'), approvalNeededUpdates: b('approval_needed_updates'), approvalNeededBackup: b('approval_needed_backup'),
-      presetsRun: b('presets_run'), tempAccess: b('temp_access'), pushInfo: b('push_info'), snippets: b('snippets'), fleetSchedule: b('fleet_schedule'), presetsEdit: b('presets_edit'), restore: b('restore'), backupDelete: b('backup_delete'), packagesChange: b('packages_change'),
+      presetsRun: b('presets_run'), tempAccess: b('temp_access'), pushInfo: b('push_info'), snippets: b('snippets'), fleetSchedule: b('fleet_schedule'), clockFix: b('clock_fix'), presetsEdit: b('presets_edit'), restore: b('restore'), backupDelete: b('backup_delete'), packagesChange: b('packages_change'),
       features: {for (final e in f.entries) '${e.key}': e.value == true},
       serverEpoch: t is Map && t['epoch'] is int ? t['epoch'] as int : null,
     );

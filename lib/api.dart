@@ -14,6 +14,7 @@ import 'snippets.dart';
 import 'apt_busy.dart';
 import 'release_notes.dart';
 import 'fleet_schedule.dart';
+import 'clock.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -221,6 +222,20 @@ class PanelClient {
   Future<FleetSchedule> setFleetSchedule(String key, {required bool enabled, required String day, required String time}) async {
     final o = FleetSchedule.tryParse(await _send('PUT', '$_v1/fleet-schedule', headers: {'Idempotency-Key': key}, body: {'enabled': enabled, 'day': day, 'time': time}));
     if (o == null) throw const ApiError(0, 'The panel sent a schedule this app does not understand.');
+    return o;
+  }
+
+  /// The server's clock (panel 6.66.0). Looking only; an older panel answers 404.
+  Future<ClockHealth> clock() async {
+    final o = ClockHealth.tryParse(await _send('GET', '$_v1/clock'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the clock this app does not understand.');
+    return o;
+  }
+
+  /// Restart network time (`resync`) or set the clock from the hardware clock (`from-rtc`): operators and administrators on a full phone.
+  Future<ClockFixed> fixClock(String action, String key) async {
+    final o = ClockFixed.tryParse(await _send('POST', '$_v1/clock/fix', headers: {'Idempotency-Key': key}, body: {'action': action}, wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the clock this app does not understand.');
     return o;
   }
 

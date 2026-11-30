@@ -1,0 +1,28 @@
+{
+ "body": {
+  "data": {
+   "available": true,
+   "hint": "",
+   "now": 1796077386,
+   "ntp": true,
+   "problem": "",
+   "rtc_offset": 1,
+   "service": "chrony",
+   "sources": {
+    "total": 1,
+    "usable": 1
+   },
+   "synced": true,
+   "timezone": "Africa/Accra",
+   "title": ""
+  },
+  "ok": true,
+  "request_id": "f9fa0a5fecea4150959468b2da39b171",
+  "server_time": {
+   "epoch": 1796077386,
+   "iso": "2026-11-30T22:23:06Z"
+  }
+ },
+ "request_id_header": "f9fa0a5fecea4150959468b2da39b171",
+ "status": 200
+}

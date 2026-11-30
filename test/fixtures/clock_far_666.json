@@ -1,0 +1,28 @@
+{
+ "body": {
+  "data": {
+   "available": true,
+   "hint": "Sign-in codes fail while the clock is wrong. If the hardware clock is right (usual after a virtual machine was paused), use Set the clock from the hardware clock on the Date & time page, or: sudo hwclock --hctosys. Then Restart network time, or: sudo systemctl restart chrony.",
+   "now": 1796077386,
+   "ntp": true,
+   "problem": "far",
+   "rtc_offset": -18332,
+   "service": "chrony",
+   "sources": {
+    "total": 5,
+    "usable": 0
+   },
+   "synced": false,
+   "timezone": "Africa/Accra",
+   "title": "The clock is 5.1 hours behind the hardware clock and not synchronized"
+  },
+  "ok": true,
+  "request_id": "1ad8bf37b6d84739b27653a47c4f271e",
+  "server_time": {
+   "epoch": 1796077386,
+   "iso": "2026-11-30T22:23:06Z"
+  }
+ },
+ "request_id_header": "1ad8bf37b6d84739b27653a47c4f271e",
+ "status": 200
+}
