@@ -47,3 +47,5 @@ Who is holding apt (panel 6.57.0): `apt_busy_657`, produced by `mobileaptbusy.py
 Release notes (panel 6.60.0): `release_notes_660`, produced by `updatecheck.py` from sample releases (an apt-only 6.61.0 and a GitHub 6.60.0 whose long notes the panel cuts at 4000 characters).
 
 Update from the phone (panel 6.62.0): `panel_update_run_662`, `GET /panel-update` from `updatecheck.py` and `mobileselfupdate.py` after an update an operator's phone started (the job simulated).
+
+Scheduled updates (panel 6.64.0): `fleet_schedule_664`, `GET /fleet-schedule` from `mobilefleetsched.py`: every day at 04:30, a last run that updated one server and left one out, a finished scheduled run.

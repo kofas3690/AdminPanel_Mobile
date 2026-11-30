@@ -13,6 +13,7 @@ import 'panel_update.dart';
 import 'snippets.dart';
 import 'apt_busy.dart';
 import 'release_notes.dart';
+import 'fleet_schedule.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -206,6 +207,20 @@ class PanelClient {
   Future<SelfRun> panelUpdateRun() async {
     final o = SelfRun.tryParse(envelopeData(await _send('GET', '$_v1/panel-update/run')));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Scheduled updates of this server's servers (panel 6.64.0). An older panel answers 404.
+  Future<FleetSchedule> fleetSchedule() async {
+    final o = FleetSchedule.tryParse(await _send('GET', '$_v1/fleet-schedule'));
+    if (o == null) throw const ApiError(0, 'The panel sent a schedule this app does not understand.');
+    return o;
+  }
+
+  /// Change it: administrators on a full phone.
+  Future<FleetSchedule> setFleetSchedule(String key, {required bool enabled, required String day, required String time}) async {
+    final o = FleetSchedule.tryParse(await _send('PUT', '$_v1/fleet-schedule', headers: {'Idempotency-Key': key}, body: {'enabled': enabled, 'day': day, 'time': time}));
+    if (o == null) throw const ApiError(0, 'The panel sent a schedule this app does not understand.');
     return o;
   }
 

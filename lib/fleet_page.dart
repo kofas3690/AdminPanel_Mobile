@@ -4,6 +4,7 @@ import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
 import 'fleet.dart';
+import 'fleet_schedule.dart';
 import 'health.dart';
 import 'models.dart' show formatUptime;
 import 'panel_update.dart';
@@ -194,6 +195,90 @@ class _FleetPageState extends State<FleetPage> {
     ];
   }
 
+  /// Scheduled updates of the servers this server manages (panel 6.64.0): what is set, the next run, the last result.
+  List<Widget> _scheduleParts(BuildContext context, FleetEntry e) {
+    final s = e.schedule;
+    if (s == null || !s.relevant || !e.reachable) return const [];
+    final c = context.c;
+    final lines = <String>[
+      'Scheduled updates of its servers: ${s.headline}',
+      if (s.enabled && s.next != null) 'Next: ${scheduleWhen(s.next!)} (your time)',
+      if (s.batchRunning) s.batchLine,
+      if (!s.batchRunning && s.lastAt != null) 'Last run ${scheduleWhen(s.lastAt!)}: ${s.lastNote}',
+      if (s.machines == 0) 'No servers on its remote list yet, so it does nothing.',
+    ];
+    return [
+      Padding(padding: const EdgeInsets.only(top: 8), child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _editSchedule(e),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.event_repeat_rounded, size: 18, color: s.enabled ? c.brand : c.muted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(lines.join('\n'), style: TextStyle(color: c.muted, fontSize: 12.5, height: 1.35))),
+        ]),
+      )),
+    ];
+  }
+
+  /// Change it (administrators on a full phone); everyone else sees why not.
+  Future<void> _editSchedule(FleetEntry e) async {
+    final s = e.schedule!;
+    final c0 = _client(e.server);
+    bool may = false;
+    try { may = (await c0.capabilities()).fleetSchedule; } catch (_) {} finally { c0.close(); }
+    if (!mounted) return;
+    if (!may) { _say('Only an administrator on a full phone can change the schedule of ${e.server.name}.'); return; }
+    var on = s.enabled, day = s.day, time = s.time;
+    final saved = await showModalBottomSheet<bool>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setS) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Scheduled updates: ${e.server.name}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('At this time, its servers that are behind, on its remote list and allowed are updated one after another; it stops at the first that fails. Times are ${e.server.name}\'s${s.tz.isEmpty ? '' : ' (${s.tz})'}.',
+              style: TextStyle(color: ctx.c.muted, fontSize: 13)),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('On'), value: on, onChanged: (v) => setS(() => on = v)),
+          DropdownButtonFormField<String>(
+            initialValue: day, decoration: const InputDecoration(labelText: 'Day'),
+            items: [for (final d in scheduleDays) DropdownMenuItem(value: d, child: Text(scheduleDayNames[d]!))],
+            onChanged: (v) => setS(() => day = v ?? day)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.schedule_rounded, size: 18), label: Text('Time: $time'),
+            onPressed: () async {
+              final p = time.split(':');
+              final t = await showTimePicker(context: ctx, initialTime: TimeOfDay(hour: int.parse(p[0]), minute: int.parse(p[1])),
+                  builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: child!));
+              if (t != null) setS(() => time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}');
+            }),
+          const SizedBox(height: 14),
+          Row(children: [
+            const Spacer(),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          ]),
+        ]),
+      ),
+    ));
+    if (saved != true || !mounted) return;
+    final key = _keys['sch:${e.server.id}'] ??= newIdempotencyKey();
+    final c = _client(e.server);
+    try {
+      await c.setFleetSchedule(key, enabled: on, day: day, time: time);
+      _keys.remove('sch:${e.server.id}');
+      _say(on ? 'Scheduled: ${scheduleDayNames[day]} at $time.' : 'Scheduled updates switched off.');
+      unawaited(_load());
+    } on ApiError catch (err) {
+      if (err.status != 0) _keys.remove('sch:${e.server.id}');
+      _say(err.message);
+    } catch (_) {
+      _say('Could not reach ${e.server.name}.');
+    } finally {
+      c.close();
+    }
+  }
+
   String newestOf(PanelUpdate u) => u.latest.isNotEmpty ? ' (${u.latest})' : '';
 
   /// The server wants an approval first: ask for one, as on its Updates screen.
@@ -368,6 +453,7 @@ class _FleetPageState extends State<FleetPage> {
                     style: TextStyle(color: panelBehind(e.update, newest) ? c.warn : c.muted, fontSize: 12.5, fontWeight: panelBehind(e.update, newest) ? FontWeight.w700 : FontWeight.w400))),
               if (h != null && h.reasons.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(h.reasons.take(3).join('. '), style: TextStyle(color: c.muted, fontSize: 12.5))),
               ..._updateParts(context, e, newest),
+              ..._scheduleParts(context, e),
             ])),
             const SizedBox(width: 8),
             Pill(h == null ? (e.problem == 'revoked' ? 'Signed out' : 'Offline') : '${h.score} ${h.word}', col),

@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Scheduled updates in Fleet overview (0.46.0, needs panel 6.64.0)
+A server that manages others (servers on its remote list) or has a schedule switched on shows a line under its card: *Scheduled updates of its servers: Sunday at 03:00 (GMT)*, the next run in the phone's own time, *Updating 2 of 3: hub* while a run goes on, or how the last run went. Tap it: an administrator on a full phone can switch it on or off and pick the day and time (24-hour); anyone else is told only an administrator can. The change carries an Idempotency-Key and is in that server's audit log. Code: `lib/fleet_schedule.dart`, `lib/fleet_page.dart`; tests in `test/fleet_schedule_test.dart` (fixture `fleet_schedule_664`).
+
 ## Update all behind (0.45.1, needs panel 6.62.0)
 With two or more servers that are behind and that this phone may update, Fleet overview shows **Update all behind (N)**. One confirmation (type *update all*, then fingerprint or screen lock when switched on) lists them; then they are updated one after another, each by itself as with Update now. A card says *Updating 2 of 4: name*; **Stop after this server** ends the run once the current one is done. It stops at the first server that fails and says why; the others are not started. Keep the screen open: leaving it lets the server being updated finish by itself, but no further one starts. No panel change: each server's own `POST /panel-update/run`.
 

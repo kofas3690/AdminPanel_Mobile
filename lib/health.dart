@@ -1,3 +1,4 @@
+import 'fleet_schedule.dart';
 import 'models.dart';
 import 'panel_update.dart';
 import 'profiles.dart';
@@ -54,7 +55,8 @@ class FleetEntry {
   final Health? health;
   final String? problem; // 'offline' | 'revoked' | a short reason; null when the summary is there
   final PanelUpdate? update; // the panel's version and the newest it knows (panel 6.51.0); null on older panels (app 0.40.0)
-  const FleetEntry(this.server, {this.summary, this.health, this.problem, this.update});
+  final FleetSchedule? schedule; // its scheduled updates of other servers (panel 6.64.0); null on older panels (app 0.46.0)
+  const FleetEntry(this.server, {this.summary, this.health, this.problem, this.update, this.schedule});
 
   bool get reachable => summary != null;
 

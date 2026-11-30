@@ -1,4 +1,5 @@
 import 'api.dart';
+import 'fleet_schedule.dart';
 import 'health.dart';
 import 'panel_update.dart';
 import 'profiles.dart';
@@ -13,7 +14,11 @@ Future<FleetEntry> loadFleetEntry(ServerProfile s) async {
     try {
       u = await c.panelUpdate().timeout(const Duration(seconds: 8)); // panel 6.51.0 or newer; older ones: no version shown
     } catch (_) {}
-    return FleetEntry(s, summary: d, health: healthScore(d), update: u);
+    FleetSchedule? sch;
+    try {
+      sch = await c.fleetSchedule().timeout(const Duration(seconds: 8)); // panel 6.64.0 or newer
+    } catch (_) {}
+    return FleetEntry(s, summary: d, health: healthScore(d), update: u, schedule: sch);
   } on ApiError catch (e) {
     return FleetEntry(s, problem: e.unauthorised ? 'revoked' : 'offline');
   } catch (_) {

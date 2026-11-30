@@ -1,0 +1,44 @@
+{
+ "body": {
+  "data": {
+   "batch": {
+    "at": 0,
+    "names": [
+     "debian1"
+    ],
+    "note": "All 1 updated.",
+    "scheduled": true,
+    "state": "finished"
+   },
+   "day": "daily",
+   "days": {
+    "daily": "Every day",
+    "fri": "Friday",
+    "mon": "Monday",
+    "sat": "Saturday",
+    "sun": "Sunday",
+    "thu": "Thursday",
+    "tue": "Tuesday",
+    "wed": "Wednesday"
+   },
+   "enabled": true,
+   "last": {
+    "at": 1764563400,
+    "count": 1,
+    "note": "Started: debian1. Left out: hub (not allowed there)."
+   },
+   "machines": 0,
+   "next": 1796099400,
+   "time": "04:30",
+   "tz": "GMT"
+  },
+  "ok": true,
+  "request_id": "0e589ac0ec844440b41fe7dfe8b41e29",
+  "server_time": {
+   "epoch": 1796068092,
+   "iso": "2026-11-30T19:48:12Z"
+  }
+ },
+ "request_id_header": "0e589ac0ec844440b41fe7dfe8b41e29",
+ "status": 200
+}
