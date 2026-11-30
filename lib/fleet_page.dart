@@ -30,11 +30,98 @@ class _FleetPageState extends State<FleetPage> {
   final Map<String, SelfRun> runs = {}; // server id -> the update started from here (panel 6.62.0)
   final Map<String, String> _keys = {}; // server id -> Idempotency-Key, kept for a retry of the same start
   Timer? _poll;
+  // Update all behind (app 0.45.1): one server after another, each updating itself; stops at the first failure.
+  List<String> batch = []; // server ids, in order
+  int batchAt = -1; // the one being updated now; -1 when no batch runs
+  bool batchStop = false; // "Stop after this server"
+  String batchNote = ''; // how the last batch ended
+  bool _gone = false;
 
   @override
   void dispose() {
+    _gone = true; // a running batch starts no further server; the one updating now goes on by itself
     _poll?.cancel();
     super.dispose();
+  }
+
+  bool get batchRunning => batchAt >= 0;
+
+  /// The servers that "Update all behind" would update: reachable, behind, and this phone may update them.
+  List<FleetEntry> _updatable(String newest) => [
+        for (final e in entries)
+          if (e.reachable && e.update != null && panelBehind(e.update, newest) && e.update!.canUpdate && !(runs[e.server.id]?.running ?? false)) e
+      ];
+
+  Future<void> _updateAll(String newest) async {
+    final list = _updatable(newest);
+    if (list.isEmpty || batchRunning) return;
+    final names = list.map((e) => e.server.name).join(', ');
+    final guard = Guard(safety: widget.safety, serverName: '${list.length} servers', hostname: 'update all', fresh: () async => null);
+    final ok = await confirmAction(context, guard, ConfirmSpec(
+      title: 'Update ${list.length} server${list.length == 1 ? '' : 's'}?', action: 'Update all', typeToConfirm: true,
+      authReason: 'Update ${list.length} servers',
+      impacts: [
+        'One after another: $names.',
+        'Each refreshes its package lists, then installs all its updates, AdminPanel included. Its panel restarts; services may restart too.',
+        'It stops at the first one that fails. Keep this screen open: if you leave it, the server being updated finishes by itself, but the next is not started.',
+      ],
+    ));
+    if (!ok || !mounted) return;
+    setState(() { batch = [for (final e in list) e.server.id]; batchAt = 0; batchStop = false; batchNote = ''; });
+    String note = '';
+    for (var i = 0; i < batch.length; i++) {
+      if (_gone) return;
+      if (batchStop) { note = 'Stopped after $i of ${batch.length}.'; break; }
+      FleetEntry? e;
+      for (final x in entries) {
+        if (x.server.id == batch[i]) e = x;
+      }
+      if (e == null || e.update == null) continue;
+      setState(() => batchAt = i);
+      final r = await _updateOne(e);
+      if (_gone) return;
+      if (r != 'done') { note = '${e.server.name}: $r Stopped there; the others were not started.'; break; }
+      if (i == batch.length - 1) note = 'All ${batch.length} updated.';
+    }
+    if (!mounted) return;
+    setState(() { batchAt = -1; batchNote = note; });
+    unawaited(_load());
+  }
+
+  /// Starts one server's update and follows it to the end. Returns 'done', or why it did not finish.
+  Future<String> _updateOne(FleetEntry e) async {
+    final s = e.server;
+    final key = _keys[s.id] ??= newIdempotencyKey();
+    var c = _client(s);
+    try {
+      await c.runPanelUpdate(key, e.update!.host);
+      _keys.remove(s.id);
+    } on ApiError catch (err) {
+      if (err.status != 0) _keys.remove(s.id);
+      return err.message;
+    } catch (_) {
+      return 'Could not reach it.';
+    } finally {
+      c.close();
+    }
+    if (mounted) setState(() => runs[s.id] = const SelfRun(state: 'running', words: 'Starting'));
+    final until = DateTime.now().add(const Duration(minutes: 45));
+    while (DateTime.now().isBefore(until)) {
+      await Future<void>.delayed(const Duration(seconds: 4));
+      if (_gone) return 'left';
+      c = _client(s);
+      try {
+        final r = await c.panelUpdateRun().timeout(const Duration(seconds: 8));
+        if (mounted) setState(() => runs[s.id] = r);
+        if (r.state == 'done') return 'done';
+        if (r.state == 'failed') return r.error.isEmpty ? 'The update failed.' : r.error;
+      } catch (_) {
+        // restarting, or briefly unreachable: ask again
+      } finally {
+        c.close();
+      }
+    }
+    return 'It did not finish within 45 minutes. Look at its Updates screen.';
   }
 
   PanelClient _client(ServerProfile s) => PanelClient(s.pairing.host, s.pairing.fingerprint, token: s.pairing.token);
@@ -79,6 +166,32 @@ class _FleetPageState extends State<FleetPage> {
     } finally {
       c.close();
     }
+  }
+
+  List<Widget> _batchParts(BuildContext context, String newest) {
+    final c = context.c;
+    if (batchRunning) {
+      String name = '';
+      for (final e in entries) {
+        if (e.server.id == batch[batchAt]) name = e.server.name;
+      }
+      return [Padding(padding: const EdgeInsets.only(bottom: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: 10),
+          Expanded(child: Text('Updating ${batchAt + 1} of ${batch.length}: $name', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700))),
+        ]),
+        const SizedBox(height: 6),
+        Text(batchStop ? 'Stopping after this server.' : 'Keep this screen open until all are done.', style: TextStyle(color: c.muted, fontSize: 12.5)),
+        if (!batchStop) TextButton(onPressed: () => setState(() => batchStop = true), child: const Text('Stop after this server')),
+      ])))];
+    }
+    final n = _updatable(newest).length;
+    return [
+      if (batchNote.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(batchNote, style: TextStyle(color: c.muted, fontSize: 12.5, fontWeight: FontWeight.w600))),
+      if (n >= 2) Padding(padding: const EdgeInsets.only(bottom: 12), child: FilledButton.tonalIcon(
+          onPressed: () => _updateAll(newest), icon: const Icon(Icons.system_update_alt_rounded, size: 18), label: Text('Update all behind ($n)'))),
+    ];
   }
 
   String newestOf(PanelUpdate u) => u.latest.isNotEmpty ? ' (${u.latest})' : '';
@@ -182,6 +295,7 @@ class _FleetPageState extends State<FleetPage> {
             Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(
                 '$behind server${behind == 1 ? ' runs' : 's run'} an older AdminPanel than $newest. Update now updates one where you may; otherwise open it and go to Updates.',
                 color: c.warn)),
+          ..._batchParts(context, newest),
           if (loading && entries.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
           for (final e in entries) _card(context, e, newest),
           if (entries.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('The score is a summary worked out on this phone from alerts, disk, memory, backup and restart state. Open a server to see the details. Pull down to refresh.', style: TextStyle(color: c.muted, fontSize: 12.5))),
@@ -210,7 +324,7 @@ class _FleetPageState extends State<FleetPage> {
         ));
       }
     }
-    if (u != null && e.reachable && panelBehind(u, newest) && !(r?.running ?? false)) {
+    if (u != null && e.reachable && panelBehind(u, newest) && !(r?.running ?? false) && !batchRunning) {
       if (u.canUpdate) {
         out.add(Padding(padding: const EdgeInsets.only(top: 8), child: FilledButton.tonalIcon(
             onPressed: () => _update(e), icon: const Icon(Icons.system_update_alt_rounded, size: 18), label: const Text('Update now'))));
