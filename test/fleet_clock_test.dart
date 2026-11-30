@@ -15,8 +15,9 @@ FleetEntry up(ClockHealth? k, int? skew) => FleetEntry(prof('a'), summary: sum()
 
 void main() {
   test('the skew from the server\'s time and the middle of the request', () {
-    expect(clockSkewFrom(1000, 1000000, 1002000), -1); // the middle is 1001 s
-    expect(clockSkewFrom(1001 - 18332, 1000000, 1002000), -18332);
+    const t0 = 1796077386000; // 30 Nov 2026, this phone's milliseconds
+    expect(clockSkewFrom(1796077386, t0, t0 + 2000), -1); // the middle is 1 s later
+    expect(clockSkewFrom(1796077387 - 18332, t0, t0 + 2000), -18332);
     expect(clockSkewFrom(null, 0, 1), isNull);
     expect(clockSkewFrom(1000, 0, 20000), isNull); // a 20-second request says little
     expect(skewWords(-18332), '5 h 5 min behind');

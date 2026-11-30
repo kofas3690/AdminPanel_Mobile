@@ -88,6 +88,9 @@ void main() {
     final src = File('lib/fleet_page.dart').readAsStringSync();
     expect(src, contains("an older AdminPanel than \$newest"));
     expect(src, contains("'AdminPanel \${e.update!.current} - behind \$newest'"));
-    expect(File('lib/fleet.dart').readAsStringSync(), contains('c.panelUpdate().timeout'));
+    // the version is asked with a time limit (app 0.48.0: through opt(), together with the schedule and the clock)
+    final f = File('lib/fleet.dart').readAsStringSync();
+    expect(f, contains('opt(c.panelUpdate())'));
+    expect(f, contains('f.timeout(const Duration(seconds: 8))'));
   });
 }
