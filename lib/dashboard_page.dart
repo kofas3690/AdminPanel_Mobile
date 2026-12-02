@@ -35,6 +35,7 @@ import 'packages_page.dart';
 import 'snippets_page.dart';
 import 'disks_page.dart';
 import 'containers_page.dart';
+import 'stacks_page.dart';
 import 'updates_page.dart';
 import 'version.dart';
 
@@ -159,6 +160,10 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
   void _openContainers() => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainersPage(
       client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked)));
+  bool get _canStacks => (caps?.feature('stacks') ?? false) && (caps?.stacksView ?? false);   // panel 6.89.0: administrators on a full phone
+  void _openStacks() => Navigator.push(context, MaterialPageRoute(builder: (_) => StacksPage(
+      client: client, serverName: widget.profile.name, canAct: caps?.stackActions ?? false, canActContainers: caps?.containerActions ?? false,
+      guard: _guard, onRevoked: _revoked)));
   void _openDisks() => Navigator.push(context, MaterialPageRoute(builder: (_) => DisksPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canSnippets => (caps?.feature('snippets') ?? false) && (caps?.snippets ?? false);
   void _openSnippets() => Navigator.push(context, MaterialPageRoute(builder: (_) => SnippetsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
@@ -230,8 +235,10 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canDisks) _openDisks();
       case 'clock':
         if (_canClock) _openClock();
-      case 'containers': // panel 6.80.0: a container's image has a newer version
+      case 'containers': // panel 6.80.0: a container's image has a newer version (6.84.0, 6.88.0: a container in trouble, an automatic update)
         if (_canContainers) _openContainers();
+      case 'stacks': // panel 6.89.0
+        if (_canStacks) _openStacks();
       case 'fleet': // panel 6.67.0: another server's clock is off
         Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager, safety: widget.safety)));
       case 'updates':
@@ -341,6 +348,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canSnippets) MoreItem(Icons.content_copy_rounded, 'Snippets', 'Your Terminal snippets, to copy', _openSnippets, color: context.c.brand),
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
         if (_canContainers) MoreItem(Icons.view_in_ar_rounded, 'Containers', 'Docker: what runs, its log, start and stop', _openContainers, color: context.c.brand),
+        if (_canStacks) MoreItem(Icons.layers_rounded, 'Stacks', 'Compose stacks: deploy, update, take down', _openStacks, color: context.c.brand),
         if (_canDisks) MoreItem(Icons.storage_rounded, 'Disk health', 'SMART health, temperature and wear of each disk', _openDisks, color: context.c.ok),
         if (_canClock) MoreItem(Icons.schedule_rounded, 'Clock', 'Is the time right? Sign-in codes need it', _openClock, color: context.c.brand),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),

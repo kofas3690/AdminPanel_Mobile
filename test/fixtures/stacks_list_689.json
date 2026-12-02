@@ -1,0 +1,94 @@
+{
+ "body": {
+  "data": {
+   "compose": true,
+   "installed": true,
+   "stacks": [
+    {
+     "auto_update": true,
+     "auto_update_held": false,
+     "by": "boss",
+     "containers": [
+      {
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "image": "wordpress:latest",
+       "name": "blog-app-1",
+       "service": "app",
+       "state": "running",
+       "status": "Up 2 hours",
+       "update": "update"
+      },
+      {
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "image": "mariadb:11",
+       "name": "blog-db-1",
+       "service": "db",
+       "state": "running",
+       "status": "Up 2 hours",
+       "update": "current"
+      }
+     ],
+     "containers_total": 2,
+     "icon": "wordpress",
+     "name": "blog",
+     "running": 2,
+     "saved": 1796200000,
+     "services": [
+      {
+       "icon": "wordpress",
+       "image": "wordpress:latest",
+       "ports": [
+        "127.0.0.1:8086->80/tcp"
+       ],
+       "service": "app"
+      },
+      {
+       "icon": "mariadb",
+       "image": "mariadb:11",
+       "ports": [],
+       "service": "db"
+      }
+     ],
+     "status": "running(2)",
+     "updates": 1,
+     "vpn": [
+      "10.77.0.130:8086"
+     ]
+    },
+    {
+     "auto_update": false,
+     "auto_update_held": true,
+     "by": "boss",
+     "containers": [],
+     "containers_total": 0,
+     "icon": "gitea",
+     "name": "git",
+     "running": 0,
+     "saved": 1796100000,
+     "services": [
+      {
+       "icon": "gitea",
+       "image": "gitea/gitea:latest",
+       "ports": [
+        "3000->3000/tcp",
+        "2222->22/tcp"
+       ],
+       "service": "app"
+      }
+     ],
+     "status": "",
+     "updates": 0,
+     "vpn": []
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "937a9b1213b541cbbf232dead9e35f0a",
+  "server_time": {
+   "epoch": 1796241921,
+   "iso": "2026-12-02T20:05:21Z"
+  }
+ },
+ "request_id_header": "937a9b1213b541cbbf232dead9e35f0a",
+ "status": 200
+}

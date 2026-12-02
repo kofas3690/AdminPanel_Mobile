@@ -1,0 +1,23 @@
+{
+ "body": {
+  "data": {
+   "ended": 1796241921,
+   "error": "",
+   "id": "8b88ec173ab340dc",
+   "lines": [
+    " Container blog-app-1  Started"
+   ],
+   "started": 1796241921,
+   "status": "done",
+   "title": "Deploy stack blog"
+  },
+  "ok": true,
+  "request_id": "7867f4fea0d94d1e9fca978fb572b6ec",
+  "server_time": {
+   "epoch": 1796241921,
+   "iso": "2026-12-02T20:05:21Z"
+  }
+ },
+ "request_id_header": "7867f4fea0d94d1e9fca978fb572b6ec",
+ "status": 200
+}

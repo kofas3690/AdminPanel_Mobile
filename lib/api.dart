@@ -17,6 +17,7 @@ import 'release_notes.dart';
 import 'fleet_schedule.dart';
 import 'clock.dart';
 import 'containers.dart';
+import 'stacks.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -268,6 +269,35 @@ class PanelClient {
     final o = ContainerActed.tryParse(await _send('POST', '$_v1/containers/${Uri.encodeComponent(id)}/action',
         headers: {'Idempotency-Key': key}, body: {'action': action}, wait: const Duration(seconds: 110)));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Stacks (panel 6.89.0): administrators on a full phone. The compose file never comes.
+  Future<StackList> stacks() async {
+    final o = StackList.tryParse(await _send('GET', '$_v1/stacks', wait: const Duration(seconds: 75)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about stacks this app does not understand.');
+    return o;
+  }
+
+  /// A stack's log, all its services together: the last [tail] lines, or only those after [since] (seconds).
+  Future<StackLog> stackLog(String name, {int tail = 300, int since = 0}) async {
+    final o = StackLog.tryParse(await _send('GET', '$_v1/stacks/${Uri.encodeComponent(name)}/logs?tail=$tail${since > 0 ? '&since=$since' : ''}',
+        wait: const Duration(seconds: 75)));
+    if (o == null) throw const ApiError(0, 'The panel sent a log this app does not understand.');
+    return o;
+  }
+
+  /// Deploy, update or take down: starts a job on the server; follow it with [stackJob].
+  Future<StackActed> stackAction(String name, String action, String key) async {
+    final o = StackActed.tryParse(await _send('POST', '$_v1/stacks/${Uri.encodeComponent(name)}/action',
+        headers: {'Idempotency-Key': key}, body: {'action': action}, wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  Future<StackJob> stackJob(String id) async {
+    final o = StackJob.tryParse(await _send('GET', '$_v1/stacks/jobs/${Uri.encodeComponent(id)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
     return o;
   }
 

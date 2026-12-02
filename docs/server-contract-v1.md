@@ -169,3 +169,9 @@ Administrators only (`capabilities.audit_view`, `features.audit`, `features.time
 - `GET /containers/logo/{icon}`: `{name, logo}`, `logo` `{type: "image/png", data}` (base64, at most 200 KB) or null. The app keeps each logo for as long as it runs.
 - `POST /containers/{id}/action` `{action: start|stop|restart}` with an Idempotency-Key; answer `{action, container}`. Creating, removing, recreating and the console are not offered on the phone. Full text: the panel's `docs/mobile-api-v1.md`, section 35.
 - Since panel 6.80.0 each row has `update` (`update`, `downloaded`, `current`, `unknown`, `pinned`, `local` or empty), and the event `image_update` opens screen `containers`. Since 6.82.0 each row has `vpn` (VPN addresses of its ports passed on from Quick VPN), each detail port has `vpn` (or null), and the details have `update` (`{status, ref, error}` or null).
+
+## Stacks (panel 6.89.0, `features.stacks`)
+Administrators on a full phone only (`capabilities.stacks_view`, `capabilities.stack_actions`). The compose file never comes to the phone.
+- `GET /stacks`: `{installed, compose, stacks}`; each stack `{name, status, running, containers_total, services, containers, icon, updates, by, saved, vpn, auto_update, auto_update_held}`. `services`: `{service, image, ports, icon}`. `containers`: `{id, name, service, state, status, image, update}`; an id opens the container with the calls above.
+- `GET /stacks/{name}/logs?tail=100|300|1000&since=`: `{lines, truncated, now}`; each line `SERVICE-N  | TIME text`. Following: ask again with `since = now - 1` and drop lines already shown (same service, time and text).
+- `POST /stacks/{name}/action` `{action: deploy|update|down}` with an Idempotency-Key; 202 `{action, job}`. `GET /stacks/jobs/{id}`: `{id, title, status: running|done|failed, lines, error, started, ended}`; ask every few seconds until it ends. Full text: the panel's `docs/mobile-api-v1.md`, section 36.

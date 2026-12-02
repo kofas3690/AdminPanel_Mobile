@@ -1,0 +1,16 @@
+{
+ "body": {
+  "data": {
+   "action": "deploy",
+   "job": "8b88ec173ab340dc"
+  },
+  "ok": true,
+  "request_id": "a347521380ef4e51930d499cb71410a3",
+  "server_time": {
+   "epoch": 1796241921,
+   "iso": "2026-12-02T20:05:21Z"
+  }
+ },
+ "request_id_header": "a347521380ef4e51930d499cb71410a3",
+ "status": 202
+}

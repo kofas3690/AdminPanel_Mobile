@@ -6,6 +6,7 @@ import 'ui.dart';
 import 'vpn.dart' show isVpnEvent;
 import 'clock.dart' show isClockEvent, isFleetClockEvent;
 import 'containers.dart' show isImageUpdateEvent;
+import 'stacks.dart' show isContainerEvent;
 import 'version.dart';
 
 enum AlertFilter { all, critical, warning, info, unread }
@@ -102,6 +103,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded,
         final t when isVpnEvent(t) => Icons.vpn_lock_rounded,
         final t when isImageUpdateEvent(t) => Icons.upgrade_rounded, // panel 6.80.0: a container's image has a newer version
+        final t when isContainerEvent(t) => Icons.view_in_ar_rounded, // panel 6.84.0 and 6.88.0: a container in trouble, an automatic update
         _ => Icons.notifications_rounded,
       };
 

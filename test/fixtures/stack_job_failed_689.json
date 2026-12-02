@@ -1,0 +1,24 @@
+{
+ "body": {
+  "data": {
+   "ended": 1796241921,
+   "error": "Could not download every image. Nothing was changed.",
+   "id": "632d9ebc1be4498e",
+   "lines": [
+    "Looking for newer images...",
+    "Could not download every image. Nothing was changed."
+   ],
+   "started": 1796241921,
+   "status": "failed",
+   "title": "Update stack blog"
+  },
+  "ok": true,
+  "request_id": "f1507288222f4cf2874359f556e404ef",
+  "server_time": {
+   "epoch": 1796241921,
+   "iso": "2026-12-02T20:05:21Z"
+  }
+ },
+ "request_id_header": "f1507288222f4cf2874359f556e404ef",
+ "status": 200
+}
