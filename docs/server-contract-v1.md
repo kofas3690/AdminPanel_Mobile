@@ -160,3 +160,11 @@ Administrators only (`capabilities.audit_view`, `features.audit`, `features.time
 
 ## Quick VPN status (panel 6.39.0)
 `features.vpn`. `GET /api/mobile/v1/vpn`, read only, for every role. `{state, kernel, up, pending, address, subnet, port, panel_url, via_vpn, devices, servers, hub, counts, problems, where}`. `state` is `hub`, `member`, `off` or `unavailable`. Devices and servers (a hub only, at most 250 each) are `{name, address, online, seen_ago, rx, tx, this_phone, panel_url}`; `seen_ago` is `null` for never connected; `panel_url` is for servers only. `hub` (a member only) is `{endpoint, online, seen_ago}`. `problems` is a list of `{id, text, where}` in the web page's order. No keys, no sign-in address list, no firewall rule text. Full text: the panel's `docs/mobile-api-v1.md`, section 25.
+
+## Docker containers (panel 6.79.0)
+`features.containers`; `capabilities.container_actions` (operators and administrators on a full phone).
+- `GET /containers?stats=0|1`: `{installed, running, error, version, containers, counts}`. Rows `{id, name, image, state, status, health, project, ports, icon}`, running first; with `stats=1` also `cpu`, `mem`, `mem_pct`, `pids` (about 2 seconds on the server, so the list screen asks for it, every 15 seconds while open). `installed`/`running` false is an answer, not an error.
+- `GET /containers/{id}`: details; `env_names` holds the names of its variables only, never values. `labels` is a count.
+- `GET /containers/{id}/logs?tail=100|300|1000&since=`: `{lines, truncated, now}`, each line starting with Docker's time. Following: ask again with `since = now - 1` and keep only lines newer than the last one shown.
+- `GET /containers/logo/{icon}`: `{name, logo}`, `logo` `{type: "image/png", data}` (base64, at most 200 KB) or null. The app keeps each logo for as long as it runs.
+- `POST /containers/{id}/action` `{action: start|stop|restart}` with an Idempotency-Key; answer `{action, container}`. Creating, removing, recreating and the console are not offered on the phone. Full text: the panel's `docs/mobile-api-v1.md`, section 35.

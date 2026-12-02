@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'backups.dart';
 import 'maintenance.dart';
@@ -15,6 +16,7 @@ import 'apt_busy.dart';
 import 'release_notes.dart';
 import 'fleet_schedule.dart';
 import 'clock.dart';
+import 'containers.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -238,6 +240,39 @@ class PanelClient {
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the clock this app does not understand.');
     return o;
   }
+
+  /// Docker containers (panel 6.79.0). [stats] adds live CPU and memory, which takes the server about 2 seconds.
+  Future<ContainerList> containers({bool stats = false}) async {
+    final o = ContainerList.tryParse(await _send('GET', '$_v1/containers${stats ? '?stats=1' : ''}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about containers this app does not understand.');
+    return o;
+  }
+
+  /// One container. Only the names of its variables come, never their values.
+  Future<ContainerDetail> container(String id) async {
+    final o = ContainerDetail.tryParse(await _send('GET', '$_v1/containers/${Uri.encodeComponent(id)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about this container this app does not understand.');
+    return o;
+  }
+
+  /// Its last [tail] lines (100, 300 or 1000), or only the lines after [since] (seconds) for following it.
+  Future<ContainerLog> containerLog(String id, {int tail = 300, int since = 0}) async {
+    final o = ContainerLog.tryParse(await _send('GET', '$_v1/containers/${Uri.encodeComponent(id)}/logs?tail=$tail${since > 0 ? '&since=$since' : ''}',
+        wait: const Duration(seconds: 75)));
+    if (o == null) throw const ApiError(0, 'The panel sent a log this app does not understand.');
+    return o;
+  }
+
+  /// Start, stop or restart: operators and administrators on a full phone.
+  Future<ContainerActed> containerAction(String id, String action, String key) async {
+    final o = ContainerActed.tryParse(await _send('POST', '$_v1/containers/${Uri.encodeComponent(id)}/action',
+        headers: {'Idempotency-Key': key}, body: {'action': action}, wait: const Duration(seconds: 110)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// An app's logo (a small PNG), or null when the panel has none to send.
+  Future<Uint8List?> containerLogo(String name) async => logoPng(await _send('GET', '$_v1/containers/logo/${Uri.encodeComponent(name)}'));
 
   /// Release notes (panel 6.60.0): what is new since this server's version. Looking only; an older panel answers 404.
   Future<ReleaseNotes> releaseNotes() async {

@@ -1,0 +1,19 @@
+{
+ "body": {
+  "data": {
+   "logo": {
+    "data": "iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "type": "image/png"
+   },
+   "name": "jellyfin"
+  },
+  "ok": true,
+  "request_id": "3e17956ba19d4543a10f66210f2e9973",
+  "server_time": {
+   "epoch": 1796212233,
+   "iso": "2026-12-02T11:50:33Z"
+  }
+ },
+ "request_id_header": "3e17956ba19d4543a10f66210f2e9973",
+ "status": 200
+}

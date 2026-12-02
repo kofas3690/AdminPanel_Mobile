@@ -1,0 +1,47 @@
+{
+ "body": {
+  "data": {
+   "containers": [
+    {
+     "health": "healthy",
+     "icon": "jellyfin",
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "image": "lscr.io/linuxserver/jellyfin:latest",
+     "name": "jellyfin",
+     "ports": "0.0.0.0:8096->8096/tcp",
+     "project": "",
+     "state": "running",
+     "status": "Up 3 hours (healthy)"
+    },
+    {
+     "health": "",
+     "icon": "postgres",
+     "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "image": "postgres:17",
+     "name": "wiki-db-1",
+     "ports": "",
+     "project": "wiki",
+     "state": "exited",
+     "status": "Exited (0) 2 hours ago"
+    }
+   ],
+   "counts": {
+    "running": 1,
+    "stopped": 1,
+    "unhealthy": 0
+   },
+   "error": "",
+   "installed": true,
+   "running": true,
+   "version": "27.3.1"
+  },
+  "ok": true,
+  "request_id": "0216e86beac44c90ab36be912cda8c14",
+  "server_time": {
+   "epoch": 1796212233,
+   "iso": "2026-12-02T11:50:33Z"
+  }
+ },
+ "request_id_header": "0216e86beac44c90ab36be912cda8c14",
+ "status": 200
+}

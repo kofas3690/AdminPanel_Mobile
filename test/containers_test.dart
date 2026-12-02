@@ -1,0 +1,134 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:adminpanel_mobile/containers.dart';
+import 'package:adminpanel_mobile/models.dart';
+
+/// Docker containers on the phone (panel 6.79.0, app 0.49.0): real answers from the panel's own code, and odd values.
+Object? body(String name) => (jsonDecode(File('test/fixtures/$name.json').readAsStringSync()) as Map)['body'];
+Map<String, dynamic> env(Map<String, dynamic> data) => {'ok': true, 'data': data};
+final a64 = 'a' * 64;
+
+void main() {
+  test('the list: running first, logos, no stats unless asked', () {
+    final l = ContainerList.tryParse(body('containers_list_679'))!;
+    expect(l.installed && l.running, isTrue);
+    expect(l.containers.map((c) => c.name), ['jellyfin', 'wiki-db-1']);
+    expect(l.headline, '1 running, 1 stopped');
+    final jf = l.containers.first;
+    expect(jf.icon, 'jellyfin');
+    expect(jf.word, 'Running');
+    expect(jf.tone, 'ok');
+    expect(jf.portWords, '8096 → 8096/tcp');
+    expect(jf.useWords, isNull);
+    final db = l.containers[1];
+    expect(db.word, 'Stopped');
+    expect(db.tone, 'bad');
+    expect(db.project, 'wiki');
+    expect(l.filter('wiki').map((c) => c.name), ['wiki-db-1']);
+    expect(l.filter('', stoppedOnly: true).map((c) => c.name), ['wiki-db-1']);
+    expect(l.filter('JELLY').length, 1);
+  });
+
+  test('the list with live use', () {
+    final l = ContainerList.tryParse(body('containers_list_stats_679'))!;
+    expect(l.containers.first.cpu, 12.5);
+    expect(l.containers.first.useWords, '12.5% CPU · 640MiB');
+    expect(l.containers[1].useWords, isNull); // stopped
+  });
+
+  test('Docker stopped or missing is an answer, not an error', () {
+    final s = ContainerList.tryParse(body('containers_not_running_679'))!;
+    expect(s.running, isFalse);
+    expect(s.headline, contains('not running'));
+    final m = ContainerList.tryParse(body('containers_not_installed_679'))!;
+    expect(m.installed, isFalse);
+    expect(m.headline, 'Docker is not installed on this server');
+  });
+
+  test('one container: names of variables only', () {
+    final d = ContainerDetail.tryParse(body('container_detail_679'))!;
+    expect(d.name, 'jellyfin');
+    expect(d.running, isTrue);
+    expect(d.icon, 'jellyfin');
+    expect(d.envNames, ['TZ', 'DB_PASSWORD', 'SMTP_URL']);
+    expect(d.portWords, ['8096 → 8096/tcp']);
+    expect(d.mounts.single.from, '/srv/jf/config');
+    expect(d.mounts.single.destination, '/config');
+    expect(d.networks.single.ip, '172.17.0.2');
+    expect(d.health, 'healthy');
+    expect(d.exitWords, isNull); // it runs
+    expect(d.limitWords, 'none');
+    expect(d.labels, 2);
+  });
+
+  test('exit codes and limits in words', () {
+    ContainerDetail one(Map<String, dynamic> st, {Map<String, dynamic> more = const {}}) =>
+        ContainerDetail.tryParse(env({'id': a64, 'state': st, ...more}))!;
+    expect(one({'status': 'exited', 'exit_code': 0}).exitWords, '0 (ended normally)');
+    expect(one({'status': 'exited', 'exit_code': 137, 'oom_killed': true}).exitWords, '137 (killed: out of memory)');
+    expect(one({'status': 'exited', 'exit_code': 1}).exitWords, '1 (an error)');
+    expect(one({'status': 'running'}, more: {'cpus': 1.5, 'memory_limit': 2147483648}).limitWords, '1.5 CPUs, 2.0 GB memory');
+    expect(one({'status': 'running'}, more: {'cpus': 2}).limitWords, '2 CPUs');
+  });
+
+  test('the log, and following it', () {
+    final l = ContainerLog.tryParse(body('container_logs_679'))!;
+    expect(l.lines.length, 2);
+    expect(l.lines.first.text, '[INF] Jellyfin started');
+    expect(l.lines.first.at, isNotNull);
+    expect(l.now, greaterThan(0));
+    expect(nextSince(l.now), l.now - 1);
+    final again = [LogLine.parse('2026-12-02T10:00:05.200000000Z [WRN] Slow request'), LogLine.parse('2026-12-02T10:00:09.000000000Z new')];
+    expect(newerLines(l.lines, again).map((x) => x.text), ['new']); // the line already shown is not added twice
+    expect(newerLines(const [], again).length, 2);
+    expect(LogLine.parse('no time here').time, '');
+  });
+
+  test('after an action', () {
+    final r = ContainerActed.tryParse(body('container_action_stop_679'))!;
+    expect(r.action, 'stop');
+    expect(r.container!.state, 'exited');
+    expect(ContainerActed.tryParse(env({'action': 'remove'})), isNull);
+  });
+
+  test('a logo is only a small PNG', () {
+    final png = logoPng(body('container_logo_679'));
+    expect(png, isNotNull);
+    expect(png!.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]);
+    expect(logoPng(env({'name': 'x', 'logo': null})), isNull);
+    expect(logoPng(env({'logo': {'type': 'image/svg+xml', 'data': base64Encode(utf8.encode('<svg/>'))}})), isNull);
+    expect(logoPng(env({'logo': {'type': 'image/png', 'data': base64Encode(utf8.encode('<script>'))}})), isNull);
+    expect(logoPng(env({'logo': {'type': 'image/png', 'data': 'not base64!'}})), isNull);
+  });
+
+  test('odd values are left out, never invented', () {
+    expect(ContainerList.tryParse(env({'containers': []})), isNull);
+    expect(ContainerList.tryParse({'ok': false}), isNull);
+    final l = ContainerList.tryParse(env({'installed': true, 'running': true, 'containers': [
+      {'id': '../etc', 'name': 'bad'},
+      {'id': a64, 'name': 'x', 'state': 'melted', 'health': 'great', 'icon': '../../x', 'cpu': '5'},
+    ]}))!;
+    expect(l.containers.length, 1);
+    final r = l.containers.single;
+    expect(r.state, '');
+    expect(r.word, 'Unknown');
+    expect(r.health, '');
+    expect(r.icon, isNull);
+    expect(r.cpu, isNull);
+    expect(ContainerDetail.tryParse(env({'id': 'short'})), isNull);
+  });
+
+  test('the capability, the feature and the screen', () {
+    final c = Capabilities.tryParse(env({'api_version': 1, 'capabilities': {'view': true, 'container_actions': true}, 'features': {'containers': true}}))!;
+    expect(c.containerActions, isTrue);
+    expect(c.feature('containers'), isTrue);
+    expect(Capabilities.tryParse(env({'api_version': 1, 'capabilities': {'view': true}}))!.containerActions, isFalse);
+    final dash = File('lib/dashboard_page.dart').readAsStringSync();
+    expect(dash, contains("caps?.feature('containers') ?? false) && (caps?.view ?? false)"));
+    expect(dash, contains('canAct: caps?.containerActions ?? false'));
+    final page = File('lib/containers_page.dart').readAsStringSync();
+    expect(page, contains('needs: (c) => c.containerActions'));
+    expect(page, isNot(contains("'remove'")));
+  });
+}

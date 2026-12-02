@@ -1,0 +1,75 @@
+{
+ "body": {
+  "data": {
+   "command": [
+    "/init"
+   ],
+   "compose_project": "",
+   "cpus": 0,
+   "created": "2026-12-01T10:00:00Z",
+   "env_names": [
+    "TZ",
+    "DB_PASSWORD",
+    "SMTP_URL"
+   ],
+   "icon": "jellyfin",
+   "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "image": "lscr.io/linuxserver/jellyfin:latest",
+   "labels": 2,
+   "memory_limit": 0,
+   "mounts": [
+    {
+     "destination": "/config",
+     "name": "",
+     "rw": true,
+     "source": "/srv/jf/config",
+     "type": "bind"
+    }
+   ],
+   "name": "jellyfin",
+   "network_mode": "bridge",
+   "networks": [
+    {
+     "aliases": [],
+     "gateway": "172.17.0.1",
+     "ip": "172.17.0.2",
+     "ipv6": "",
+     "mac": "02:42:ac:11:00:02",
+     "name": "bridge"
+    }
+   ],
+   "ports": [
+    {
+     "container": "8096/tcp",
+     "host_ip": "0.0.0.0",
+     "host_port": "8096"
+    }
+   ],
+   "privileged": false,
+   "restart_policy": "unless-stopped",
+   "restarts": 0,
+   "size_rw": 1024,
+   "state": {
+    "error": "",
+    "exit_code": 0,
+    "failing_streak": 0,
+    "finished": "0001-01-01T00:00:00Z",
+    "health": "healthy",
+    "health_log": [],
+    "oom_killed": false,
+    "pid": 123,
+    "started": "2026-12-02T07:00:00Z",
+    "status": "running"
+   },
+   "user": ""
+  },
+  "ok": true,
+  "request_id": "6733fd7d938d46dea93cee5c699b19df",
+  "server_time": {
+   "epoch": 1796212233,
+   "iso": "2026-12-02T11:50:33Z"
+  }
+ },
+ "request_id_header": "6733fd7d938d46dea93cee5c699b19df",
+ "status": 200
+}

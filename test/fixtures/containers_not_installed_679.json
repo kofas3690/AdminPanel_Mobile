@@ -1,0 +1,23 @@
+{
+ "body": {
+  "data": {
+   "containers": [],
+   "counts": {
+    "running": 0,
+    "stopped": 0,
+    "unhealthy": 0
+   },
+   "error": "",
+   "installed": false,
+   "running": false
+  },
+  "ok": true,
+  "request_id": "5118e729b1ae49eda536d68ee51d8cb4",
+  "server_time": {
+   "epoch": 1796212233,
+   "iso": "2026-12-02T11:50:33Z"
+  }
+ },
+ "request_id_header": "5118e729b1ae49eda536d68ee51d8cb4",
+ "status": 200
+}

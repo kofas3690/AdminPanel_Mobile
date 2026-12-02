@@ -1,0 +1,26 @@
+{
+ "body": {
+  "data": {
+   "action": "stop",
+   "container": {
+    "health": "",
+    "icon": "jellyfin",
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "image": "lscr.io/linuxserver/jellyfin:latest",
+    "name": "jellyfin",
+    "ports": "0.0.0.0:8096->8096/tcp",
+    "project": "",
+    "state": "exited",
+    "status": "Exited (0) 1 second ago"
+   }
+  },
+  "ok": true,
+  "request_id": "91cb2e70969d49adb28830810498a3c3",
+  "server_time": {
+   "epoch": 1796212233,
+   "iso": "2026-12-02T11:50:33Z"
+  }
+ },
+ "request_id_header": "91cb2e70969d49adb28830810498a3c3",
+ "status": 200
+}

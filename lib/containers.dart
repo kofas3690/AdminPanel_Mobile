@@ -1,0 +1,286 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'models.dart';
+
+/// Docker containers (panel 6.79.0, contract section 35; app 0.49.0). Tolerant parsers: an odd value is left out, never
+/// invented, and a row without a proper id is dropped.
+final _idRe = RegExp(r'^[0-9a-f]{64}$');
+final _iconRe = RegExp(r'^[a-z0-9][a-z0-9-]{0,79}$');
+const containerStates = ['running', 'exited', 'created', 'paused', 'restarting', 'dead', 'removing'];
+const containerHealth = ['healthy', 'unhealthy', 'starting'];
+const containerActions = ['start', 'stop', 'restart'];
+const containerTails = [100, 300, 1000];
+
+String _s(Object? v, int n) => v is String ? (v.length > n ? v.substring(0, n) : v) : '';
+int? _int(Object? v) => v is int ? v : null;
+double? _num(Object? v) => v is num ? v.toDouble() : null;
+
+/// One container in the list.
+class ContainerRow {
+  final String id, name, image, state, status, health, project, ports;
+  final String? icon; // the app's logo, by name
+  final double? cpu, memPct; // only when the list was asked with stats
+  final String mem;
+  final int? pids;
+  const ContainerRow({required this.id, this.name = '', this.image = '', this.state = '', this.status = '', this.health = '', this.project = '',
+      this.ports = '', this.icon, this.cpu, this.memPct, this.mem = '', this.pids});
+
+  static ContainerRow? tryParse(Object? j) {
+    if (j is! Map) return null;
+    final id = _s(j['id'], 64);
+    if (!_idRe.hasMatch(id)) return null;
+    final st = _s(j['state'], 20), h = _s(j['health'], 20), ic = _s(j['icon'], 80);
+    return ContainerRow(
+      id: id, name: _s(j['name'], 200), image: _s(j['image'], 300), status: _s(j['status'], 120), project: _s(j['project'], 100),
+      ports: _s(j['ports'], 400),
+      state: containerStates.contains(st) ? st : '', health: containerHealth.contains(h) ? h : '',
+      icon: _iconRe.hasMatch(ic) ? ic : null,
+      cpu: _num(j['cpu']), memPct: _num(j['mem_pct']), mem: _s(j['mem'], 60), pids: _int(j['pids']),
+    );
+  }
+
+  bool get running => state == 'running';
+  String get shortId => id.substring(0, 12);
+
+  /// The words on the pill.
+  String get word => switch (state) {
+        'running' => health == 'unhealthy' ? 'Unhealthy' : health == 'starting' ? 'Starting' : 'Running',
+        'restarting' => 'Restarting',
+        'paused' => 'Paused',
+        'created' => 'Created',
+        'dead' => 'Dead',
+        '' => 'Unknown',
+        _ => 'Stopped',
+      };
+
+  /// ok | warn | bad | muted
+  String get tone => switch (state) {
+        'running' => health == 'unhealthy' ? 'warn' : health == 'starting' ? 'muted' : 'ok',
+        'restarting' => 'warn',
+        'exited' || 'dead' => 'bad',
+        _ => 'muted',
+      };
+
+  /// "8096 → 8096/tcp, 7359 → 7359/udp": Docker's ports without the addresses, each once.
+  String get portWords {
+    final out = <String>[];
+    for (final p in ports.split(', ')) {
+      final m = RegExp(r'(\d+)->(\d+/\w+)').firstMatch(p);
+      if (m == null) continue;
+      final w = '${m.group(1)} → ${m.group(2)}';
+      if (!out.contains(w)) out.add(w);
+    }
+    return out.join(', ');
+  }
+
+  /// "12.5% CPU · 640MiB" when the list carried stats and it runs.
+  String? get useWords {
+    if (!running || (cpu == null && mem.isEmpty)) return null;
+    final m = mem.split(' / ').first.trim();
+    return [if (cpu != null) '${cpu!.toStringAsFixed(1)}% CPU', if (m.isNotEmpty) m].join(' · ');
+  }
+}
+
+class ContainerList {
+  final bool installed, running;
+  final String error, version;
+  final List<ContainerRow> containers;
+  final int countRunning, countStopped, countUnhealthy;
+  const ContainerList({this.installed = false, this.running = false, this.error = '', this.version = '', this.containers = const [],
+      this.countRunning = 0, this.countStopped = 0, this.countUnhealthy = 0});
+
+  static ContainerList? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['installed'] is! bool || d['containers'] is! List) return null;
+    final rows = <ContainerRow>[for (final x in d['containers'] as List) if (ContainerRow.tryParse(x) case final r?) r];
+    final c = d['counts'] is Map ? d['counts'] as Map : const {};
+    return ContainerList(
+      installed: d['installed'] as bool, running: d['running'] == true, error: _s(d['error'], 300), version: _s(d['version'], 40), containers: rows,
+      countRunning: _int(c['running']) ?? rows.where((r) => r.running).length,
+      countStopped: _int(c['stopped']) ?? rows.where((r) => !r.running).length,
+      countUnhealthy: _int(c['unhealthy']) ?? rows.where((r) => r.health == 'unhealthy').length,
+    );
+  }
+
+  /// The line under the title.
+  String get headline {
+    if (!installed) return 'Docker is not installed on this server';
+    if (!running) return 'Docker is installed but not running${error.isEmpty ? '' : ' ($error)'}';
+    if (containers.isEmpty) return 'No containers yet';
+    return '$countRunning running, $countStopped stopped${countUnhealthy > 0 ? ', $countUnhealthy unhealthy' : ''}';
+  }
+
+  /// Search by name, image or Compose project.
+  List<ContainerRow> filter(String q, {bool stoppedOnly = false}) {
+    final t = q.trim().toLowerCase();
+    return containers.where((r) {
+      if (stoppedOnly && r.running) return false;
+      return t.isEmpty || r.name.toLowerCase().contains(t) || r.image.toLowerCase().contains(t) || r.project.toLowerCase().contains(t);
+    }).toList();
+  }
+}
+
+class ContainerPort {
+  final String container, hostIp, hostPort;
+  const ContainerPort(this.container, this.hostIp, this.hostPort);
+  String get words => hostPort.isEmpty ? '$container (not published)'
+      : '${hostIp.isEmpty || hostIp == '0.0.0.0' || hostIp == '::' ? '' : '$hostIp:'}$hostPort → $container';
+}
+
+class ContainerNet {
+  final String name, ip, gateway, mac;
+  const ContainerNet(this.name, this.ip, this.gateway, this.mac);
+}
+
+class ContainerMount {
+  final String type, name, source, destination;
+  final bool rw;
+  const ContainerMount(this.type, this.name, this.source, this.destination, this.rw);
+  /// "volume jf_cache" or the folder on the server.
+  String get from => type == 'volume' ? 'volume $name' : source;
+}
+
+/// One container's details. The panel sends only the names of its variables, never their values.
+class ContainerDetail {
+  final String id, name, image, created, user, networkMode, restartPolicy, composeProject;
+  final String? icon;
+  final List<String> command, envNames;
+  final String status, started, finished, error, health;
+  final int? exitCode, restarts, memoryLimit, sizeRw;
+  final bool oomKilled, privileged;
+  final double cpus;
+  final List<ContainerPort> ports;
+  final List<ContainerNet> networks;
+  final List<ContainerMount> mounts;
+  final int labels;
+  const ContainerDetail({required this.id, this.name = '', this.image = '', this.created = '', this.user = '', this.networkMode = '',
+      this.restartPolicy = '', this.composeProject = '', this.icon, this.command = const [], this.envNames = const [], this.status = '',
+      this.started = '', this.finished = '', this.error = '', this.health = '', this.exitCode, this.restarts, this.memoryLimit, this.sizeRw,
+      this.oomKilled = false, this.privileged = false, this.cpus = 0, this.ports = const [], this.networks = const [], this.mounts = const [],
+      this.labels = 0});
+
+  static ContainerDetail? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null) return null;
+    final id = _s(d['id'], 64);
+    if (!_idRe.hasMatch(id)) return null;
+    final st = d['state'] is Map ? d['state'] as Map : const {};
+    List<String> strings(Object? v, int n, int max) => v is List ? [for (final x in v.take(max)) if (x is String) _s(x, n)] : const [];
+    List<Map> maps(Object? v) => v is List ? [for (final x in v.take(100)) if (x is Map) x] : const [];
+    final ic = _s(d['icon'], 80), status = _s(st['status'], 20), h = _s(st['health'], 20);
+    return ContainerDetail(
+      id: id, name: _s(d['name'], 200), image: _s(d['image'], 300), created: _s(d['created'], 40), user: _s(d['user'], 100),
+      networkMode: _s(d['network_mode'], 100), restartPolicy: _s(d['restart_policy'], 30), composeProject: _s(d['compose_project'], 100),
+      icon: _iconRe.hasMatch(ic) ? ic : null,
+      command: strings(d['command'], 300, 40), envNames: strings(d['env_names'], 128, 200),
+      status: containerStates.contains(status) ? status : '', started: _s(st['started'], 40), finished: _s(st['finished'], 40),
+      error: _s(st['error'], 300), health: containerHealth.contains(h) ? h : '', exitCode: _int(st['exit_code']), oomKilled: st['oom_killed'] == true,
+      restarts: _int(d['restarts']), memoryLimit: _int(d['memory_limit']), sizeRw: _int(d['size_rw']), privileged: d['privileged'] == true,
+      cpus: _num(d['cpus']) ?? 0, labels: _int(d['labels']) ?? 0,
+      ports: [for (final p in maps(d['ports'])) ContainerPort(_s(p['container'], 30), _s(p['host_ip'], 60), _s(p['host_port'], 10))],
+      networks: [for (final n in maps(d['networks'])) ContainerNet(_s(n['name'], 100), _s(n['ip'], 60), _s(n['gateway'], 60), _s(n['mac'], 30))],
+      mounts: [for (final m in maps(d['mounts'])) ContainerMount(_s(m['type'], 20), _s(m['name'], 100), _s(m['source'], 300), _s(m['destination'], 300), m['rw'] == true)],
+    );
+  }
+
+  bool get running => status == 'running';
+
+  /// The ports that are published, each once (Docker lists IPv4 and IPv6 separately).
+  List<String> get portWords {
+    final out = <String>[];
+    for (final p in ports) {
+      if (p.hostPort.isEmpty) continue;
+      final w = p.words;
+      if (!out.contains(w)) out.add(w);
+    }
+    return out;
+  }
+
+  /// "0 (ended normally)", "137 (killed: out of memory)"; null while it runs.
+  String? get exitWords {
+    final e = exitCode;
+    if (running || e == null || status.isEmpty || status == 'created') return null;
+    return '$e (${e == 0 ? 'ended normally' : oomKilled ? 'killed: out of memory' : e == 137 ? 'killed' : e == 143 ? 'stopped' : 'an error'})';
+  }
+
+  /// "1.5 CPUs, 2.0 GB memory" or "none".
+  String get limitWords {
+    final parts = [if (cpus > 0) '${cpus % 1 == 0 ? cpus.toInt() : cpus} CPUs', if ((memoryLimit ?? 0) > 0) '${bytesWords(memoryLimit!)} memory'];
+    return parts.isEmpty ? 'none' : parts.join(', ');
+  }
+}
+
+/// "2.0 GB"
+String bytesWords(int n) {
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  var v = n.toDouble();
+  var i = 0;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return '${v >= 10 || i == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1)} ${u[i]}';
+}
+
+/// One line of a container's log: Docker's time, then the text.
+class LogLine {
+  final String time; // "2026-12-02T10:00:00.100000000Z", or empty
+  final String text;
+  const LogLine(this.time, this.text);
+  static final _ts = RegExp(r'^(\d{4}-\d\d-\d\dT[\d:.]+Z) ?');
+  factory LogLine.parse(String l) {
+    final m = _ts.firstMatch(l);
+    return m == null ? LogLine('', l) : LogLine(m.group(1)!, l.substring(m.end));
+  }
+  DateTime? get at => time.isEmpty ? null : DateTime.tryParse(time);
+}
+
+class ContainerLog {
+  final List<LogLine> lines;
+  final bool truncated;
+  final int now;
+  const ContainerLog(this.lines, this.truncated, this.now);
+
+  static ContainerLog? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['lines'] is! List) return null;
+    return ContainerLog([for (final l in (d['lines'] as List).take(2000)) if (l is String) LogLine.parse(_s(l, 4000))], d['truncated'] == true, _int(d['now']) ?? 0);
+  }
+}
+
+/// Following a log: the lines of a later answer that are newer than the last one already shown. Docker's `since` is in
+/// whole seconds, so the same lines can come again; they are recognised by their time.
+List<LogLine> newerLines(List<LogLine> have, List<LogLine> got) {
+  final last = have.lastWhere((l) => l.time.isNotEmpty, orElse: () => const LogLine('', '')).time;
+  if (last.isEmpty) return got;
+  return got.where((l) => l.time.isEmpty || l.time.compareTo(last) > 0).toList();
+}
+
+/// The `since` to ask with next: the answer's time minus a second, so nothing in that second is missed.
+int nextSince(int now) => now > 1 ? now - 1 : 0;
+
+class ContainerActed {
+  final String action;
+  final ContainerRow? container;
+  const ContainerActed(this.action, this.container);
+
+  static ContainerActed? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null) return null;
+    final a = _s(d['action'], 10);
+    if (!containerActions.contains(a)) return null;
+    return ContainerActed(a, ContainerRow.tryParse(d['container']));
+  }
+}
+
+/// An app logo: a small PNG the panel sent over the pinned connection, or null for anything odd.
+Uint8List? logoPng(Object? json) {
+  final d = envelopeData(json);
+  final logo = d?['logo'];
+  if (logo is! Map || logo['type'] != 'image/png' || logo['data'] is! String) return null;
+  final data = logo['data'] as String;
+  if (data.length > 200 * 1024 * 4 ~/ 3 + 8) return null;
+  try {
+    final b = base64Decode(data);
+    return b.length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 ? b : null;
+  } on FormatException {
+    return null;
+  }
+}

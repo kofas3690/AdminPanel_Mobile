@@ -1,0 +1,23 @@
+{
+ "body": {
+  "data": {
+   "containers": [],
+   "counts": {
+    "running": 0,
+    "stopped": 0,
+    "unhealthy": 0
+   },
+   "error": "the Docker service is not running",
+   "installed": true,
+   "running": false
+  },
+  "ok": true,
+  "request_id": "264a3a6fc1c743739a4ec199e4453bc6",
+  "server_time": {
+   "epoch": 1796212233,
+   "iso": "2026-12-02T11:50:33Z"
+  }
+ },
+ "request_id_header": "264a3a6fc1c743739a4ec199e4453bc6",
+ "status": 200
+}
