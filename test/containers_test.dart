@@ -119,6 +119,50 @@ void main() {
     expect(ContainerDetail.tryParse(env({'id': 'short'})), isNull);
   });
 
+  test('0.50.0: a newer image and the VPN address in the list (panel 6.82.0)', () {
+    final l = ContainerList.tryParse(body('containers_list_682'))!;
+    final b = l.containers.firstWhere((c) => c.name == 'blender');
+    final w = l.containers.firstWhere((c) => c.name == 'web');
+    expect(b.vpn, ['10.77.0.130:3001']);
+    expect(w.vpn, isEmpty);
+    expect(b.update, 'update');
+    expect(b.hasUpdate, isTrue);
+    expect(b.updateWord, 'Update available');
+    expect(w.hasUpdate, isFalse); // current
+    expect(l.countUpdates, 1);
+    expect(l.headline, endsWith(', 1 with an update'));
+    expect(l.filter('', updatesOnly: true).map((c) => c.name), ['blender']);
+  });
+
+  test('0.50.0: the details: each port on the VPN, and the update', () {
+    final d = ContainerDetail.tryParse(body('container_detail_682'))!;
+    expect(d.ports.first.vpn, '10.77.0.130:3001');
+    expect(d.ports.first.words, '10.77.0.130:3001 (VPN only) → 3001/tcp');
+    expect(d.ports[1].vpn, isNull);
+    expect(d.update!.status, 'update');
+    expect(d.update!.waiting, isTrue);
+    expect(d.update!.ref, 'linuxserver/blender:latest');
+    expect(updateHint('downloaded'), contains('downloaded already'));
+    expect(updateHint('update', project: 'wiki'), contains('Update its stack'));
+  });
+
+  test('0.50.0: odd values are left out', () {
+    final r = ContainerRow.tryParse({'id': a64, 'update': 'soon', 'vpn': ['10.77.0.130:3001', 'evil.example:1', 7, '1.2.3.4']})!;
+    expect(r.update, '');
+    expect(r.vpn, ['10.77.0.130:3001']);
+    final d = ContainerDetail.tryParse(env({'id': a64, 'update': {'status': 'maybe'}, 'ports': [{'container': '80/tcp', 'host_ip': '127.0.0.1', 'host_port': '80', 'vpn': 'x'}]}))!;
+    expect(d.update, isNull);
+    expect(d.ports.single.vpn, isNull);
+    expect(d.ports.single.words, 'this server only, 80 → 80/tcp');
+    expect(ContainerRow.tryParse({'id': a64})!.update, ''); // a panel before 6.80.0
+  });
+
+  test('0.50.0: the alert opens the Containers screen', () {
+    expect(isImageUpdateEvent('image_update'), isTrue);
+    expect(File('lib/notifications_page.dart').readAsStringSync(), contains('isImageUpdateEvent(t) => Icons.upgrade_rounded'));
+    expect(File('lib/dashboard_page.dart').readAsStringSync().replaceAll('\r\n', '\n'), contains("case 'containers': // panel 6.80.0"));
+  });
+
   test('the capability, the feature and the screen', () {
     final c = Capabilities.tryParse(env({'api_version': 1, 'capabilities': {'view': true, 'container_actions': true}, 'features': {'containers': true}}))!;
     expect(c.containerActions, isTrue);

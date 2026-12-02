@@ -230,6 +230,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canDisks) _openDisks();
       case 'clock':
         if (_canClock) _openClock();
+      case 'containers': // panel 6.80.0: a container's image has a newer version
+        if (_canContainers) _openContainers();
       case 'fleet': // panel 6.67.0: another server's clock is off
         Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager, safety: widget.safety)));
       case 'updates':

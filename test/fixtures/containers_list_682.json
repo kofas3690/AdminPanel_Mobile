@@ -1,0 +1,53 @@
+{
+ "body": {
+  "data": {
+   "containers": [
+    {
+     "health": "",
+     "icon": "blender",
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "image": "linuxserver/blender:latest",
+     "name": "blender",
+     "ports": "3000/tcp, 127.0.0.1:3001->3001/tcp",
+     "project": "",
+     "state": "running",
+     "status": "Up 4 minutes",
+     "update": "update",
+     "vpn": [
+      "10.77.0.130:3001"
+     ]
+    },
+    {
+     "health": "",
+     "icon": "nginx",
+     "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "image": "nginx:1.27",
+     "name": "web",
+     "ports": "0.0.0.0:8080->80/tcp",
+     "project": "",
+     "state": "running",
+     "status": "Up 1 hour",
+     "update": "current",
+     "vpn": []
+    }
+   ],
+   "counts": {
+    "running": 2,
+    "stopped": 0,
+    "unhealthy": 0
+   },
+   "error": "",
+   "installed": true,
+   "running": true,
+   "version": "27.3.1"
+  },
+  "ok": true,
+  "request_id": "ef817bbac75643ebb815eea0487a6eb6",
+  "server_time": {
+   "epoch": 1796233069,
+   "iso": "2026-12-02T17:37:49Z"
+  }
+ },
+ "request_id_header": "ef817bbac75643ebb815eea0487a6eb6",
+ "status": 200
+}

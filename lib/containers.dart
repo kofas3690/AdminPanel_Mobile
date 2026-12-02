@@ -10,6 +10,16 @@ const containerStates = ['running', 'exited', 'created', 'paused', 'restarting',
 const containerHealth = ['healthy', 'unhealthy', 'starting'];
 const containerActions = ['start', 'stop', 'restart'];
 const containerTails = [100, 300, 1000];
+const containerUpdates = ['update', 'downloaded', 'current', 'unknown', 'pinned', 'local']; // panel 6.80.0
+final _vpnRe = RegExp(r'^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$');
+
+/// The event the panel sends for a container whose image has a newer version (panel 6.80.0); it opens the Containers screen.
+bool isImageUpdateEvent(String type) => type == 'image_update';
+
+/// What to do about a newer image, in words (the phone cannot recreate; the web panel can).
+String updateHint(String status, {String project = ''}) => status == 'downloaded'
+    ? 'A newer version of its image is downloaded already, but it still runs the old one. ${project.isEmpty ? 'Recreate it on the web panel (its page, Recreate).' : 'Update its stack on the web panel (Compose).'}'
+    : 'Its registry has a newer version of its image. ${project.isEmpty ? 'Recreate it on the web panel (its page, Recreate) to get it.' : 'Update its stack on the web panel (Compose) to get it.'}';
 
 String _s(Object? v, int n) => v is String ? (v.length > n ? v.substring(0, n) : v) : '';
 int? _int(Object? v) => v is int ? v : null;
@@ -22,8 +32,10 @@ class ContainerRow {
   final double? cpu, memPct; // only when the list was asked with stats
   final String mem;
   final int? pids;
+  final String update; // panel 6.80.0: update, downloaded, current, unknown, pinned, local, or empty
+  final List<String> vpn; // panel 6.82.0: "10.77.0.130:3001" for each port passed on from Quick VPN
   const ContainerRow({required this.id, this.name = '', this.image = '', this.state = '', this.status = '', this.health = '', this.project = '',
-      this.ports = '', this.icon, this.cpu, this.memPct, this.mem = '', this.pids});
+      this.ports = '', this.icon, this.cpu, this.memPct, this.mem = '', this.pids, this.update = '', this.vpn = const []});
 
   static ContainerRow? tryParse(Object? j) {
     if (j is! Map) return null;
@@ -36,8 +48,14 @@ class ContainerRow {
       state: containerStates.contains(st) ? st : '', health: containerHealth.contains(h) ? h : '',
       icon: _iconRe.hasMatch(ic) ? ic : null,
       cpu: _num(j['cpu']), memPct: _num(j['mem_pct']), mem: _s(j['mem'], 60), pids: _int(j['pids']),
+      update: containerUpdates.contains(_s(j['update'], 20)) ? _s(j['update'], 20) : '',
+      vpn: j['vpn'] is List ? [for (final v in (j['vpn'] as List).take(20)) if (v is String && _vpnRe.hasMatch(v)) v] : const [],
     );
   }
+
+  /// A newer image is waiting: in the registry (update) or here already (downloaded).
+  bool get hasUpdate => update == 'update' || update == 'downloaded';
+  String get updateWord => update == 'downloaded' ? 'Newer image here' : 'Update available';
 
   bool get running => state == 'running';
   String get shortId => id.substring(0, 12);
@@ -89,6 +107,9 @@ class ContainerList {
   const ContainerList({this.installed = false, this.running = false, this.error = '', this.version = '', this.containers = const [],
       this.countRunning = 0, this.countStopped = 0, this.countUnhealthy = 0});
 
+  /// How many have a newer image (panel 6.80.0).
+  int get countUpdates => containers.where((r) => r.hasUpdate).length;
+
   static ContainerList? tryParse(Object? json) {
     final d = envelopeData(json);
     if (d == null || d['installed'] is! bool || d['containers'] is! List) return null;
@@ -107,14 +128,16 @@ class ContainerList {
     if (!installed) return 'Docker is not installed on this server';
     if (!running) return 'Docker is installed but not running${error.isEmpty ? '' : ' ($error)'}';
     if (containers.isEmpty) return 'No containers yet';
-    return '$countRunning running, $countStopped stopped${countUnhealthy > 0 ? ', $countUnhealthy unhealthy' : ''}';
+    return '$countRunning running, $countStopped stopped${countUnhealthy > 0 ? ', $countUnhealthy unhealthy' : ''}'
+        '${countUpdates > 0 ? ', $countUpdates with an update' : ''}';
   }
 
   /// Search by name, image or Compose project.
-  List<ContainerRow> filter(String q, {bool stoppedOnly = false}) {
+  List<ContainerRow> filter(String q, {bool stoppedOnly = false, bool updatesOnly = false}) {
     final t = q.trim().toLowerCase();
     return containers.where((r) {
       if (stoppedOnly && r.running) return false;
+      if (updatesOnly && !r.hasUpdate) return false;
       return t.isEmpty || r.name.toLowerCase().contains(t) || r.image.toLowerCase().contains(t) || r.project.toLowerCase().contains(t);
     }).toList();
   }
@@ -122,9 +145,18 @@ class ContainerList {
 
 class ContainerPort {
   final String container, hostIp, hostPort;
-  const ContainerPort(this.container, this.hostIp, this.hostPort);
+  final String? vpn; // panel 6.82.0: its Quick VPN address, when it is published on 127.0.0.1 and passed on
+  const ContainerPort(this.container, this.hostIp, this.hostPort, [this.vpn]);
   String get words => hostPort.isEmpty ? '$container (not published)'
-      : '${hostIp.isEmpty || hostIp == '0.0.0.0' || hostIp == '::' ? '' : '$hostIp:'}$hostPort → $container';
+      : vpn != null ? '$vpn (VPN only) → $container'
+      : '${hostIp.isEmpty || hostIp == '0.0.0.0' || hostIp == '::' ? '' : hostIp == '127.0.0.1' ? 'this server only, ' : '$hostIp:'}$hostPort → $container';
+}
+
+/// What the daily image check found (panel 6.80.0, in the details since 6.82.0).
+class ContainerUpdate {
+  final String status, ref, error;
+  const ContainerUpdate(this.status, this.ref, this.error);
+  bool get waiting => status == 'update' || status == 'downloaded';
 }
 
 class ContainerNet {
@@ -153,11 +185,12 @@ class ContainerDetail {
   final List<ContainerNet> networks;
   final List<ContainerMount> mounts;
   final int labels;
+  final ContainerUpdate? update;
   const ContainerDetail({required this.id, this.name = '', this.image = '', this.created = '', this.user = '', this.networkMode = '',
       this.restartPolicy = '', this.composeProject = '', this.icon, this.command = const [], this.envNames = const [], this.status = '',
       this.started = '', this.finished = '', this.error = '', this.health = '', this.exitCode, this.restarts, this.memoryLimit, this.sizeRw,
       this.oomKilled = false, this.privileged = false, this.cpus = 0, this.ports = const [], this.networks = const [], this.mounts = const [],
-      this.labels = 0});
+      this.labels = 0, this.update});
 
   static ContainerDetail? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -177,7 +210,10 @@ class ContainerDetail {
       error: _s(st['error'], 300), health: containerHealth.contains(h) ? h : '', exitCode: _int(st['exit_code']), oomKilled: st['oom_killed'] == true,
       restarts: _int(d['restarts']), memoryLimit: _int(d['memory_limit']), sizeRw: _int(d['size_rw']), privileged: d['privileged'] == true,
       cpus: _num(d['cpus']) ?? 0, labels: _int(d['labels']) ?? 0,
-      ports: [for (final p in maps(d['ports'])) ContainerPort(_s(p['container'], 30), _s(p['host_ip'], 60), _s(p['host_port'], 10))],
+      ports: [for (final p in maps(d['ports'])) ContainerPort(_s(p['container'], 30), _s(p['host_ip'], 60), _s(p['host_port'], 10),
+          p['vpn'] is String && _vpnRe.hasMatch(p['vpn'] as String) ? p['vpn'] as String : null)],
+      update: d['update'] is Map && containerUpdates.contains((d['update'] as Map)['status'])
+          ? ContainerUpdate(_s((d['update'] as Map)['status'], 20), _s((d['update'] as Map)['ref'], 300), _s((d['update'] as Map)['error'], 300)) : null,
       networks: [for (final n in maps(d['networks'])) ContainerNet(_s(n['name'], 100), _s(n['ip'], 60), _s(n['gateway'], 60), _s(n['mac'], 30))],
       mounts: [for (final m in maps(d['mounts'])) ContainerMount(_s(m['type'], 20), _s(m['name'], 100), _s(m['source'], 300), _s(m['destination'], 300), m['rw'] == true)],
     );

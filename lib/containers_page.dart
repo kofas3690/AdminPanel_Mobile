@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
@@ -30,7 +32,7 @@ Color toneColor(BuildContext context, String tone) {
 class _ContainersPageState extends State<ContainersPage> {
   ContainerList? list;
   String? error;
-  bool loading = true, stoppedOnly = false;
+  bool loading = true, stoppedOnly = false, updatesOnly = false;
   String q = '';
   Timer? _tick;
 
@@ -66,7 +68,7 @@ class _ContainersPageState extends State<ContainersPage> {
   Widget build(BuildContext context) {
     final c = context.c;
     final x = list;
-    final rows = x?.filter(q, stoppedOnly: stoppedOnly) ?? const <ContainerRow>[];
+    final rows = x?.filter(q, stoppedOnly: stoppedOnly, updatesOnly: updatesOnly) ?? const <ContainerRow>[];
     return Scaffold(
       appBar: plainBar(),
       body: RefreshIndicator(
@@ -83,6 +85,10 @@ class _ContainersPageState extends State<ContainersPage> {
               Expanded(child: StatTile(icon: Icons.stop_circle_outlined, color: x.countStopped > 0 ? c.bad : c.muted, value: '${x.countStopped}', caption: 'Stopped',
                   onTap: () => setState(() => stoppedOnly = !stoppedOnly))),
             ]),
+            if (x.countUpdates > 0) Padding(padding: const EdgeInsets.only(top: 10), child: StatTile(   // panel 6.80.0
+                icon: Icons.upgrade_rounded, color: c.warn, value: '${x.countUpdates}',
+                caption: x.countUpdates == 1 ? 'container has a newer image' : 'containers have a newer image',
+                onTap: () => setState(() => updatesOnly = !updatesOnly))),
             if (x.countUnhealthy > 0) Padding(padding: const EdgeInsets.only(top: 10),
                 child: Notice('${x.countUnhealthy} running ${x.countUnhealthy == 1 ? 'container fails' : 'containers fail'} its health check.', color: c.warn)),
             const SizedBox(height: 12),
@@ -91,8 +97,10 @@ class _ContainersPageState extends State<ContainersPage> {
               decoration: const InputDecoration(hintText: 'Search by name, image or project', prefixIcon: Icon(Icons.search_rounded)),
               onChanged: (v) => setState(() => q = v),
             ),
-            if (stoppedOnly) Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: Alignment.centerLeft, child: InputChip(
-                label: const Text('Stopped only'), onDeleted: () => setState(() => stoppedOnly = false)))),
+            if (stoppedOnly || updatesOnly) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, children: [
+              if (stoppedOnly) InputChip(label: const Text('Stopped only'), onDeleted: () => setState(() => stoppedOnly = false)),
+              if (updatesOnly) InputChip(label: const Text('Newer image only'), onDeleted: () => setState(() => updatesOnly = false)),
+            ])),
             const SizedBox(height: 12),
             if (rows.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('No container matches.', style: TextStyle(color: c.muted)))),
             if (rows.isNotEmpty) Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
@@ -114,15 +122,17 @@ class _ContainersPageState extends State<ContainersPage> {
 
   Widget _row(BuildContext context, ContainerRow r) {
     final c = context.c;
-    final sub = [r.image, if (r.useWords != null) r.useWords!, if (r.project.isNotEmpty) 'Compose: ${r.project}'].join('\n');
+    final sub = [r.image, if (r.useWords != null) r.useWords!, if (r.project.isNotEmpty) 'Compose: ${r.project}',
+      for (final v in r.vpn) 'On the VPN: $v'].join('\n');
     return ListTile(
       leading: ContainerLogo(client: widget.client, name: r.icon, color: toneColor(context, r.tone)),
       title: Row(children: [
         Flexible(child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 15))),
         const SizedBox(width: 8),
         Pill(r.word, toneColor(context, r.tone)),
+        if (r.hasUpdate) ...[const SizedBox(width: 6), Flexible(child: Pill(r.updateWord, c.warn))],
       ]),
-      subtitle: Text(sub, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12.5)),
+      subtitle: Text(sub, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12.5)),
       trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
       onTap: () => _open(r),
     );
@@ -329,6 +339,8 @@ class _ContainerPageState extends State<ContainerPage> {
               Text(x?.image ?? r?.image ?? '', style: TextStyle(color: c.muted, fontSize: 12.5)),
             ])),
           ])),
+          if (x != null && x.update != null && x.update!.waiting) Padding(padding: const EdgeInsets.only(top: 12),   // panel 6.80.0
+              child: Notice(updateHint(x.update!.status, project: x.composeProject), color: c.warn)),
           if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Notice(error!)),
           if (done != null) Padding(padding: const EdgeInsets.only(top: 12), child: Notice(done!, color: c.ok)),
           if (widget.canAct) Padding(padding: const EdgeInsets.only(top: 12), child: Row(children: [
@@ -348,6 +360,27 @@ class _ContainerPageState extends State<ContainerPage> {
                 icon: busy == 'restart' ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.restart_alt_rounded),
                 label: const Text('Restart'))),
           ])),
+          if (x != null && x.ports.any((p) => p.vpn != null)) ...[       // panel 6.82.0: open it over Quick VPN
+            const SectionTitle('Open over the VPN'),
+            Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
+              for (final p in x.ports.where((p) => p.vpn != null)) ListTile(
+                leading: Icon(Icons.vpn_lock_rounded, color: c.ok),
+                title: SelectableText(p.vpn!, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Port ${p.container} in the container. Your phone must be on the Quick VPN. Some apps answer on https, others on http.',
+                      style: TextStyle(color: c.muted, fontSize: 12.5)),
+                  Wrap(spacing: 8, children: [
+                    for (final scheme in ['https', 'http']) TextButton(
+                        onPressed: () => launchUrl(Uri.parse('$scheme://${p.vpn}'), mode: LaunchMode.externalApplication), child: Text('Open $scheme')),
+                  ]),
+                ]),
+                trailing: IconButton(tooltip: 'Copy', icon: const Icon(Icons.copy_rounded), onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: p.vpn!));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+                }),
+              ),
+            ])),
+          ],
           if (x != null) ...[
             const SectionTitle('Overview'),
             Panel(child: _facts(context, [

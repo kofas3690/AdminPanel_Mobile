@@ -1,0 +1,68 @@
+{
+ "body": {
+  "data": {
+   "command": [
+    "/init"
+   ],
+   "compose_project": "",
+   "cpus": 0,
+   "created": "2026-12-02T15:00:00Z",
+   "env_names": [
+    "PASSWORD"
+   ],
+   "icon": "blender",
+   "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "image": "linuxserver/blender:latest",
+   "labels": 0,
+   "memory_limit": 0,
+   "mounts": [],
+   "name": "blender",
+   "network_mode": "bridge",
+   "networks": [],
+   "ports": [
+    {
+     "container": "3001/tcp",
+     "host_ip": "127.0.0.1",
+     "host_port": "3001",
+     "vpn": "10.77.0.130:3001"
+    },
+    {
+     "container": "3000/tcp",
+     "host_ip": "",
+     "host_port": "",
+     "vpn": null
+    }
+   ],
+   "privileged": false,
+   "restart_policy": "unless-stopped",
+   "restarts": 0,
+   "size_rw": 0,
+   "state": {
+    "error": "",
+    "exit_code": 0,
+    "failing_streak": 0,
+    "finished": "0001-01-01T00:00:00Z",
+    "health": "",
+    "health_log": [],
+    "oom_killed": false,
+    "pid": 1,
+    "started": "2026-12-02T17:29:00Z",
+    "status": "running"
+   },
+   "update": {
+    "error": "",
+    "ref": "linuxserver/blender:latest",
+    "status": "update"
+   },
+   "user": ""
+  },
+  "ok": true,
+  "request_id": "9567988c4bfc484e99bcea91eaadf492",
+  "server_time": {
+   "epoch": 1796233069,
+   "iso": "2026-12-02T17:37:49Z"
+  }
+ },
+ "request_id_header": "9567988c4bfc484e99bcea91eaadf492",
+ "status": 200
+}
