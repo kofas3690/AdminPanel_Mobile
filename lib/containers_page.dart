@@ -87,6 +87,7 @@ class _ContainersPageState extends State<ContainersPage> {
                 child: Notice('${x.countUnhealthy} running ${x.countUnhealthy == 1 ? 'container fails' : 'containers fail'} its health check.', color: c.warn)),
             const SizedBox(height: 12),
             TextField(
+              onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.search,
               decoration: const InputDecoration(hintText: 'Search by name, image or project', prefixIcon: Icon(Icons.search_rounded)),
               onChanged: (v) => setState(() => q = v),
             ),

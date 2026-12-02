@@ -45,7 +45,8 @@ void main() {
   });
 
   test('a disk alert opens the screen', () {
-    final src = File('lib/dashboard_page.dart').readAsStringSync();
+    // Windows line endings (git's core.autocrlf) must not matter
+    final src = File('lib/dashboard_page.dart').readAsStringSync().replaceAll('\r\n', '\n');
     expect(src, contains("case 'disks':\n        if (_canDisks) _openDisks();"));
   });
 }
