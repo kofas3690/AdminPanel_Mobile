@@ -6,8 +6,8 @@ String? _s(Object? v) => v is String && v.isNotEmpty ? v : null;
 
 const maxApprovals = 50; // the panel sends a handful; this only bounds a misbehaving server
 
-/// The three things that can be requested (a fixed list on the panel too).
-const approvalActionNames = ['reboot', 'updates_install', 'backup_run'];
+/// The things that can be requested (a fixed list on the panel too). `poweroff` needs panel 6.93.0 (`features.power`).
+const approvalActionNames = ['reboot', 'poweroff', 'updates_install', 'backup_run'];
 
 class Approval {
   final int id;
@@ -79,6 +79,7 @@ String approvalStateWord(String s) => switch (s) {
 
 String approvalActionWord(String a) => switch (a) {
       'reboot' => 'Reboot',
+      'poweroff' => 'Shut down',
       'updates_install' => 'Install updates',
       'backup_run' => 'Run a backup',
       _ => a,

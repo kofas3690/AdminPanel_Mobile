@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'approvals_page.dart';
+import 'power_page.dart';
 import 'distro.dart';
 import 'distro_mark.dart';
 import 'presets_page.dart';
@@ -148,7 +149,12 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _openApprovals([String? initial]) => Navigator.push(context, MaterialPageRoute(builder: (_) => ApprovalsPage(
         client: client, serverName: widget.profile.name, guard: _guard, canRequest: caps?.approvalRequest ?? false, canDecide: caps?.approvalDecide ?? false,
-        initialRequest: initial, onRevoked: _revoked, onChanged: _loadApprovals)));
+        initialRequest: initial, onRevoked: _revoked, onChanged: _loadApprovals, withPower: caps?.feature('power') ?? false)));
+
+  bool get _canPower => (caps?.feature('power') ?? false) && (caps?.view ?? false);   // panel 6.93.0: what this phone may do is on the page
+  void _openPower() => Navigator.push(context, MaterialPageRoute(builder: (_) => PowerPage(
+      client: client, serverName: widget.profile.name, guard: _guard, onRevoked: _revoked,
+      onAskApproval: _canApprovals && (caps?.approvalRequest ?? false) ? (a) => _openApprovals(a) : null)));
 
   bool get _canFreeSpace => caps?.feature('freespace') ?? false;
   void _openFreeSpace() => Navigator.push(context, MaterialPageRoute(builder: (_) => FreeSpacePage(
@@ -347,6 +353,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (many) MoreItem(Icons.grid_view_rounded, 'Fleet overview', 'All servers at a glance', () => Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager, safety: widget.safety)))),
         if (s != null) MoreItem(Icons.favorite_rounded, 'Health score', 'Why it is ${healthScore(s!).score}', _openHealth, color: context.c.ok),
         MoreItem(Icons.system_update_alt_rounded, 'Updates', 'Install updates, schedule a restart', _openUpdates),
+        if (_canPower) MoreItem(Icons.power_settings_new_rounded, 'Restart or shut down', (caps?.powerNow ?? false) ? 'Now, after typing the server\'s name' : 'Ask a second administrator', _openPower, color: context.c.bad),
         if (_canPackages) MoreItem(Icons.apps_rounded, 'Software', (caps?.packagesChange ?? false) ? 'Find, install and remove packages' : 'Find packages', _openPackages, color: context.c.brand),
         if (_canPresets) MoreItem(Icons.terminal_rounded, 'Command presets', 'Quick commands set up on the server', _openPresets, color: context.c.brand),
         if (_canSnippets) MoreItem(Icons.content_copy_rounded, 'Snippets', 'Your Terminal snippets, to copy', _openSnippets, color: context.c.brand),

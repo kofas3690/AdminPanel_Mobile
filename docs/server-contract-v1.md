@@ -1,1 +1,521 @@
+# AdminPanel Mobile API, version 1
 
+This is the contract the phone app builds on. It is served by the panel itself, under `/api/mobile/v1`, from panel **6.4.0**. The phone talks only HTTPS to the panel's address (nginx, port 8443) and pins its certificate; every request carries `Authorization: Bearer <token>` from pairing.
+
+Endpoints that already existed before 6.4.0 (`/api/mobile/summary`, `/api/units`, `/api/updates`, ...) keep their shape. New work goes under `/api/mobile/v1`.
+
+## 1. Versions and compatibility
+- `api_version` is a whole number. Version 1 only ever gains things: new endpoints, new optional fields, new capability and feature flags. A change that would break an old app becomes version 2 under `/api/mobile/v2`, and v1 keeps working for at least one major panel release.
+- `GET /api/mobile/v1/capabilities` is the first call after pairing and on every app start. It returns `min_api_version`, `min_app_version` and `server_version`. If the app is older than `min_app_version`, or the server's `api_version` is lower than the app needs, the app says so and offers nothing it cannot do.
+- A server older than 6.4.0 answers that path with a plain `404 {"detail":"Not Found"}`. The app treats this as "panel too old for this app feature" and keeps the existing screens (dashboard, services, updates) working through the older endpoints.
+- Apps ignore fields they do not know and tolerate missing optional fields.
+
+## 2. Envelope and errors
+Every v1 reply is JSON:
+
+```json
+{"ok": true,  "data": { ... }, "request_id": "9f2c...", "server_time": {"epoch": 1795066433, "iso": "2026-11-19T05:33:53Z"}}
+{"ok": false, "error": {"code": "forbidden", "message": "..."}, "request_id": "9f2c...", "server_time": {...}}
+```
+
+| HTTP | `error.code` | Meaning for the app |
+|---|---|---|
+| 400 | `bad_request` | Show `message`. |
+| 401 | `unauthorized` | Pairing revoked or expired: clear **only this server's** profile and show the revoked screen. |
+| 403 | `forbidden` | Role or capability missing: show `message`, keep the screen, disable the action. |
+| 404 | `not_found` | Item gone. |
+| 409 | `conflict` | State conflict (for example a backup is already running). |
+| 422 | `invalid_request` | The app sent something invalid; a bug, show `message`. |
+| 429 | `rate_limited` | Back off; honour `Retry-After` if present. |
+| 5xx | `server_error` | Retry with back-off; show "server error". |
+
+Routing-level answers that never reach a v1 handler (an unknown path, a wrong method) keep the plain `{"detail": "..."}` shape. The app therefore reads `error.message` when present, else `detail`, else the HTTP status text.
+
+## 3. Request ID, server time, caching
+- Every reply has an `X-Request-ID` header, also in the body as `request_id`. If the app sends its own `X-Request-ID` (8 to 64 characters of letters, digits, `.`, `_`, `-`) the server keeps it, otherwise it makes one. Put it in the app's error report so it can be found in the server's logs.
+- Times are `server_time.epoch` (seconds, UTC). Charts and event times use server time; the app may also show the phone-local equivalent. A phone clock that disagrees by more than a minute gets a small notice.
+- Replies carry `Cache-Control: no-store`. Any caching is done deliberately by the app and labelled stale.
+
+## 4. Idempotency (for anything that starts work)
+Endpoints that start a job (run a backup, install updates, reboot, schedule a restart) take an `Idempotency-Key` header (8 to 64 characters). Same key and same body within 24 hours returns the first result with `Idempotent-Replay: true` and does not start a second job. Same key with a different body is `409 conflict`. The app makes one key per user action and reuses it when it retries. Each endpoint says in its own section when it supports this; none of the existing endpoints do yet.
+
+## 5. Pagination
+List endpoints return `{"items": [...], "next_cursor": "..." or null}`. `limit` defaults to 50 and is capped at 100 (`limits.page_max`). The cursor is opaque. Order is newest first. The app keeps at most 200 rows per list in its cache.
+
+## 6. Capabilities
+`GET /api/mobile/v1/capabilities` returns:
+
+```json
+{"api_version": 1, "min_api_version": 1, "min_app_version": "0.6.0", "server_version": "6.4.0",
+ "identity": {"user": "boss", "role": "admin", "effective_role": "viewer", "via": "phone", "phone": {"id": "...", "read_only": true}},
+ "capabilities": {"view": true, "service_actions": false, "updates_run": false, "restart_schedule": false, "backup_run": false, "reboot_now": false, "audit_view": false, "notifications": true},
+ "features": {"notifications": true, "metrics_history": false, "backups": false, "audit": false, "maintenance": false, "server_status": false},
+ "limits": {"page_default": 50, "page_max": 100, "idempotency_ttl_seconds": 86400}}
+```
+
+- `role` is the person's role; `effective_role` is what this phone may do (a read-only phone is a viewer, even for an admin).
+- A capability is decided by asking the panel's own permission function about a fixed request, so it cannot disagree with what the panel enforces. The app shows a button only when its capability is true, **and the server checks again on every request**; hiding buttons is never the security.
+- `features` say whether the server has the endpoints of a feature yet. The app shows a feature only when its flag is true **and** the capability it needs allows it. `notifications` is true from 6.5.0 and `metrics_history` from 6.6.0; the others stay false until their release.
+- Current meaning: `service_actions` start, stop or restart a service; `updates_run` run apt update or upgrade; `restart_schedule` schedule or cancel a restart; `backup_run` start a backup; `reboot_now` reboot immediately (never true for phones today); `approval_request` / `approval_decide` (since 6.10.0, see section 15); `audit_view` (since 6.9.0 true for an admin's phone, never for operators, viewers or read-only phones) read the audit log (never true for phones today); `notifications` read the alert center and manage this phone's own read marks and registration (true for every valid role, read-only phones included, because it only changes that phone's own state).
+
+## 7. One event model
+Polling, push, the alert history, the audit log and the incident timeline all use the same event shape, so a thing that happened is described once:
+
+```json
+{"id": "evt_000123", "type": "service_failed", "severity": "critical",
+ "title": "nginx failed", "detail": "exited with status 1",
+ "target": {"kind": "service", "name": "nginx.service"},
+ "deep_link": {"screen": "service", "params": {"name": "nginx.service"}},
+ "created": 1795066433, "actor": null, "result": null, "request_id": null}
+```
+
+- `id`: unique per server and never reused. The app de-duplicates on **server profile ID + event `id`**.
+- `severity`: `critical`, `warning`, `info`, `ok`. `type` is one of: `service_failed`, `service_recovered`, `backup_failed`, `backup_succeeded`, `backup_overdue`, `backup_grew` (since 6.30.0), `backup_missing` (since 6.32.0), `backup_damaged` (since 6.33.0), `vpn_down`, `vpn_unprotected`, `vpn_server_lost`, `vpn_link_lost`, `vpn_relay_broken`, `vpn_port_closed`, `vpn_problem` and `vpn_recovered` (since 6.41.0), `vpn_panel_open` (since 6.44.0), `security_updates`, `updates_installed`, `reboot_required`, `reboot_started`, `disk_high`, `cpu_high`, `memory_high`, `login_failed`, `phone_paired`, `phone_revoked`, `disk_health`, `certificate_expiring`, `alert`, `maintenance_started`, `maintenance_ended`, `service_action`, `updates_run`, `backup_run`, `schedule_set`, `apt_held` and `apt_free` (since 6.58.0, both with `screen` `updates`), `self_update_done` and `self_update_failed` (since 6.62.2, `screen` `updates`: this server updated from a phone), `fleet_update_done` and `fleet_update_failed` (since 6.62.2, no screen: a server updated from this server's Servers page), `fleet_update_skipped` (since 6.63.0, warning: a scheduled update found servers behind but could update none of them), `clock_wrong`, `clock_ntp_off` and `clock_unsynced` (since 6.65.0, warning: the clock is far from the hardware clock, network time is off, or not synchronized for 30 minutes; sign-in codes may fail), `fleet_clock` (since 6.67.0, warning, `target.name` is the server's name on the Servers page, `screen` `fleet`: a server listed on this server's Servers page has a clock more than 2 minutes from this server's, while this server's own clock is synchronized), `image_update` (since 6.80.0, warning, `screen` `containers`), `container_unhealthy`, `container_restarting` and `container_oom` (since 6.84.0, critical) and `container_exited`, `container_cpu_high` and `container_memory_high` (since 6.84.0, warning), `container_update_rolled_back` (since 6.88.0, warning: an automatic update did not stay up and the old version runs again) and `container_auto_updated` (since 6.88.0, info), all with `target.kind` `container`, `target.name` the container's name and `screen` `containers` (section 35). New types may appear; an unknown type is shown with its `title` and a generic icon.
+- `target.kind`: `service`, `update`, `backup`, `host`, `phone`, `maintenance`, `vpn_server` (its `name` is the server's VPN address, since 6.41.0). `deep_link.screen`: `service`, `updates`, `backups`, `performance`, `audit`, `maintenance`, `vpn` (since 6.41.0), `disks` (since 6.55.0), `clock` (since 6.66.0), `fleet` (since 6.67.0: the app's Fleet overview). An unknown screen opens the alert detail.
+- `actor` (`{"user": "...", "phone_id": "..."}` or null) and `result` (`ok`, `failed` or null) are filled for things a person did, which is what makes an event an audit entry. `request_id` links it to the request that caused it.
+- Never in an event: tokens, passwords, certificate fingerprints, file contents. A push message carries only `id`, `type`, `severity` and `title`; the app fetches details over the pinned connection.
+
+## 8. Mutating endpoints: authorization and audit
+Every endpoint that changes something needs a capability on the server, an audit record with the request ID, and (client side) the confirmation from the design set.
+
+| Endpoint | Capability | Audit event today | Idempotency |
+|---|---|---|---|
+| `POST /api/units/action` | `service_actions` | `unit_action` | planned |
+| `POST /api/updates/run/{update\|upgrade}` | `updates_run` | `apt_started`, `apt_finished` | planned |
+| `POST /api/schedule/set`, `/cancel` | `restart_schedule` | `reboot_schedule`, `reboot_schedule_cancel` | planned |
+| `POST /api/backup/start` | `backup_run` | `backup_start` | planned |
+| `POST /api/mobile/v1/backups/run` | `backup_run` | `backup_start` (with `via`, `phone`, `request_id`) | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/backups/cancel` | `backup_run` | `backup_cancel` | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/maintenance` | `maintenance` | `maintenance_start` (now) or `maintenance_schedule` (later) | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/maintenance/{id}/end` | `maintenance` | `maintenance_end` | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/approvals` | `approval_request` | `approval_request` | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/approvals/{id}/approve` | `approval_decide` | `approval_approve` (or `approval_refused`) | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/approvals/{id}/reject` | `approval_decide` | `approval_reject` | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/approvals/{id}/cancel` | `view` (requester only) | `approval_cancel` | required, `Idempotency-Key` |
+| `PUT /api/mobile/v1/approvals/policy` | `approval_decide` | `approval_policy` | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/presets/{id}/run` | `presets_run` | `preset_run` (or `preset_refused`) | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/temporary` | `temp_access` | `phone_pair_started` (`kind: temporary`) | required, `Idempotency-Key` |
+| `POST /api/mobile/v1/temporary/{id}/revoke` | `temp_access` | `phone_revoked` (`kind: temporary`) | required, `Idempotency-Key` |
+| `GET /api/mobile/v1/push` | `push_info` | `push_view` | not needed |
+| `POST /api/mobile/v1/push/test` | `push_info` | `push_test` (or `push_test_failed`) | required, `Idempotency-Key` |
+| `GET /api/mobile/v1/distro` | `view` | none (read only) | not needed |
+| `POST /api/mobile/unpair` | paired phone | `phone_revoked` | not needed |
+| `POST /api/mobile/v1/notifications/read` | `notifications` | none (own read marks) | naturally repeatable |
+| `POST` / `DELETE /api/mobile/v1/notifications/devices` | `notifications` | `notify_device_registered`, `notify_device_removed` | naturally repeatable |
+| `PUT /api/mobile/v1/notifications/preferences` | `notifications` | `notify_prefs` | naturally repeatable |
+
+Future endpoints (notifications, backups v1, maintenance, audit) are added in their own phase and must list themselves here with capability, audit event and idempotency before they ship.
+
+## 9. Notifications (since 6.5.0)
+The panel keeps a log of events (section 7). It watches its own alert engine and writes an event when something new goes wrong, a calmer `ok` event when a failed service recovers or a backup problem clears, and events for newly available security updates and a restart becoming necessary. The newest 2000 events, at most 30 days, are kept. The same problem is reported once, not on every check; a problem that gets worse (warning to critical) is a new event.
+
+| Call | Meaning |
+|---|---|
+| `GET /notifications` | Newest first. Filters: `severity` (comma list of `critical,warning,info,ok`), `type` (comma list), `unread=true`. Paging: `limit` (1 to 100, default 50) and `cursor` (the previous reply's `next_cursor`). Each item has `read` for this phone. The reply also carries `unread`, `unread_critical` and `latest_seq`. |
+| `GET /notifications?after=evt_000123` | **Poll mode**: oldest first, only events newer than that id. This is what the background check uses. `for_me=true` applies this phone's registered preferences. |
+| `GET /notifications/unread-count` | `{"unread", "unread_critical", "latest_seq"}` for the badge. |
+| `POST /notifications/read` | `{"ids": [...up to 200]}`, `{"up_to": "evt_000123"}` or `{"all": true}`. Unknown ids are ignored. Returns the new counts. |
+| `POST /notifications/devices` | Register this phone: `{"provider": "poll", "platform": "android", "app_version": "0.7.0"}`. Registering again rotates `generation`. The reply lists `providers_available`: `poll`, and since 6.48.0 `unifiedpush` (see below). |
+| `GET` / `DELETE /notifications/devices/me` | Read or remove this phone's registration. |
+| `PUT /notifications/preferences` | `{"min_severity": "info" \| "warning" \| "critical", "types": [...] or null}`. Needs a registration first (409 otherwise). |
+
+- Read marks, registration and preferences belong to one phone and are deleted when that phone is unpaired or revoked; a revoked phone's token stops working at once, so it receives nothing.
+- `poll_interval_seconds` (900) is the server's suggested background check interval.
+- **Instant alerts (since 6.48.0, `features.instant_alerts`).** A paired phone may register `{"provider": "unifiedpush", "endpoint": "https://ntfy.sh/up...?up=1", ...}` with the UnifiedPush address its ntfy app made. The moment the panel records an event this phone wants (not held, at least its `min_severity`, in its `types`), it POSTs `{"v": 1, "seq": N}` to that address: no alert text, only the newest event number. The phone then polls `after` as usual. At most one wake-up per phone every few seconds; events close together become one. The address must be on the Alerts page's push server or on ntfy.sh, https (http only when that push server is http), path `/` plus 8 to 64 letters, digits, `-` or `_`, query empty or `up=1`; anything else is a 400. An address the push server says is gone (404 or 410) is dropped and the phone is back to `poll`. The reply shows `push_server` (the host only), never the address. The event check runs every 30 seconds instead of 60 while any phone uses this. Browsers cannot register an address.
+- Events never carry tokens, passwords, certificate fingerprints or file contents.
+- A read-only phone and a viewer can read events and mark them read: it changes only their own state. Acting on what an event points to still needs the capability for that action, checked by the server.
+
+## 11. Performance history (since 6.6.0)
+The panel's sampler records one reading a minute for seven days (CPU, memory, disk, network, and since 6.6.0 the one-minute load average and the hottest temperature sensor). `GET /metrics/history?range=1h|6h|24h|7d` (default `24h`) returns it ready to draw. Any other `range` is a 422 in the usual error envelope. Every role and a read-only phone may read it (it shows what the web Overview already shows); nothing can be written.
+
+```json
+{"ok": true, "data": {
+  "range": "24h", "from": 1789000000, "to": 1789086400, "step_seconds": 360,
+  "points": [{"t": 1789000200, "cpu": 31.2, "cpu_peak": 74.0, "mem": 62.1, "disk": 58.2, "load": 0.62, "temp": null, "errors": ["disk"]}],
+  "summary": {"cpu": {"min": 3.1, "avg": 31.8, "max": 96.4, "samples": 1380}, "temp": null, "...": "mem, disk, load the same way"},
+  "available": {"cpu": true, "mem": true, "disk": true, "load": true, "temp": false},
+  "current": {"sample_at": 1789086380, "age_seconds": 20, "cpu": 29.0, "mem": 62.0, "disk": 58.2, "load": 0.5, "temp": null},
+  "host": {"cores": 4, "uptime_seconds": 864000, "load_average": [0.5, 0.6, 0.7]},
+  "thresholds": {"cpu": null, "load": null, "temp": null, "mem": {"warning": 90, "critical": null}, "disk": {"warning": 85, "critical": 95}},
+  "coverage": {"samples": 1380, "expected": 1440, "ratio": 0.958},
+  "collector": {"interval_seconds": 60, "last_sample_at": 1789086380, "stale": false, "samples_with_errors": 1, "failures_since_start": 0, "last_error": null},
+  "retention_seconds": 604800}}
+```
+- **Time is the panel's.** `from`, `to`, `t`, `sample_at` are Unix seconds on the panel's clock; the envelope's `server_time` says what "now" is there. The phone may show its local equivalent but must not compare these with its own clock to decide freshness: use `current.age_seconds` and `collector.stale`.
+- **Bounded.** At most 241 points (the first and last buckets are partial); `step_seconds` is the bucket width (see the table below). A point's `t` is the start of its bucket and its values are bucket averages; `cpu_peak` is the highest one-minute CPU reading inside the bucket.
+- **Gaps are real.** A bucket with no samples is simply absent: while the panel was stopped or the machine was off nothing was recorded. The app breaks the line where two points are more than two steps apart; it never interpolates.
+- **Missing is `null`, never 0.** A machine without a temperature sensor (most VMs) has `temp: null` everywhere and `available.temp: false`. A reading that failed in one sample is `null` for that sample and the bucket lists the failing collector in `errors` (`disk`, `mem`, `load`, `temp`). Samples recorded before 6.6.0 have no load or temperature.
+- **Summary is exact.** `min`/`avg`/`max` are computed from the raw one-minute samples in the range, so a short spike is not averaged away; `samples` says how many readings that metric had. A metric with none is `null`.
+- **Stale data is labelled by the server too.** `collector.stale` is true when the newest sample is older than three intervals (the panel's sampler stopped or has never run); `failures_since_start` and `last_error` (an exception class name only) say whether the sampler itself failed.
+- **Thresholds are display-only.** They are the panel's own alert settings (`mem` has a warning level only; CPU, load and temperature have none yet, so they are `null`). The phone cannot change them.
+
+| Range | Window | `step_seconds` | Points (about) |
+|---|---|---|---|
+| `1h` | 1 hour | 60 | 60 |
+| `6h` | 6 hours | 120 | 180 |
+| `24h` | 24 hours | 360 | 240 |
+| `7d` | 7 days | 2520 | 240 |
+
+The width is the range divided by 240, rounded up to a whole minute, so a range never has more than 241 points. The app should still accept any count.
+
+## 12. Backups (since 6.7.0)
+All paths are under `/api/mobile/v1/backups`. Reading needs only `view` (every role, read-only phones included). Starting and cancelling need `backup_run` and an `Idempotency-Key` (section 4): a retry after a dropped connection replays the first answer with `Idempotent-Replay: true` and never starts a second job. Failed requests are not remembered, so retrying them really retries. Capabilities say `"backups": true`.
+
+| Call | Meaning |
+|---|---|
+| `GET /backups` | Overall picture (below). |
+| `GET /backups/history?limit=1..50` | Newest first: runs the helper recorded (success, failure, cancelled; last 30) plus copies that exist from before it kept a history. `count` is the total. |
+| `GET /backups/copies` | Copies that exist now (name, size, `t`, `age_seconds`), newest first. |
+| `GET /backups/copies/{name}` | One copy: position (`position` of `of`), whether the next run removes it, and the run that made it when known. Unknown or malformed names are 404. |
+| `POST /backups/run` | 202 `{started, state}`. 409 when a backup is running or just starting, or the destination is not connected. |
+| `POST /backups/cancel` | 200 `{cancelled: true}`. 409 when nothing is running, the run is still starting, or it was started from a terminal (only runs started by the panel or the timer can be stopped). |
+
+`GET /backups` returns: `state` (`idle`, `starting`, `running`), `can_run` and `run_blocked_reason`, `enabled`, `config` (schedule, hour, keep, sources, `destination` = `{id, label, ready}`), `running` (`since`, `elapsed_seconds`, `partial_bytes`; null when idle), `last` (the most recent result, failures included), `last_success`, `health` (`level` ok | warning | critical | off, `title`, `detail`; the same rules as the alert center), `copies` (count, bytes, newest_t, oldest_t, disk_free_bytes, disk_total_bytes) and `retention` (`keep`, `next_run_removes_oldest`). A result has `t`, `age_seconds`, `ok`, `cancelled`, `name`, `size`, `started`, `seconds`, `error`, `warning`, `pruned`, `destination`, `available` (the copy still exists); unknown values are null.
+
+Since 6.29.0 `GET /backups` also returns `config.left_out` = `{standard, chosen}` (the folder names every backup skips, such as `.vscode-server` and `.cache`, and the full paths the administrator chose to leave out in the web panel) and `size_trend` = `{points, growth}`. `points` are the sizes (`t`, `size`) of the last 10 successful copies, oldest first. `growth` is `null` until there are three copies; then `{newest, typical, ratio, jumped}`, where `typical` is the median of up to seven earlier copies and `jumped` is true when the newest copy is at least twice that and at least 50 MB bigger. An older panel simply lacks these fields.
+
+What the phone never gets: host paths (the destination is a short label), share credentials, and anything inside a copy (copies are root-only). There is no checksum or restore from the phone: verifying can take an hour and restoring is a decision for the web panel. Cancelling removes only the unfinished file; finished copies and the last result stay as they were, so a cancel never raises a false "backup failed" alert. `starting` lasts at most 20 seconds, the time the helper needs to take its lock.
+
+## 13. Maintenance windows and service dependents (since 6.8.0)
+Capabilities: `features.maintenance` and `features.service_dependents` are true, and `capabilities.maintenance` is true for **admins only** (never for a read-only phone). Reading needs only `view`.
+
+**What a window does.** During a window with `mute: true`, new alerts are still recorded (so nothing is hidden or lost) but are *held*: events carry `"muted": true`, they do not count in `unread` / `unread_critical`, and `GET /notifications?for_me=true` (what a phone's background check uses) leaves them out. The window's start and end are announced as events (`maintenance_started`, `maintenance_ended`, never held; the end says how many alerts were held). An alert that first appeared during a window and is still active when it ends is announced again, unheld. Older events keep `muted: false`.
+
+| Call | Meaning |
+|---|---|
+| `GET /maintenance` | `{active, muting, upcoming[], past[] (last 10)}`. `muting` is true while an active window holds alerts. |
+| `POST /maintenance` | Body `{minutes: 5..1440, start?: unix seconds (omit = now; at most 30 days ahead), reason?: <=120 chars, mute?: true}`. 201 with the window. 409 when it overlaps another window or too many are planned. 400 for a start in the past or too far ahead. Idempotency-Key required. |
+| `POST /maintenance/{id}/end` | Ends the window in progress now, or cancels a planned one. 409 when already over, 404 when unknown. Idempotency-Key required. |
+| `GET /units/dependents?name=nginx.service` | Units that depend on this one (systemd reverse dependencies, targets left out): `{name, dependents:[{name, active}], running, total, truncated}`, running first, at most 60 listed. Used for "3 running services depend on this". |
+
+A window: `{id, state (scheduled | active | done | cancelled), start, end, planned_end, minutes, reason, mute, by, created, held, seconds_left}`. Times are the panel's clock. `held` is the number of alerts held so far (0 for planned or cancelled windows). The panel decides what is active; the phone only displays.
+
+## 14. Records: audit, timeline, incidents (since 6.9.0)
+Capabilities: `features.audit`, `features.timeline`; every call needs `capabilities.audit_view`, which is true for **admins only** (a read-only phone is a viewer and gets 403). The web audit page stays admin-only and unchanged; these calls are a redacted view for the phone.
+
+**Redaction (done by the panel).** Only these detail fields pass: `name, unit, action, ok, via, phone, request_id, id, minutes, mute, was, start, role, metric, count, kind, result`; strings are cut to 120 characters and stripped of control characters; everything else (paths, commands, passwords, keys, codes, file contents, nested data) never leaves the panel. Every address comes with `ip_masked` (`203.0.113.x`, `2001:db8:1::x`) for exports.
+
+| Call | Meaning |
+|---|---|
+| `GET /audit?actor&action&result&q&range|from&to&cursor&limit` | Newest first. `result` is `ok`, `failed`, `denied` or `info`. `range` is `1h`, `24h` (default), `7d` or `30d`; or `from` and `to` as Unix seconds (at most 30 days). `limit` 1 to 100 (default 50). `q` searches actor, action, label and target. Returns `items`, `next_cursor`, `matching`, `window`, `capped` (the panel stopped reading a very large log), and on the first page `actors` and `actions` (`{name, label}`) for the filter menus. |
+| `GET /timeline?from&to` | Alerts (including held ones, `muted: true`) and notable actions in one chronology, **oldest first**, window at most 7 days (default the last 24 hours), at most 500 items (`truncated`). `sources` says `{alerts: {ok}, actions: {ok, note?}}`: a source that could not be read is named, never silently missing. |
+| `GET /incidents` | Bursts of warning or critical alerts from the last 30 days: a gap of more than 30 minutes starts a new one. Newest first, at most 20: `{id, start, end, title (first critical alert), count, critical, held, targets[], ongoing}`. Maintenance announcements are not incidents. |
+
+An audit row: `{id, t, actor, action, label, target, result, via (phone | browser | null), phone, request_id, ip, ip_masked, detail}`. `id` is stable for a given log line. The cursor (`<t>.<id>`) continues strictly after the last row, so lines written while you page never shift or repeat a page. A timeline item: `{id, t, source (alert | action), type, severity, title, detail, target, actor, via, muted, result?}`.
+
+Exports are built on the phone from these answers, so they carry no more than the screen does. There is no server-side export for the phone.
+
+## 15. Two-person approval (since 6.10.0)
+Capabilities: `features.approvals` is true. `capabilities.approval_request` is true for operators and admins on a full phone, `approval_decide` for admins on a full phone (a read-only phone is a viewer and gets neither). `approval_needed_updates` and `approval_needed_backup` say whether the policy makes that action approval-only for phones; when true, `updates_run` / `backup_run` are false and the app offers "Request approval" instead of the button.
+
+**Model.** One account *requests* a risky action; a *different* administrator *approves* it; only then does the panel run it, under the approver's name. Nobody approves their own request (403, audited as `approval_refused`), a request expires after 10 minutes, there is at most one pending request per action (409) and at most 10 pending in all. The action is one of a fixed list, never free text: `reboot`, `poweroff` (since 6.93.0), `updates_install` (apt upgrade), `backup_run`. A phone can reboot or shut down **only** through an approval, unless an administrator switched on phone power in the web panel (section 38); then an administrator's full phone may also do it directly. The policy (`updates_install`, `backup_run`, default off) makes those two approval-only for phones; the web panel is not affected, and an unreadable policy counts as "approval needed".
+
+| Call | Meaning |
+|---|---|
+| `GET /approvals` | `{pending[], recent[] (last 10), policy, ttl_seconds}`. Each item: `id`, `action`, `label`, `note`, `state` (`pending`, `done`, `failed`, `rejected`, `cancelled`, `expired`), `requester`, `created`, `expires`, `seconds_left`, `decider`, `decided`, `result`, `mine`, `can_approve`, `can_cancel`. |
+| `POST /approvals` | Body `{action, note?: <=120 chars}`. 201 with the request. `label` is `Reboot HOST` or `Shut down HOST` for the power actions. |
+| `POST /approvals/{id}/approve` | Runs the action now. 200 with state `done`; 409 with the reason when it cannot run (the request is then `failed`, for example while apt is running) or is no longer pending; 403 for your own request. Each request runs at most once. |
+| `POST /approvals/{id}/reject` | Any approving admin; 409 when no longer pending. |
+| `POST /approvals/{id}/cancel` | Only the requester. |
+| `PUT /approvals/policy` | Body `{updates_install?: bool, backup_run?: bool}`; answers `{policy}`. |
+
+Every step writes the audit log with the phone and request ID (`approval_request`, `approval_approve`, `approval_reject`, `approval_cancel`, `approval_refused`, `approval_policy`; the approved action also writes its usual entry, such as `power_action`, `apt_started` or `backup_start`). No alert is sent for a new request; the app looks at `GET /approvals` itself.
+
+## 16. Command presets (since 6.11.0)
+Capabilities: `features.presets` is true. `capabilities.presets_run` is true for operators and admins on a full phone (a read-only phone is a viewer).
+
+**Model.** An administrator writes the presets in the root-owned file `/etc/adminpanel/presets.json` on the server (a default file with one preset, `check-disk`, is installed only when none exists). The phone can list them and run one **by ID**. It never sends a command or an argument. The root helper `adminpanel-presets` re-reads the file on every call, re-checks the entry and runs its stored argument list directly: no shell, a minimal environment, at most 25 seconds, output cut at 4000 characters with control characters removed. The file is refused when it is not owned by root or is writable by group or others; an entry whose program is not an absolute path to a root-owned executable that others cannot write is skipped (and counted in `skipped`).
+
+A preset: `{"id": "check-disk", "label": "Check disk usage", "description": "...", "kind": "safe" | "changes", "argv": ["/usr/bin/df", "-h"], "timeout": 10, "note": "...", "admin_only": false}`. `id` is `a-z0-9`, `-` or `_`, up to 40 characters; at most 20 presets.
+
+| Call | Meaning |
+|---|---|
+| `GET /presets` | `{presets[], skipped, max_seconds}`. Each preset: `id`, `label`, `description`, `kind`, `timeout`, `note`, `admin_only`, `can_run` (this account on this phone may run it). `argv` is never sent. 503 when the helper cannot answer. |
+| `POST /presets/{id}/run` | 200 `{id, label, ok, code, output, seconds}`; `ok` false with the exit code when the command failed or timed out (124). 404 unknown ID, 403 for `admin_only` presets or an account that cannot run presets, 409 while another preset is running. Idempotency-Key required. |
+
+Every run is in the audit log (`preset_run` with `id`, `ok`, phone and request ID; `preset_refused` for a refused admin-only preset). The output itself is not logged.
+
+## 17. Temporary read-only access (since 6.11.0)
+Capabilities: `features.temp_access` is true. `capabilities.temp_access` is true for admins on a **full** phone only.
+
+An admin makes a pairing QR for someone else that gives **read-only** access (viewer: status, services, updates, alerts; no restart, install, backup, reboot, approval or audit) which ends by itself after 15 minutes, 1 hour or 24 hours. The time starts when the other phone pairs. The QR works once and for 10 minutes. At most 3 temporary accesses (paired or waiting) exist at once, and they do not count against a person's five permanent phones.
+
+| Call | Meaning |
+|---|---|
+| `GET /temporary` | `{options: [15, 60, 1440], max, active[], waiting[]}`. Active: `id`, `name`, `by`, `created`, `expires`, `seconds_left`, `last_seen`. Waiting: `name`, `minutes`, `code_expires_in`. Ended accesses are removed here. |
+| `POST /temporary` | Body `{minutes: 15 | 60 | 1440, name?: <=40 chars, address?}`. 201 `{code, expires_in, payload, qr, host, fingerprint, fingerprint_known, minutes, name, read_only: true}`, the same QR format as `/api/mobile/pair/start`. 409 at the limit. Idempotency-Key required. |
+| `POST /temporary/{id}/revoke` | Ends one temporary access at once (404 for permanent phones and unknown IDs). Idempotency-Key required. |
+
+An ended phone gets 401 like a revoked one. `GET /api/mobile/phones` marks such phones with `temporary` and `expires`. Audit: `phone_pair_started` and `phone_revoked` with `kind: temporary`, the phone and request ID; the pairing code and token are never logged. Unlike the web panel, this path does not ask for the account password and code again: the admin's own phone token, the app's fingerprint or screen-lock check, and the limits above protect it.
+
+## 18. Push alerts (since 6.12.0)
+Capabilities: `features.push` is true. `capabilities.push_info` is true for admins on a **full** phone only (the topic works like a password for reading alerts).
+
+The panel sends alerts to a topic on an [ntfy](https://ntfy.sh) server; the ntfy Android app shows them at once, even when the AdminPanel app is closed. The settings are made on the web Alerts page (section "Push to the phone"); the phone only reads how to subscribe and can send a test.
+
+| Call | Meaning |
+|---|---|
+| `GET /push` | `{configured, enabled, server, topic, has_token, link}`. `topic` and `link` are empty until push is set up. `link` is the ntfy app's address form (`ntfy://host/topic`, with `?secure=false` for a plain-http server). The access token is never returned. |
+| `POST /push/test` | 200 `{sent: true}`; 409 when push is not set up; 502 with the reason when the ntfy server could not be reached or refused. Idempotency-Key required. |
+
+Audit: `push_view`, `push_test`, `push_test_failed`. Alerts are sent by the same watcher as email, Telegram and WhatsApp, each channel keeping its own record of what it has announced.
+
+## 10. Phone storage and migrations (rules for the app)
+- Tokens live only in the platform's secure storage, never in ordinary preferences, URLs, logs, notifications or exports.
+- Stored data carries an integer `schema`. Migrations run once at start, before anything reads profiles, are forward-only and safe to run twice, write the new record first and delete the old one only after the new one reads back correctly. An app that finds a schema newer than it knows stops and asks for an update instead of guessing.
+- 401 on one server removes that server's profile and cache only.
+- Adding fields to the server's replies never needs a migration; the app's parsers are tolerant.
+
+## 19. Distribution logo (since 6.20.0)
+Capabilities: `features.distro` is true. Any phone that may view can read it.
+
+| Call | Meaning |
+|---|---|
+| `GET /distro` | `{name, logo}`. `name` is the short distribution name (for example `Ubuntu`). `logo` is `null` when the system has no logo, or `{type, data}` where `type` is `image/svg+xml` or `image/png` and `data` is the file as base64. Only files of at most 120 KB are sent. |
+
+The panel ships no logo of its own: it uses what the system already has, or `/etc/adminpanel/logos/<id>.svg|png` (see `distrologo.py`). The app caches the answer for the session and falls back to its own icon when `logo` is `null` or cannot be drawn. No audit record (it reads nothing private).
+
+
+## 20. Editing command presets from the phone (since 6.24.0)
+Presets are commands the panel runs as root (section 16), so editing them from a phone is **off by default**. An administrator turns it on in the web panel (Command presets, "Let administrators edit these presets from the phone app"); that switch is a web-only route (`/api/presetsadmin/phone`) that phones can never reach. Capabilities: `features.presets_edit` is always true on 6.24.0 and later; `capabilities.presets_edit` is true only for an administrator on a full (not read-only) phone, and only while the switch is on. When it is false, both calls below answer 403.
+
+| Call | Meaning |
+|---|---|
+| `GET /presets/manage` | `{presets, skipped, max, max_seconds}`. Each preset has `id, label, description, kind ("safe" or "changes"), argv (list of strings), timeout (1 to 25), note, admin_only`. Unlike `GET /presets`, the full command (`argv`) is included. |
+| `PUT /presets/manage` | Body `{presets: [...]}` (the whole list, at most 20, same fields). Replaces the list atomically; 200 `{saved: n}`; 400 with the reason when the root helper refuses an entry (for example the program is not a full path, or is a shell or interpreter). Idempotency-Key required. |
+
+The root helper checks every entry again (full path, no shell or interpreter, limits), exactly as for the web editor. Audit: `presets_save`, `presets_save_refused` (each with phone and request ID) and `presets_phone_edit` (the switch, from the web).
+
+## 21. Free-space overview (since 6.27.0)
+Capabilities: `features.freespace` is true. Any phone that may view can read it. It is read only: cleaning up stays on the web panel (Storage, Free up space), where only administrators can do it.
+
+| Call | Meaning |
+|---|---|
+| `GET /freespace` | `{disk, ideas, removable_error}`. `disk` is `{total, free, used, percent}` for the root file system. `ideas` lists what could give space back, the ones that are `available` first and the biggest first. Each has `id` (`apt_cache`, `unused_packages`, `journal` or `grow_root`), `title`, `bytes`, `available`, `detail`, `where` (the web page to use) and, for `unused_packages`, `examples` (at most 8 package names). `removable_error` is a short reason when apt could not say what is unused, otherwise `null`. |
+
+The answer is kept for 30 seconds on the server because the root helper asks apt. A helper that fails answers 400, 500 or 504 with a reason in the usual error envelope.
+
+## 22. Browsing and restoring backups from the phone (since 6.31.0)
+Capabilities: `capabilities.restore` and `features.restore`. Restoring reads what is inside the backups, so it is **off by default**. An administrator turns it on in the web panel (Backups, "Let administrators browse and restore copies from the phone app"). Only an administrator on a full phone gets it, and an unreadable switch means off. Nothing here can put a file back over a live file: a restore copies files into a protected restored folder that only root can open, and the phone cannot download them. Putting a file back is done on the server's console (see the Backups page).
+
+| Call | Meaning |
+|---|---|
+| `GET /backups/{name}/files?q=` | `{name, total, matched, truncated, files}`. `name` is the copy's file name (`adminpanel-backup-YYYYMMDD-HHMMSS.tar.gz`, 404 for anything else). `q` is an optional plain-text filter (200 characters). `files` has at most 1000 entries `{name, size, kind}` (`kind` is `f`, `d`, `l` or `o`). Reading a big copy can take a while |
+| `POST /backups/{name}/restore` | Body `{paths}`: up to 50 paths inside the copy, or an empty list for the whole copy. Needs an Idempotency-Key. 200 `{folder, restored, skipped}`; 400 with the helper's reason (nothing matched, no room, already restored, three restored folders already exist); 409 when another restore is running |
+| `GET /restores` | `{restores: [{name, files, size, t}], where}`, at most 10 |
+| `POST /restores/{folder}/delete` | Deletes one restored folder. Needs an Idempotency-Key. 200 `{deleted}` |
+
+The root helper checks every name and path again (no `..`, no links out of the folder, set-uid bits removed, free space checked first). A restore runs inside the request and can take minutes on a big copy: if the connection drops, look at `GET /restores` before trying again. Audit: `backup_restore` and `backup_restore_delete` (each with phone and request ID), and `backup_phone_restore` when the switch is changed in the web panel.
+
+## 23. Checking a backup copy from the phone (since 6.34.0)
+`features.backup_check`. The right is the one for starting a backup (`capabilities.backup_run`: operators and administrators on a full phone). A check reads one copy right through to see that it can still be restored; nothing is extracted and nothing is sent to the phone.
+
+| Call | Meaning |
+|---|---|
+| `POST /backups/{name}/check` | Needs an Idempotency-Key. 200 `{name, ok, entries, checked_t}` for a good copy, or `{name, ok: false, error, checked_t}` for a damaged one (a damaged copy is an answer, not an error). 404 no such copy (or a name that is not a backup copy), 409 another check is running or the destination is not connected. A big copy can take minutes |
+
+Every copy in `GET /backups/copies`, `GET /backups/copies/{name}`, and the `last`, `last_success` and history entries now carries `checked`: `{t, ok}` from the latest check (the daily scheduled check of the panel, the web page's Check button or this call), or `null` when it was never checked. A damaged copy also raises the alert `backup-copy-damaged` (event type `backup_damaged`, since 6.33.0). Audit: `backup_check`, with the phone and request ID.
+
+## 24. Deleting a backup copy from the phone (since 6.35.0)
+Capabilities: `capabilities.backup_delete` and `features.backup_delete`. A deleted copy is gone for good, so the right is **off by default**. An administrator turns it on in the web panel (Backups, "Let administrators delete backup copies from the phone app"), separately from the restore switch. Only an administrator on a full phone gets it, and an unreadable switch means off.
+
+| Call | Meaning |
+|---|---|
+| `POST /backups/{name}/delete` | Body `{name}`: the copy's name again, so a stray call can never delete by accident (400 when it differs from the one in the path). Needs an Idempotency-Key. 200 `{deleted, remaining}`. 404 no such copy (or a name that is not a backup copy). 409 when it is the only copy (make a new backup first), a backup or a check is running, or the destination is not connected |
+
+The panel refuses to delete the last remaining copy from the phone; the web page and the server's console are still free to. A copy deleted this way (or on the web page) is remembered as removed on purpose, so it is not reported as "a backup is missing" (6.35.1). Deleting a damaged copy clears the "backup copy is damaged" alert once no damaged copy is left. Audit: `backup_delete` (with phone and request ID), and `backup_phone_delete` when the switch is changed in the web panel.
+
+## 25. Quick VPN status (since 6.39.0)
+`features.vpn`. Any phone that may view can read it, as on the web page. It is read only: turning the VPN on, adding a device or a server and making a join code stay on the web panel (Networking, Configuration, VPN), because each asks for the password and 2FA code again and hands out keys.
+
+| Call | Meaning |
+|---|---|
+| `GET /vpn` | `{state, kernel, up, pending, address, subnet, port, panel_url, via_vpn, devices, servers, hub, counts, problems, where}`. `state` is `hub` (this server runs the VPN), `member` (it joined another server's VPN), `off`, or `unavailable` (WireGuard is not installed). `address`, `subnet` and `panel_url` (this panel at its VPN address) are `null` unless the VPN is on. `via_vpn` is true when this request came through the VPN. `devices` and `servers` (a hub only, at most 250 each) are `{name, address, online, seen_ago, rx, tx, this_phone, panel_url}`: `online` means a handshake in the last 3 minutes, `seen_ago` is seconds since the last one (`null`: never connected), `this_phone` marks the device this request came from, and `panel_url` is set for servers only. `hub` (a member only) is `{endpoint, online, seen_ago}`. `counts` is `{devices, devices_online, servers, servers_online, max_devices, max_servers}`. `panel_access` (since 6.44.0, `null` unless the VPN is on) is `{vpn_only, pending, port}`: `vpn_only` is true when the panel's port is closed to everyone outside the VPN, false when it is open to others, `null` when the firewall could not be read; `pending` is true while such a change waits to be kept. The rules themselves are never sent. `problems` lists what is wrong, in the web page's order, each `{id, text, where}`; `id` is one of `pending`, `tunnel_down`, `never_connected`, `udp_closed`, `unprotected`, `rules_missing`, `forwarding_off`, `relay_rule_missing`, `signin_blocks` |
+
+Never in the answer: keys (not even public ones), the sign-in address list, firewall rule text. `signin_blocks` is only reported to administrators, as on the web page. A status that cannot be read answers 502 with a reason in the usual error envelope.
+
+Since 6.41.0 the VPN also raises alerts (on the Alerts page, by email, chat and push, and as events here): the tunnel not running (`vpn_down`, critical), the protection rules not active (`vpn_unprotected`, critical), a joined server silent for 10 minutes (`vpn_server_lost`), this server's link to the hub lost or never made (`vpn_link_lost`), forwarding or the relay firewall rule missing (`vpn_relay_broken`) and the UDP port blocked (`vpn_port_closed`). When one clears, an `ok` event `vpn_recovered` says so. All open the `vpn` screen. Phones and laptops going offline never raise an alert. A problem must last 2 to 5 minutes before it is reported, and nothing is reported while a network change waits to be kept.
+
+Since 6.44.0, once "Allow only the VPN" was kept on a server, the alert `vpn-panel-open` (event `vpn_panel_open`, warning) is raised when its panel's port is open to others again for 3 minutes, for example after `sudo adminpanel-setup vpnonly off` or a rule added by hand. It clears (with `vpn_recovered`) when the port is closed again or someone presses Open to everyone again on the web page, which makes the open port the wanted state.
+
+## 26. Software (since 6.47.0)
+`features.packages`. Install and remove software, with the same checks as the web Packages page.
+
+| Call | Who | Meaning |
+|---|---|---|
+| `GET /packages?q=TERM` | anyone who may view | `{results: [{name, summary, installed, version}], capped, query}`: apt's search, at most 60. `TERM` is 2 to 40 letters, digits, spaces or `. + _ -` |
+| `GET /packages/plan?action=install\|remove&name=NAME` | `packages_change` | `{action, name, add, remove, size}`: apt's own dry run, what the change would add and take away |
+| `POST /packages/run` `{action, name}` | `packages_change`, Idempotency-Key | 202 `{id, action, name, job}`: the job started. Follow it with `GET /api/updates/job?id=ID&since=N`, the same job the Updates screen shows. 409 while another job runs; 400 with the reason when the root helper refuses (an install that would remove packages, or removing something the machine needs) |
+
+`capabilities.packages_change` is true only for an administrator on a full (not read-only) phone, after an administrator ticked "Let administrators install and remove software from the phone app" on the web Packages page (off by default; the phone can never reach that switch), and while installing updates from a phone does not need a second administrator's approval. Otherwise plan and run answer 403 with the reason. Every change and refusal is audited (`apt_phone`, `apt_phone_refused`).
+
+## 27. Is a newer AdminPanel out? (since 6.51.0, `features.panel_update`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /panel-update` | anyone who may view | `{current, latest, newer, source, url, how, checked}`. `source` is `apt` (the server's APT repository offers it) or `github` (the latest release); `how` is the command to run on the server; `url` is the release page; `checked` is when the panel last looked (Unix time) or null |
+
+Looking only: the phone cannot start a check or an update. When a newer version is found the first time, the panel also records one `info` alert of type `panel_update` with `screen` `updates`, so any app version shows it in Alerts.
+
+## 28. Terminal snippets (since 6.54.0, `features.snippets`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /snippets` | `capabilities.snippets`: an administrator on a full phone | `{snippets: [{id, name, cmd}], max}`: the Terminal snippets of the panel user this phone was paired as, in the order they were saved |
+
+Look and copy only. Snippets are made, changed and deleted on the web panel's Terminal page; the phone has no Terminal, so nothing runs from it. A snippet is one line of up to 1000 characters; treat it as text, never as a link.
+
+## 29. Disk health (since 6.55.0, `features.disk_health`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /disks` | anyone who may view | `{checked, installed, disks: [{device, model, kind, size, status, reasons, temp, hours, cycles, wear}], counts}`: the panel's last SMART reading (hourly, the same as Storage > Health). `checked` is when it was read (Unix time), or null when there is no reading yet; `installed` is whether smartctl is there |
+
+- `kind` is `nvme`, `ssd`, `hdd` or `disk`; `status` is `ok`, `warning`, `failing`, `asleep` (in standby, not woken) or `unavailable` (no SMART, usual for virtual disks). `reasons` are plain sentences, at most 6.
+- `temp` is in °C, `hours` is power-on hours, `cycles` power cycles, `wear` the NVMe percentage used; each is a number or null. `size` is in bytes (0 when unknown). Serial numbers are never sent.
+- Looking only: the phone cannot start a reading (it takes minutes and runs a root helper).
+- A `disk_health` alert's `deep_link.screen` is `disks` since 6.55.0.
+
+## 30. Who is holding apt (since 6.57.0, `features.apt_busy`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /apt-busy` | anyone who may view | `{free, busy: [{pid, program, command, user, started_by, tty, seconds, locks, kind, stopped, hint}]}`: the programs using apt right now, oldest first, at most 16. `free` is true when nothing but the panel's own job is using it |
+
+- `kind` is `panel` (the panel's own update job), `automatic` (automatic updates), `stopped` (paused with Ctrl+Z; it keeps the lock), `installing` (dpkg is running; do not stop it), `downloading`, `waiting` (most likely waiting for an answer in its terminal), `busy`, or `hidden` (holds a lock, but this server hides the program; only `pid` and `locks` are known).
+- `tty` is the terminal the person typed in, such as `pts/2` (empty when none). `user` is who it runs as, `started_by` who owns that terminal. `seconds` is how long it has run, or null. `locks` names the apt locks it holds: `dpkg frontend`, `dpkg`, `package lists`, `downloads`. `hint` is one plain sentence on what to do.
+- Looking only: it reads `/proc`. The phone can stop nothing, and nothing here deletes a lock file.
+- Since 6.58.0 the panel records one `warning` event `apt_held` when a program has held apt for 30 minutes while it needs a person (`stopped`, `waiting`, or `busy` holding a lock), naming the program, terminal and what to do, and one `ok` event `apt_free` when it has ended. `panel`, `automatic`, `installing` and `downloading` never make an event: they end by themselves.
+
+## 31. Release notes (since 6.60.0, `features.release_notes`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /release-notes` | anyone who may view | `{current, checked, github_off, github_error, newer: [{version, published, url, notes, source}], this: {title, date, notes} or null}` |
+
+- `newer`: the versions newer than `current`, newest first, at most 5. They come from GitHub's list of releases, read with each update check while GitHub is switched on (section 27), and from apt's candidate. `source` is `github` or `apt`; an apt-only version has empty `notes` and a link to its release page. `published` is a date like `2026-11-27`, or empty.
+- `this`: this server's own version's notes, from the `RELEASE_NOTES.md` the package installs, or null.
+- `notes` is plain text (often Markdown as written), at most 4000 characters, without control characters other than newlines and tabs. Show it as text, never as HTML.
+- Looking only: the phone cannot start a check.
+
+## 32. Update this server from the phone (since 6.62.0, `features.panel_update_run`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /panel-update` (section 27) | anyone who may view | also `host`, `can_update`, `needs_approval`, `run` (below) |
+| `POST /panel-update/run` `{confirm}` | `updates_run`, and only when installing updates is not approval-only for phones; Idempotency-Key | 202 `{started, message}` |
+| `GET /panel-update/run` | anyone who may view | `run`: `{state, step, words, started, finished, from, version, error, by, tail}` |
+
+- `confirm` is this server's host name (`host`), typed by the person; anything else is 400.
+- It refreshes the package lists, then installs all updates (AdminPanel included), as this server's own update job. A failed refresh installs nothing. 409 when an update job or another phone update is already running.
+- `can_update` is true when this phone may start it; `needs_approval` is true when its role could, but this server wants an approval first (ask with `POST /approvals` `updates_install`, section 15).
+- `state` is `none`, `running`, `done` or `failed`. `step` is `update` or `upgrade`, and `words` says it in plain English. `from` is the version before; `version` is this panel's version now (after a done update, the new one). `tail` has the last lines the job printed, while running or after a failure.
+- Installing AdminPanel restarts the panel, so a phone following it sees the server go away for a short while; keep asking `GET /panel-update/run`. The result survives the restart.
+
+## 33. Scheduled updates of the servers (since 6.64.0, `features.fleet_schedule`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /fleet-schedule` | anyone who may view | `{enabled, day, time, tz, next, days, last, machines, batch}` |
+| `PUT /fleet-schedule` `{enabled, day, time}` | `fleet_schedule` (administrators on a full phone); Idempotency-Key | the same as GET |
+
+- The schedule of this server's Servers page (6.63.0): at `day` (`daily`, `mon` ... `sun`) and `time` (`HH:MM`, this server's local time, zone `tz`), the servers that are behind, on the remote list and allowed are updated one after another, stopping at the first failure. `days` maps each `day` value to its English name.
+- `next` is the next run as epoch seconds, or null when off. `last` is `{at, note, count}` of the last run, or null. `machines` is how many servers are on the remote list (with none, a schedule does nothing).
+- `batch` is the update of several servers now or last: `{state: none|running|finished, at, names, note, scheduled}`.
+- Each server's result also arrives as an alert (`fleet_update_done`, `fleet_update_failed`, `fleet_update_skipped`, section 7).
+
+## 34. The clock (since 6.66.0, `features.clock`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /clock` | anyone who may view | `{available, now, timezone, ntp, synced, service, rtc_offset, sources, problem, title, hint}` |
+| `POST /clock/fix` `{action}` | `clock_fix` (operators and administrators on a full phone); Idempotency-Key | `{action, clock}`: `clock` is the same as GET, after the fix |
+
+- The same as the Date & time page's warning box (6.65.0). `synced`: network time has confirmed the time. `service`: `chrony`, `systemd-timesyncd`, `ntpsec`, `ntp`, `openntpd` or empty. `rtc_offset`: seconds the clock is ahead of the hardware clock (negative: behind), or null when the hardware clock keeps local time or cannot be read. `sources`: `{usable, total}` time servers of chrony, or null without chrony.
+- `problem`: empty, `off` (network time off), `far` (not synchronized and more than 2 minutes from the hardware clock) or `unsynced` (not synchronized for 30 minutes). `title` and `hint` say it in words, with the commands to type; empty when there is no problem.
+- `action` `resync` restarts network time (with chrony it waits up to 20 seconds for a usable time server, then corrects the clock at once). `from-rtc` sets the clock from the hardware clock; it is refused (400, with the reason) while network time has synchronized the clock, or when the hardware clock's date is not between 2024 and 2100. A phone should ask before `from-rtc`.
+- `available` is false where there is no `timedatectl` (a container); then nothing else means anything.
+- The alerts `clock_wrong`, `clock_ntp_off` and `clock_unsynced` (section 7) open the `clock` screen since 6.66.0.
+
+## 35. Docker containers (since 6.79.0, `features.containers`)
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /containers?stats=0\|1` | anyone who may view | `{installed, running, error, version, containers, counts}` |
+| `GET /containers/{id}` | anyone who may view | one container's details (below) |
+| `GET /containers/{id}/logs?tail=100\|300\|1000&since=` | anyone who may view | `{lines, truncated, now}` |
+| `GET /containers/logo/{icon}` | anyone who may view | `{name, logo}`: `logo` is `{type: "image/png", data}` (base64) or null |
+| `POST /containers/{id}/action` `{action}` | `container_actions` (operators and administrators on a full phone); Idempotency-Key | `{action, container}`: `container` is its row after the action, or null |
+
+- `containers`: rows `{id, name, image, state, status, health, project, ports, icon}`, running ones first, then by name. With `stats=1` each row also has `cpu` (percent of one core, or null), `mem` (Docker's text such as `640MiB / 2GiB`), `mem_pct` and `pids`; that takes Docker about two seconds, so ask for it only on the screen that shows it. `counts`: `{running, stopped, unhealthy}`.
+- `installed` false: Docker is not installed. `running` false: its service is not running (`error` says why). Neither is an error.
+- `update` (6.80.0): what the daily check found for its image: `update` (the registry has a newer version), `downloaded` (a newer one is on the server, not used yet), `current`, `unknown`, `pinned`, `local`, or empty before the first check. A container with `update` or `downloaded` also raises the event `image_update` (screen `containers`). Since 6.84.0 a container in trouble raises `container_unhealthy`, `container_restarting`, `container_oom`, `container_exited`, `container_cpu_high` or `container_memory_high` (section 7), also with screen `containers`.
+- `state` is Docker's: `running`, `exited`, `created`, `paused`, `restarting` or `dead`. `health`: `healthy`, `unhealthy`, `starting` or empty (no health check). `project`: the Compose project, or empty.
+- `icon`: the name of the app's logo, or null. Fetch it with `GET /containers/logo/{icon}`: the PNG as base64 inside the envelope, like the distribution logo (section 19), so it comes over the same pinned connection. `logo` is null when there is none to send (no internet, switched off on the Containers page, not a PNG, or over 200 KB): then show a plain icon. A logo does not change, so the phone may keep it.
+- The details: `{id, name, image, icon, created, command, state, restarts, restart_policy, user, network_mode, memory_limit, cpus, compose_project, ports, networks, mounts, env_names, labels, privileged, size_rw}`. `state` is `{status, started, finished, exit_code, error, oom_killed, pid, health, failing_streak, health_log}`. `ports`: `{container, host_ip, host_port}`. `networks`: `{name, ip, gateway, ipv6, mac, aliases}`. `mounts`: `{type, name, source, destination, rw}`. `env_names` are the names of its variables only: values are never sent to a phone. `labels` is how many it has.
+- `logs`: the last `tail` lines, each starting with Docker's time (`2026-12-02T10:00:00.123456789Z text`). To follow a log, ask again every few seconds with `since` = the `now` of the previous answer minus 1, and drop lines whose time is not later than the last line you have.
+- `vpn` (6.82.0): on each list row, the Quick VPN addresses of its ports that are published on 127.0.0.1 and passed on from the VPN (the Containers page's *VPN only*), such as `["10.77.0.130:3001"]`; empty otherwise. In the details, each port has `vpn` (that address, or null), and `update` is `{status, ref, error}` from the daily image check, or null.
+- `action`: `start`, `stop` or `restart`, as the Containers page's buttons, recorded in the audit log with the phone. A phone should ask before `stop` and `restart`. Creating, removing, recreating and the console are not offered on the phone.
+
+## 36. Stacks (since 6.89.0, `features.stacks`)
+
+Stacks are Compose projects written in the web panel's Stacks editor (Compose tab). They are for administrators on the web, because a stack's file can hold passwords, and so they are for administrators on a full phone here: `stacks_view` and `stack_actions` are true only for an administrator on a phone that is not read-only. The compose file is never sent to a phone, and a phone cannot write, edit or delete a stack.
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /stacks` | `stacks_view` | `{installed, compose, stacks}` |
+| `GET /stacks/{name}/logs?tail=100\|300\|1000&since=` | `stacks_view` | `{lines, truncated, now}`, as a container's log (section 35); each line is `SERVICE-N  \| TIME text`, such as `app-1  \| 2026-12-02T10:00:00.123456789Z started` |
+| `POST /stacks/{name}/action` `{action}` | `stack_actions`; Idempotency-Key | 202 `{action, job}` |
+| `GET /stacks/jobs/{id}` | `stacks_view` | `{id, title, status, lines, error, started, ended}` |
+
+- `installed` false: Docker is not installed. `compose` false: Docker Compose is not installed, so stacks can be listed but not deployed. Neither is an error.
+- `stacks`: rows `{name, status, running, containers_total, services, containers, icon, updates, by, saved, vpn, auto_update, auto_update_held}`, by name.
+  - `status` is Compose's own words, such as `running(2)`, or empty when nothing of it exists in Docker (never deployed, or taken down).
+  - `services`: `{service, image, ports, icon}` from the file as it was saved. `containers`: `{id, name, service, state, status, image, update}` of the containers Docker has for it now. A container's `id` opens its details and log with the calls of section 35.
+  - `updates`: how many of its containers have a newer image (6.80.0).
+  - `vpn`: the Quick VPN addresses of its ports that are on the VPN (6.87.0), such as `["10.77.0.130:3001"]`.
+  - `auto_update`: it is updated automatically (6.88.0). `auto_update_held`: its last automatic update was rolled back and is held.
+- `action`: `deploy` (`docker compose up -d`: makes again what changed), `update` (download the newest images, then `up -d`), or `down` (its containers and networks go; its volumes and folders stay). Each runs as a job: ask `GET /stacks/jobs/{id}` every few seconds until `status` is `done` or `failed` (`error` says why). A download can take minutes. A phone should ask before `down`. Every action is in the audit log with the phone (`phone_stack_deploy`, `phone_stack_update`, `phone_stack_down`) and as the web panel's own (`stack_deploy`, `stack_update`, `stack_down`).
+- A job is kept by the panel while it runs and for a while after (the last 20 jobs); after the panel restarts it is gone (404).
+
+## 37. App templates (since 6.90.0, `features.templates`)
+
+The web panel's "From a template" (Containers page) on the phone: the panel's own templates, the ready app + database stacks, and the LinuxServer.io catalog. Starting containers and writing stacks are for administrators on the web, so `templates` is true only for an administrator on a full phone.
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /templates` | `templates` | `{vpn, vpn_address, lsio, templates}` |
+| `GET /templates/{id}` | `templates` | one template with its settings, filled in for this server |
+| `POST /templates/{id}/run` `{name, ports, env}` | `templates`; Idempotency-Key | 202 `{job, name}` |
+| `POST /templates/{id}/stack` `{name}` | `templates`; Idempotency-Key | 202 `{job, name, vpn_ports}` |
+| `GET /templates/jobs/{id}` | `templates` | `{id, title, status, lines, error, container}` |
+
+- `templates`: rows `{id, title, category, about, icon, source, kind, needs, stack_ok, in_use}`.
+  - `source` is `panel` or `linuxserver.io`. `kind` is `container`, or `stack` for an app with its database (it can only be made a stack).
+  - `needs`: what it cannot do without and a container from the form does not get (privileged mode, the host's network, a capability, a device...). With `needs`, it cannot be started; with `stack_ok` too, it can be made a stack.
+  - `in_use`: names of containers that run its image already. `lsio`: `{count, updated, source}` of the LinuxServer.io list.
+- `GET /templates/{id}` adds `image, docs, note, shm_mb, ports, volumes, env, extras` and `name` (a free name to suggest), `base`, `vpn`, `vpn_address`.
+  - `ports`: `{host, container, proto, ip, web, moved, about}`. `host` is already moved off numbers in use (`moved`). `ip` is `""` (all addresses), `127.0.0.1` (this machine only) or `vpn` (only when Quick VPN is set up).
+  - `volumes`: `{source, target, read_only, about}`; `{name}` in `source` is the container's name.
+  - `env`: `{name, value, secret}`. PUID, PGID and TZ come filled in. A `secret` has an empty value: the phone makes a random password and shows it to copy (only its name is shown later).
+  - `extras`: what its instructions mention but the template leaves out, in words.
+- `run`: `ports` is one `{host, ip}` per template port, in order. `env` is `{NAME: value}` for any of its variables (every `secret` must have one). The rest is the template's. It goes through the same checks as the web's New container. The job ends with `container` (the new container's id, for section 35).
+- `stack`: the stack file is written as the web's "Make it a stack" writes it (passwords made on the server, kept in the file, seen on the web panel), checked and saved, then deployed. A name that is already a stack is refused (409); a phone never replaces a stack.
+- In the audit log with the phone: `phone_template_run`, `phone_template_stack`, besides the web's own entries.
+
+## 38. Restart and shut down (since 6.93.0, `features.power`)
+
+The server's own restart and shut down, as on the web's Overview page. A phone does it **directly** only when an administrator switched on "Let administrators restart and shut down this server from the phone app" in the web panel (Scheduled reboot page; off by default; the phone cannot change it). Then `capabilities.power_now` is true for an administrator on a full phone, and never for operators, viewers or read-only phones. Otherwise the phone asks for it through a two-person approval (section 15, actions `reboot` and `poweroff`).
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /power` | `view` | `{host, allowed, can_now, can_request, update_running, reboot_required, pending}` |
+| `POST /power/reboot`, `/power/poweroff` `{confirm}` | `power_now`; Idempotency-Key | 202 `{action, host, message}` |
+
+- `host` is the server's name; `confirm` must be exactly that name (spaces around it are ignored), or 400.
+- `allowed` is the web switch; `can_now` whether this phone may do it directly; `can_request` whether it may ask for an approval.
+- `update_running` is the name of a running apt or dpkg process, or `""`. While it is not empty the call is refused with 409, and nothing starts.
+- `pending`: the power requests waiting for approval, `{id, action}`.
+- 500 when the server's sudo rule for it is missing; nothing starts.
+- The command runs about 3 seconds after the 202, because the panel stops with the server. The phone then loses the connection: a restart comes back by itself after a few minutes, **a shut down does not** (start it from the provider's console or its power button). The phone should say so before asking for the name.
+- In the audit log with the phone: `power_action`, `power_refused`, `power_failed`. Switching it on or off is `phone_power_setting`.

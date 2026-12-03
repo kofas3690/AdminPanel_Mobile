@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "conflict",
+   "message": "A software update is running there (apt-get). Wait until it has finished."
+  },
+  "ok": false,
+  "request_id": "191ae32d7c424aaca679ea4fdda377fb",
+  "server_time": {
+   "epoch": 1796333101,
+   "iso": "2026-12-03T21:25:01Z"
+  }
+ },
+ "request_id_header": "191ae32d7c424aaca679ea4fdda377fb",
+ "status": 409
+}

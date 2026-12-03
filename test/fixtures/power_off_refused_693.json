@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "forbidden",
+   "message": "Your role cannot do this from the phone app."
+  },
+  "ok": false,
+  "request_id": "2baa514ea43b4919bd7feaca44a3688b",
+  "server_time": {
+   "epoch": 1796333101,
+   "iso": "2026-12-03T21:25:01Z"
+  }
+ },
+ "request_id_header": "2baa514ea43b4919bd7feaca44a3688b",
+ "status": 403
+}

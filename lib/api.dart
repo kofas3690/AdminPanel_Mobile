@@ -19,6 +19,7 @@ import 'clock.dart';
 import 'containers.dart';
 import 'stacks.dart';
 import 'templates.dart';
+import 'power.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -299,6 +300,20 @@ class PanelClient {
   Future<StackJob> stackJob(String id) async {
     final o = StackJob.tryParse(await _send('GET', '$_v1/stacks/jobs/${Uri.encodeComponent(id)}'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
+    return o;
+  }
+
+  /// Restart and shut down (panel 6.93.0): what may be done from this phone, and whether an update or a request is waiting.
+  Future<PowerState> power() async {
+    final o = PowerState.tryParse(await _send('GET', '$_v1/power'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Restart or shut down at once (an administrator's full phone, when the web panel allows it). [host] is typed by the person.
+  Future<PowerStarted> powerNow(String action, String host, String key) async {
+    final o = PowerStarted.tryParse(await _send('POST', '$_v1/power/$action', headers: {'Idempotency-Key': key}, body: {'confirm': host}));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
     return o;
   }
 

@@ -1,0 +1,17 @@
+{
+ "body": {
+  "data": {
+   "action": "poweroff",
+   "host": "vm",
+   "message": "vm is shutting down now."
+  },
+  "ok": true,
+  "request_id": "8bed3878889841c1a0d313d2366905c0",
+  "server_time": {
+   "epoch": 1796333101,
+   "iso": "2026-12-03T21:25:01Z"
+  }
+ },
+ "request_id_header": "8bed3878889841c1a0d313d2366905c0",
+ "status": 202
+}

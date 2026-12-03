@@ -1,0 +1,29 @@
+{
+ "body": {
+  "data": {
+   "action": "poweroff",
+   "can_approve": false,
+   "can_cancel": true,
+   "created": 1796333101,
+   "decided": null,
+   "decider": null,
+   "expires": 1796333701,
+   "id": 1,
+   "label": "Shut down vm",
+   "mine": true,
+   "note": "moving racks",
+   "requester": "ops",
+   "result": "",
+   "seconds_left": 600,
+   "state": "pending"
+  },
+  "ok": true,
+  "request_id": "22e07b69dcdd4c0dac30525012879c8f",
+  "server_time": {
+   "epoch": 1796333101,
+   "iso": "2026-12-03T21:25:01Z"
+  }
+ },
+ "request_id_header": "22e07b69dcdd4c0dac30525012879c8f",
+ "status": 201
+}

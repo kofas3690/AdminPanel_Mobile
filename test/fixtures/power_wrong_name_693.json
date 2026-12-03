@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "bad_request",
+   "message": "Type the server's name (vm) to confirm."
+  },
+  "ok": false,
+  "request_id": "027cd69e4ef144849146e8eb2b10bc8f",
+  "server_time": {
+   "epoch": 1796333101,
+   "iso": "2026-12-03T21:25:01Z"
+  }
+ },
+ "request_id_header": "027cd69e4ef144849146e8eb2b10bc8f",
+ "status": 400
+}

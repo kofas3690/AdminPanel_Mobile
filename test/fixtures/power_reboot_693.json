@@ -1,0 +1,17 @@
+{
+ "body": {
+  "data": {
+   "action": "reboot",
+   "host": "vm",
+   "message": "vm is restarting now."
+  },
+  "ok": true,
+  "request_id": "046a6dffd1e84eba9f5d450f33892831",
+  "server_time": {
+   "epoch": 1796333101,
+   "iso": "2026-12-03T21:25:01Z"
+  }
+ },
+ "request_id_header": "046a6dffd1e84eba9f5d450f33892831",
+ "status": 202
+}

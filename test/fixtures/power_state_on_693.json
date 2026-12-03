@@ -1,0 +1,21 @@
+{
+ "body": {
+  "data": {
+   "allowed": true,
+   "can_now": true,
+   "can_request": true,
+   "host": "vm",
+   "pending": [],
+   "reboot_required": false,
+   "update_running": ""
+  },
+  "ok": true,
+  "request_id": "2063151d46864e83b87e35d257140e82",
+  "server_time": {
+   "epoch": 1796333101,
+   "iso": "2026-12-03T21:25:01Z"
+  }
+ },
+ "request_id_header": "2063151d46864e83b87e35d257140e82",
+ "status": 200
+}

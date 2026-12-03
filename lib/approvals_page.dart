@@ -15,10 +15,11 @@ class ApprovalsPage extends StatefulWidget {
   final String serverName;
   final Guard guard;
   final bool canRequest, canDecide; // from the capabilities; the panel checks again on every call
-  final String? initialRequest; // open the request sheet for this action straight away (from the Backups or Updates screen)
+  final String? initialRequest; // open the request sheet for this action straight away (from the Backups, Updates or Restart screen)
+  final bool withPower; // the panel knows poweroff (6.93.0): offer Shut down too
   final Future<void> Function() onRevoked;
   final VoidCallback? onChanged;
-  const ApprovalsPage({super.key, required this.client, required this.serverName, required this.guard, required this.canRequest, required this.canDecide, required this.onRevoked, this.initialRequest, this.onChanged});
+  const ApprovalsPage({super.key, required this.client, required this.serverName, required this.guard, required this.canRequest, required this.canDecide, required this.onRevoked, this.initialRequest, this.onChanged, this.withPower = false});
   @override
   State<ApprovalsPage> createState() => _ApprovalsPageState();
 }
@@ -123,7 +124,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
 
   Future<void> _approve(Approval a) async {
     if (acting) return;
-    final reboot = a.action == 'reboot';
+    final reboot = a.action == 'reboot' || a.action == 'poweroff';
     final go = await confirmAction(context, widget.guard, ConfirmSpec(
       title: '${a.label}?', action: 'Approve and run', destructive: reboot, typeToConfirm: reboot,
       authReason: 'Approve: ${a.label}',
@@ -132,6 +133,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
         'Requested by ${a.requester}${a.note.isEmpty ? '' : ': ${a.note}'}.',
         switch (a.action) {
           'reboot' => 'The server restarts right now. Every service stops for a minute or so and everyone signed in is cut off.',
+          'poweroff' => 'The server shuts down right now and does NOT come back by itself: it needs the provider\'s console or its power button.',
           'updates_install' => 'All waiting updates are installed now. It cannot be stopped safely once it has started.',
           'backup_run' => 'A backup starts now. It uses some CPU and disk until it finishes.',
           _ => 'The panel runs it now.',
@@ -182,8 +184,8 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
       context: context, showDragHandle: true, useSafeArea: true,
       builder: (c) => Column(mainAxisSize: MainAxisSize.min, children: [
         const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 8), child: Align(alignment: Alignment.centerLeft, child: Text('Ask for approval to', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)))),
-        for (final a in approvalActionNames) ListTile(
-          leading: Icon(a == 'reboot' ? Icons.power_settings_new_rounded : a == 'updates_install' ? Icons.system_update_alt_rounded : Icons.backup_rounded),
+        for (final a in approvalActionNames.where((a) => a != 'poweroff' || widget.withPower)) ListTile(
+          leading: Icon(_icon(a)),
           title: Text(approvalActionWord(a)),
           subtitle: pendingActions.contains(a) ? const Text('Already waiting for approval') : null,
           enabled: !pendingActions.contains(a),
@@ -223,7 +225,8 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
               Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
                 SwitchListTile(value: o.requireUpdates, onChanged: acting ? null : (v) => _policy(updates: v), title: const Text('Installing updates needs approval'), subtitle: const Text('From a phone. The web panel is not affected.')),
                 SwitchListTile(value: o.requireBackup, onChanged: acting ? null : (v) => _policy(backup: v), title: const Text('Running a backup needs approval'), subtitle: const Text('From a phone. The web panel is not affected.')),
-                const ListTile(leading: Icon(Icons.lock_outline_rounded), title: Text('Rebooting always needs approval'), subtitle: Text('A phone can only reboot through an approval.')),
+                ListTile(leading: const Icon(Icons.lock_outline_rounded), title: Text(widget.withPower ? 'Restarting and shutting down need approval' : 'Rebooting always needs approval'),
+                    subtitle: Text(widget.withPower ? 'Unless the web panel lets administrators\' phones do it directly.' : 'A phone can only reboot through an approval.')),
               ])),
             ],
             Padding(padding: const EdgeInsets.only(top: 12), child: Text('A request lasts ${(o.ttlSeconds / 60).round()} minutes. Nobody can approve their own request. Pull down to refresh.', style: TextStyle(color: c.muted, fontSize: 12.5))),
@@ -233,7 +236,12 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
     );
   }
 
-  IconData _icon(String action) => action == 'reboot' ? Icons.power_settings_new_rounded : action == 'updates_install' ? Icons.system_update_alt_rounded : Icons.backup_rounded;
+  IconData _icon(String action) => switch (action) {
+        'reboot' => Icons.restart_alt_rounded,
+        'poweroff' => Icons.power_settings_new_rounded,
+        'updates_install' => Icons.system_update_alt_rounded,
+        _ => Icons.backup_rounded,
+      };
 
   Widget _pendingCard(Approval a) {
     final c = context.c;
