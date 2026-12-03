@@ -1,0 +1,24 @@
+{
+ "body": {
+  "data": {
+   "ended": 1796340521,
+   "error": "The backup destination is not connected (no such share). Check it on the Backups page.",
+   "id": "367b4e1e82434425",
+   "lines": [
+    "The backup destination is not connected (no such share). Check it on the Backups page."
+   ],
+   "result": null,
+   "started": 1796340521,
+   "status": "failed",
+   "title": "Back up stack wiki"
+  },
+  "ok": true,
+  "request_id": "bcb89a601bce4a49a5973a5a5f2c36b3",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "bcb89a601bce4a49a5973a5a5f2c36b3",
+ "status": 200
+}

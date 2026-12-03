@@ -166,11 +166,12 @@ class _DashboardPageState extends State<DashboardPage> {
       client: client, serverName: widget.profile.name, canFix: caps?.clockFix ?? false, guard: _guard, onRevoked: _revoked)));
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
   void _openContainers() => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainersPage(
-      client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked)));
+      client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups)));
+  bool get _canCBackups => (caps?.feature('container_backups') ?? false) && (caps?.containerBackups ?? false);   // panel 6.95.0: administrators on a full phone
   bool get _canStacks => (caps?.feature('stacks') ?? false) && (caps?.stacksView ?? false);   // panel 6.89.0: administrators on a full phone
   void _openStacks() => Navigator.push(context, MaterialPageRoute(builder: (_) => StacksPage(
       client: client, serverName: widget.profile.name, canAct: caps?.stackActions ?? false, canActContainers: caps?.containerActions ?? false,
-      guard: _guard, onRevoked: _revoked)));
+      guard: _guard, onRevoked: _revoked, canBackups: _canCBackups)));
   bool get _canTemplates => (caps?.feature('templates') ?? false) && (caps?.templates ?? false);   // panel 6.90.0: administrators on a full phone
   void _openTemplates() => Navigator.push(context, MaterialPageRoute(builder: (_) => TemplatesPage(
       client: client, serverName: widget.profile.name, canActContainers: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked)));

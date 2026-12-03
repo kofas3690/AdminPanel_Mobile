@@ -1,0 +1,65 @@
+{
+ "body": {
+  "data": {
+   "backups": [
+    {
+     "file": "adminpanel-ctr--container--jellyfin--20261204-020000.tar.gz",
+     "kind": "container",
+     "name": "jellyfin",
+     "size": 735051776,
+     "when": 1796349600
+    },
+    {
+     "file": "adminpanel-ctr--container--jellyfin--20261203-020000.tar.gz",
+     "kind": "container",
+     "name": "jellyfin",
+     "size": 734003200,
+     "when": 1796263200
+    }
+   ],
+   "connected": true,
+   "dest": "local",
+   "failed": [],
+   "last": [
+    {
+     "file": "adminpanel-ctr--container--jellyfin--20261204-020000.tar.gz",
+     "kind": "container",
+     "name": "jellyfin",
+     "ok": true,
+     "size": 735051776,
+     "t": 1796349600,
+     "why": ""
+    }
+   ],
+   "running": false,
+   "schedule": {
+    "chosen": true,
+    "containers": [
+     "jellyfin"
+    ],
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "enabled": true,
+    "keep": 7,
+    "stacks": [
+     "wiki"
+    ],
+    "stop": true,
+    "time": "02:30"
+   }
+  },
+  "ok": true,
+  "request_id": "6e2985b8600f4b8dbf38293875d91047",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "6e2985b8600f4b8dbf38293875d91047",
+ "status": 200
+}

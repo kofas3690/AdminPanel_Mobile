@@ -273,6 +273,7 @@ class Capabilities {
   final bool stacksView, stackActions; // see stacks; deploy, update, take down (panel 6.89.0, admins on a full phone)
   final bool templates; // start an app template, or make it a stack (panel 6.90.0, admins on a full phone)
   final bool powerNow; // restart or shut down at once (panel 6.93.0, admins on a full phone, when the web panel allows it)
+  final bool containerBackups; // container and stack backups: list, back up now, put back (panel 6.95.0, admins on a full phone)
   final Map<String, bool> features;
   final int? serverEpoch;
   final bool legacy; // true when the panel is older than 6.4.0 and the answer was guessed from the role
@@ -282,7 +283,7 @@ class Capabilities {
     this.view = true, this.serviceActions = false, this.updatesRun = false, this.restartSchedule = false,
     this.backupRun = false, this.rebootNow = false, this.auditView = false, this.maintenance = false, this.features = const {},
     this.approvalRequest = false, this.approvalDecide = false, this.approvalNeededUpdates = false, this.approvalNeededBackup = false,
-    this.presetsRun = false, this.tempAccess = false, this.pushInfo = false, this.snippets = false, this.fleetSchedule = false, this.clockFix = false, this.containerActions = false, this.stacksView = false, this.stackActions = false, this.templates = false, this.powerNow = false, this.presetsEdit = false, this.restore = false, this.backupDelete = false, this.packagesChange = false,
+    this.presetsRun = false, this.tempAccess = false, this.pushInfo = false, this.snippets = false, this.fleetSchedule = false, this.clockFix = false, this.containerActions = false, this.stacksView = false, this.stackActions = false, this.templates = false, this.powerNow = false, this.containerBackups = false, this.presetsEdit = false, this.restore = false, this.backupDelete = false, this.packagesChange = false,
     this.serverEpoch, this.legacy = false,
   });
 
@@ -310,7 +311,7 @@ class Capabilities {
       view: c['view'] != false, serviceActions: b('service_actions'), updatesRun: b('updates_run'),
       restartSchedule: b('restart_schedule'), backupRun: b('backup_run'), rebootNow: b('reboot_now'), auditView: b('audit_view'), maintenance: b('maintenance'),
       approvalRequest: b('approval_request'), approvalDecide: b('approval_decide'), approvalNeededUpdates: b('approval_needed_updates'), approvalNeededBackup: b('approval_needed_backup'),
-      presetsRun: b('presets_run'), tempAccess: b('temp_access'), pushInfo: b('push_info'), snippets: b('snippets'), fleetSchedule: b('fleet_schedule'), clockFix: b('clock_fix'), containerActions: b('container_actions'), stacksView: b('stacks_view'), stackActions: b('stack_actions'), templates: b('templates'), powerNow: b('power_now'), presetsEdit: b('presets_edit'), restore: b('restore'), backupDelete: b('backup_delete'), packagesChange: b('packages_change'),
+      presetsRun: b('presets_run'), tempAccess: b('temp_access'), pushInfo: b('push_info'), snippets: b('snippets'), fleetSchedule: b('fleet_schedule'), clockFix: b('clock_fix'), containerActions: b('container_actions'), stacksView: b('stacks_view'), stackActions: b('stack_actions'), templates: b('templates'), powerNow: b('power_now'), containerBackups: b('container_backups'), presetsEdit: b('presets_edit'), restore: b('restore'), backupDelete: b('backup_delete'), packagesChange: b('packages_change'),
       features: {for (final e in f.entries) '${e.key}': e.value == true},
       serverEpoch: t is Map && t['epoch'] is int ? t['epoch'] as int : null,
     );

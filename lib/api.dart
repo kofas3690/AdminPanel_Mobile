@@ -20,6 +20,7 @@ import 'containers.dart';
 import 'stacks.dart';
 import 'templates.dart';
 import 'power.dart';
+import 'cbackups.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -299,6 +300,34 @@ class PanelClient {
 
   Future<StackJob> stackJob(String id) async {
     final o = StackJob.tryParse(await _send('GET', '$_v1/stacks/jobs/${Uri.encodeComponent(id)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
+    return o;
+  }
+
+  /// Container and stack backups (panel 6.95.0): the backups of one container or stack, and the schedule's state.
+  Future<CBackupOverview> containerBackups(String kind, String name) async {
+    final o = CBackupOverview.tryParse(await _send('GET', '$_v1/container-backups?kind=${Uri.encodeQueryComponent(kind)}&name=${Uri.encodeQueryComponent(name)}',
+        wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Back up now: a job to follow.
+  Future<String> containerBackupRun(String kind, String name, bool stop, String key) async {
+    final j = cbackupJobId(await _send('POST', '$_v1/container-backups/run', headers: {'Idempotency-Key': key}, body: {'kind': kind, 'name': name, 'stop': stop}));
+    if (j == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return j;
+  }
+
+  /// Put back: [confirm] is the container's or stack's name, typed by the person. A job to follow.
+  Future<String> containerBackupRestore(String file, String confirm, String key) async {
+    final j = cbackupJobId(await _send('POST', '$_v1/container-backups/restore', headers: {'Idempotency-Key': key}, body: {'file': file, 'confirm': confirm}));
+    if (j == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return j;
+  }
+
+  Future<CBackupJob> containerBackupJob(String id) async {
+    final o = CBackupJob.tryParse(await _send('GET', '$_v1/container-backups/jobs/${Uri.encodeComponent(id)}'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
     return o;
   }

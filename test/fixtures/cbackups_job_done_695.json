@@ -1,0 +1,30 @@
+{
+ "body": {
+  "data": {
+   "ended": 1796340521,
+   "error": "",
+   "id": "8abc86fb0bd441bb",
+   "lines": [
+    "Stopping jellyfin so that its data is copied in one piece...",
+    "Saving /srv/apps/jellyfin/config (/config in the container)",
+    "Started jellyfin again.",
+    "Saved as adminpanel-ctr--container--jellyfin--20261204-020000.tar.gz (735051776 bytes) in 41 s."
+   ],
+   "result": {
+    "file": "adminpanel-ctr--container--jellyfin--20261204-020000.tar.gz",
+    "size": 735051776
+   },
+   "started": 1796340521,
+   "status": "done",
+   "title": "Back up container jellyfin"
+  },
+  "ok": true,
+  "request_id": "db21e94b1b1e455d94238a7d05534fdc",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "db21e94b1b1e455d94238a7d05534fdc",
+ "status": 200
+}

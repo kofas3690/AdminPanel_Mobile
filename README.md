@@ -18,6 +18,16 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Container and stack backups (0.54.0, needs panel 6.95.0)
+A container's screen and a stack's screen have a **Backups** button. It shows only for **an administrator on a full (not read-only) phone**, as backups are for administrators in the web panel.
+- **The list:** its backups, newest first, with their sizes. A note shows when the backup place (a share or a disk) can't be reached.
+- **Back up now:** saves its folders and volumes into the backup place set on the web's Backups page. You choose whether it stops while it is copied (on by default, so a database is saved in one piece). It is followed until done, and then says the size.
+- **Put back:** first you type the container's or stack's name. What is there now is moved aside on the server, not deleted. If putting it back fails, everything goes back as it was.
+- **Schedule:** says whether this one is backed up by itself (panel 6.94.0), when, and how many are kept. If the last scheduled backup failed, it says why.
+- **Stays on the web:** deleting a backup, and changing the schedule.
+
+Code: `lib/cbackups.dart` (`CBackup`, `CBackupOverview`, `CBackupSchedule`, `CBackupResult`, `CBackupJob`), `lib/cbackups_page.dart`, API calls in `lib/api.dart`, `Capabilities.containerBackups`, and the Backups buttons in `lib/containers_page.dart` and `lib/stacks_page.dart`. Tests: `test/cbackups_test.dart`, with 9 answers recorded from the panel's own code (`*_695`).
+
 ## Restart and shut down (0.53.0, needs panel 6.93.0)
 **More, Restart or shut down** restarts or shuts down the server.
 - **Directly**, on an administrator's full (not read-only) phone, when an administrator has switched it on in the web panel (**Updates, Scheduled reboot, Phone**; off by default). You type the server's own name first, and the fingerprint or PIN check runs when it is switched on in Safety.

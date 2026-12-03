@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "bad_request",
+   "message": "Type the container's name (jellyfin) to confirm."
+  },
+  "ok": false,
+  "request_id": "58518237167f452783473047a4edd2c4",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "58518237167f452783473047a4edd2c4",
+ "status": 400
+}

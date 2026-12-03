@@ -1,0 +1,65 @@
+{
+ "body": {
+  "data": {
+   "backups": [
+    {
+     "file": "adminpanel-ctr--stack--wiki--20261204-021500.tar.gz",
+     "kind": "stack",
+     "name": "wiki",
+     "size": 52428800,
+     "when": 1796351700
+    }
+   ],
+   "connected": true,
+   "dest": "local",
+   "failed": [
+    {
+     "kind": "stack",
+     "name": "wiki",
+     "t": 1796351700,
+     "why": "The backup destination is not connected."
+    }
+   ],
+   "last": [
+    {
+     "file": "",
+     "kind": "stack",
+     "name": "wiki",
+     "ok": false,
+     "size": 0,
+     "t": 1796351700,
+     "why": "The backup destination is not connected."
+    }
+   ],
+   "running": false,
+   "schedule": {
+    "chosen": true,
+    "containers": [
+     "jellyfin"
+    ],
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "enabled": true,
+    "keep": 7,
+    "stacks": [
+     "wiki"
+    ],
+    "stop": true,
+    "time": "02:30"
+   }
+  },
+  "ok": true,
+  "request_id": "03b476fac26a46c2bbb8807b490264d3",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "03b476fac26a46c2bbb8807b490264d3",
+ "status": 200
+}

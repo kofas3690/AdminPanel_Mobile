@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
+import 'cbackups_page.dart';
 import 'confirm.dart';
 import 'containers.dart';
 import 'containers_page.dart';
@@ -19,10 +20,11 @@ class StacksPage extends StatefulWidget {
   final PanelClient client;
   final String serverName;
   final bool canAct, canActContainers;
+  final bool canBackups; // panel 6.95.0: administrators on a full phone
   final Guard guard;
   final Future<void> Function() onRevoked;
   const StacksPage({super.key, required this.client, required this.serverName, required this.canAct, required this.canActContainers,
-      required this.guard, required this.onRevoked});
+      required this.guard, required this.onRevoked, this.canBackups = false});
   @override
   State<StacksPage> createState() => _StacksPageState();
 }
@@ -51,7 +53,7 @@ class _StacksPageState extends State<StacksPage> {
 
   void _open(StackRow s) => Navigator.push(context, MaterialPageRoute(builder: (_) => StackPage(
       client: widget.client, serverName: widget.serverName, first: s, canAct: widget.canAct && (list?.compose ?? false),
-      canActContainers: widget.canActContainers, guard: widget.guard, onRevoked: widget.onRevoked))).then((_) => _load());
+      canActContainers: widget.canActContainers, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked))).then((_) => _load());
 
   @override
   Widget build(BuildContext context) {
@@ -111,10 +113,11 @@ class StackPage extends StatefulWidget {
   final String serverName;
   final StackRow first;
   final bool canAct, canActContainers;
+  final bool canBackups; // panel 6.95.0
   final Guard guard;
   final Future<void> Function() onRevoked;
   const StackPage({super.key, required this.client, required this.serverName, required this.first, required this.canAct, required this.canActContainers,
-      required this.guard, required this.onRevoked});
+      required this.guard, required this.onRevoked, this.canBackups = false});
   @override
   State<StackPage> createState() => _StackPageState();
 }
@@ -272,6 +275,10 @@ class _StackPageState extends State<StackPage> {
             _button('update', Icons.upgrade_rounded, 'Update', filled: !s.down && s.updates > 0),
             if (!s.down) _button('down', Icons.stop_rounded, 'Take down', red: true),
           ])),
+          if (widget.canBackups) Padding(padding: const EdgeInsets.only(top: 10), child: OutlinedButton.icon(   // panel 6.95.0
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerBackupsPage(client: widget.client, serverName: widget.serverName,
+                  kind: 'stack', name: s.name, guard: widget.guard, onRevoked: widget.onRevoked))),
+              icon: const Icon(Icons.inventory_2_outlined), label: const Text('Backups'))),
           if (j != null) Padding(padding: const EdgeInsets.only(top: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               if (j.running) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -369,7 +376,7 @@ class _StackPageState extends State<StackPage> {
       subtitle: Text('${x.service} · ${x.image}${x.status.isEmpty ? '' : '\n${x.status}'}', style: TextStyle(color: c.muted, fontSize: 12.5)),
       trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerPage(
-          client: widget.client, serverName: widget.serverName, id: x.id, first: r, canAct: widget.canActContainers, guard: widget.guard, onRevoked: widget.onRevoked)))
+          client: widget.client, serverName: widget.serverName, id: x.id, first: r, canAct: widget.canActContainers, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked)))
           .then((_) => _reload()),
     );
   }

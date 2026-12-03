@@ -1,0 +1,17 @@
+{
+ "body": {
+  "data": {
+   "job": "1a94060a00af4850",
+   "kind": "container",
+   "name": "jellyfin"
+  },
+  "ok": true,
+  "request_id": "aa62edce325a46baa9f81a9367f6157e",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "aa62edce325a46baa9f81a9367f6157e",
+ "status": 202
+}

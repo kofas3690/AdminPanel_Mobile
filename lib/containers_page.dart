@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
+import 'cbackups_page.dart';
 import 'confirm.dart';
 import 'containers.dart';
 import 'safety.dart';
@@ -16,9 +17,10 @@ class ContainersPage extends StatefulWidget {
   final PanelClient client;
   final String serverName;
   final bool canAct;
+  final bool canBackups; // panel 6.95.0: administrators on a full phone
   final Guard guard;
   final Future<void> Function() onRevoked;
-  const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked});
+  const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false});
   @override
   State<ContainersPage> createState() => _ContainersPageState();
 }
@@ -60,7 +62,7 @@ class _ContainersPageState extends State<ContainersPage> {
   }
 
   void _open(ContainerRow r) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerPage(
-      client: widget.client, serverName: widget.serverName, id: r.id, first: r, canAct: widget.canAct, guard: widget.guard, onRevoked: widget.onRevoked)))
+      client: widget.client, serverName: widget.serverName, id: r.id, first: r, canAct: widget.canAct, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked)))
       .then((_) => _load(quiet: true));
 
   @override
@@ -195,9 +197,10 @@ class ContainerPage extends StatefulWidget {
   final String serverName, id;
   final ContainerRow? first; // the row from the list, shown while the details load
   final bool canAct;
+  final bool canBackups; // panel 6.95.0: its backups, back up now, put back
   final Guard guard;
   final Future<void> Function() onRevoked;
-  const ContainerPage({super.key, required this.client, required this.serverName, required this.id, this.first, required this.canAct, required this.guard, required this.onRevoked});
+  const ContainerPage({super.key, required this.client, required this.serverName, required this.id, this.first, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false});
   @override
   State<ContainerPage> createState() => _ContainerPageState();
 }
@@ -359,6 +362,10 @@ class _ContainerPageState extends State<ContainerPage> {
                 icon: busy == 'restart' ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.restart_alt_rounded),
                 label: const Text('Restart'))),
           ])),
+          if (widget.canBackups && (x?.name ?? r?.name) != null) Padding(padding: const EdgeInsets.only(top: 10), child: SizedBox(width: double.infinity, child: OutlinedButton.icon(   // panel 6.95.0
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerBackupsPage(client: widget.client, serverName: widget.serverName,
+                  kind: 'container', name: name, guard: widget.guard, onRevoked: widget.onRevoked))),
+              icon: const Icon(Icons.inventory_2_outlined), label: const Text('Backups')))),
           if (x != null && x.ports.any((p) => p.vpn != null)) ...[       // panel 6.82.0: open it over Quick VPN
             const SectionTitle('Open over the VPN'),
             Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [

@@ -1,0 +1,87 @@
+{
+ "body": {
+  "data": {
+   "backups": [
+    {
+     "file": "adminpanel-ctr--stack--wiki--20261204-021500.tar.gz",
+     "kind": "stack",
+     "name": "wiki",
+     "size": 52428800,
+     "when": 1796351700
+    },
+    {
+     "file": "adminpanel-ctr--container--jellyfin--20261204-020000.tar.gz",
+     "kind": "container",
+     "name": "jellyfin",
+     "size": 735051776,
+     "when": 1796349600
+    },
+    {
+     "file": "adminpanel-ctr--container--jellyfin--20261203-020000.tar.gz",
+     "kind": "container",
+     "name": "jellyfin",
+     "size": 734003200,
+     "when": 1796263200
+    }
+   ],
+   "connected": true,
+   "dest": "local",
+   "failed": [
+    {
+     "kind": "stack",
+     "name": "wiki",
+     "t": 1796351700,
+     "why": "The backup destination is not connected."
+    }
+   ],
+   "last": [
+    {
+     "file": "",
+     "kind": "stack",
+     "name": "wiki",
+     "ok": false,
+     "size": 0,
+     "t": 1796351700,
+     "why": "The backup destination is not connected."
+    },
+    {
+     "file": "adminpanel-ctr--container--jellyfin--20261204-020000.tar.gz",
+     "kind": "container",
+     "name": "jellyfin",
+     "ok": true,
+     "size": 735051776,
+     "t": 1796349600,
+     "why": ""
+    }
+   ],
+   "running": false,
+   "schedule": {
+    "containers": [
+     "jellyfin"
+    ],
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "enabled": true,
+    "keep": 7,
+    "stacks": [
+     "wiki"
+    ],
+    "stop": true,
+    "time": "02:30"
+   }
+  },
+  "ok": true,
+  "request_id": "5943a508e4fc402090f8e0220e11cbfe",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "5943a508e4fc402090f8e0220e11cbfe",
+ "status": 200
+}

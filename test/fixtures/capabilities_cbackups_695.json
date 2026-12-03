@@ -1,0 +1,100 @@
+{
+ "body": {
+  "data": {
+   "api_version": 1,
+   "capabilities": {
+    "approval_decide": true,
+    "approval_needed_backup": false,
+    "approval_needed_updates": false,
+    "approval_request": true,
+    "audit_view": true,
+    "backup_delete": false,
+    "backup_run": true,
+    "clock_fix": true,
+    "container_actions": true,
+    "container_backups": true,
+    "fleet_schedule": true,
+    "maintenance": true,
+    "notifications": true,
+    "packages_change": false,
+    "power_now": false,
+    "presets_edit": false,
+    "presets_run": true,
+    "push_info": true,
+    "reboot_now": false,
+    "restart_schedule": true,
+    "restore": false,
+    "service_actions": true,
+    "snippets": true,
+    "stack_actions": true,
+    "stacks_view": true,
+    "temp_access": true,
+    "templates": true,
+    "updates_run": true,
+    "view": true
+   },
+   "features": {
+    "approvals": true,
+    "apt_busy": true,
+    "audit": true,
+    "backup_check": true,
+    "backup_delete": true,
+    "backups": true,
+    "clock": true,
+    "container_backups": true,
+    "containers": true,
+    "disk_health": true,
+    "distro": true,
+    "fleet_schedule": true,
+    "freespace": true,
+    "instant_alerts": true,
+    "maintenance": true,
+    "metrics_history": true,
+    "notifications": true,
+    "packages": true,
+    "panel_update": true,
+    "panel_update_run": true,
+    "power": true,
+    "presets": true,
+    "presets_edit": true,
+    "push": true,
+    "release_notes": true,
+    "restore": true,
+    "server_status": false,
+    "service_dependents": true,
+    "snippets": true,
+    "stacks": true,
+    "temp_access": true,
+    "templates": true,
+    "timeline": true,
+    "vpn": true
+   },
+   "identity": {
+    "effective_role": "admin",
+    "phone": {
+     "id": "e25ab616407f",
+     "read_only": false
+    },
+    "role": "admin",
+    "user": "boss",
+    "via": "phone"
+   },
+   "limits": {
+    "idempotency_ttl_seconds": 86400,
+    "page_default": 50,
+    "page_max": 100
+   },
+   "min_api_version": 1,
+   "min_app_version": "0.6.0",
+   "server_version": "unknown"
+  },
+  "ok": true,
+  "request_id": "9b8da6714c204372805270c0ce355734",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "9b8da6714c204372805270c0ce355734",
+ "status": 200
+}

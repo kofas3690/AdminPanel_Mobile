@@ -1,0 +1,15 @@
+{
+ "body": {
+  "data": {
+   "job": "8abc86fb0bd441bb"
+  },
+  "ok": true,
+  "request_id": "d9b7f3b7105645b0adb9adfbf73f303f",
+  "server_time": {
+   "epoch": 1796340521,
+   "iso": "2026-12-03T23:28:41Z"
+  }
+ },
+ "request_id_header": "d9b7f3b7105645b0adb9adfbf73f303f",
+ "status": 202
+}
