@@ -36,6 +36,7 @@ import 'snippets_page.dart';
 import 'disks_page.dart';
 import 'containers_page.dart';
 import 'stacks_page.dart';
+import 'templates_page.dart';
 import 'updates_page.dart';
 import 'version.dart';
 
@@ -164,6 +165,9 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openStacks() => Navigator.push(context, MaterialPageRoute(builder: (_) => StacksPage(
       client: client, serverName: widget.profile.name, canAct: caps?.stackActions ?? false, canActContainers: caps?.containerActions ?? false,
       guard: _guard, onRevoked: _revoked)));
+  bool get _canTemplates => (caps?.feature('templates') ?? false) && (caps?.templates ?? false);   // panel 6.90.0: administrators on a full phone
+  void _openTemplates() => Navigator.push(context, MaterialPageRoute(builder: (_) => TemplatesPage(
+      client: client, serverName: widget.profile.name, canActContainers: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked)));
   void _openDisks() => Navigator.push(context, MaterialPageRoute(builder: (_) => DisksPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canSnippets => (caps?.feature('snippets') ?? false) && (caps?.snippets ?? false);
   void _openSnippets() => Navigator.push(context, MaterialPageRoute(builder: (_) => SnippetsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
@@ -349,6 +353,7 @@ class _DashboardPageState extends State<DashboardPage> {
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
         if (_canContainers) MoreItem(Icons.view_in_ar_rounded, 'Containers', 'Docker: what runs, its log, start and stop', _openContainers, color: context.c.brand),
         if (_canStacks) MoreItem(Icons.layers_rounded, 'Stacks', 'Compose stacks: deploy, update, take down', _openStacks, color: context.c.brand),
+        if (_canTemplates) MoreItem(Icons.add_box_rounded, 'App templates', 'Start an app, or make it a stack', _openTemplates, color: context.c.brand),
         if (_canDisks) MoreItem(Icons.storage_rounded, 'Disk health', 'SMART health, temperature and wear of each disk', _openDisks, color: context.c.ok),
         if (_canClock) MoreItem(Icons.schedule_rounded, 'Clock', 'Is the time right? Sign-in codes need it', _openClock, color: context.c.brand),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),

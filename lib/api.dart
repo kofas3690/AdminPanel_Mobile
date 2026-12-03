@@ -18,6 +18,7 @@ import 'fleet_schedule.dart';
 import 'clock.dart';
 import 'containers.dart';
 import 'stacks.dart';
+import 'templates.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -297,6 +298,42 @@ class PanelClient {
 
   Future<StackJob> stackJob(String id) async {
     final o = StackJob.tryParse(await _send('GET', '$_v1/stacks/jobs/${Uri.encodeComponent(id)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
+    return o;
+  }
+
+  /// App templates (panel 6.90.0): administrators on a full phone.
+  Future<TemplateList> templates() async {
+    final o = TemplateList.tryParse(await _send('GET', '$_v1/templates', wait: const Duration(seconds: 75)));
+    if (o == null) throw const ApiError(0, 'The panel sent templates this app does not understand.');
+    return o;
+  }
+
+  /// One template, filled in for this server, with a free name to suggest.
+  Future<TemplateDetail> template(String id) async {
+    final o = TemplateDetail.tryParse(await _send('GET', '$_v1/templates/${Uri.encodeComponent(id)}', wait: const Duration(seconds: 75)));
+    if (o == null) throw const ApiError(0, 'The panel sent a template this app does not understand.');
+    return o;
+  }
+
+  /// Start it as a container: [ports] one (host port, who can reach it) per template port, in order; [env] values to set.
+  Future<TemplateStarted> templateRun(String id, String name, List<(int, String)> ports, Map<String, String> env, String key) async {
+    final o = TemplateStarted.tryParse(await _send('POST', '$_v1/templates/${Uri.encodeComponent(id)}/run', headers: {'Idempotency-Key': key},
+        body: {'name': name, 'ports': [for (final p in ports) {'host': p.$1, 'ip': p.$2}], 'env': env}, wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Make it a stack (written, checked and saved on the server) and deploy it. A stack name in use is refused.
+  Future<TemplateStarted> templateStack(String id, String name, String key) async {
+    final o = TemplateStarted.tryParse(await _send('POST', '$_v1/templates/${Uri.encodeComponent(id)}/stack', headers: {'Idempotency-Key': key},
+        body: {'name': name}, wait: const Duration(seconds: 120)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  Future<TemplateJob> templateJob(String id) async {
+    final o = TemplateJob.tryParse(await _send('GET', '$_v1/templates/jobs/${Uri.encodeComponent(id)}'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
     return o;
   }

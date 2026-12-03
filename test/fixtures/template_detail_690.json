@@ -1,0 +1,80 @@
+{
+ "body": {
+  "data": {
+   "about": "The 3D creation suite, in a desktop you open in the browser.",
+   "base": "/srv/apps",
+   "category": "Desktop apps",
+   "docs": "https://docs.linuxserver.io/images/docker-blender/",
+   "env": [
+    {
+     "name": "PUID",
+     "secret": false,
+     "value": "1000"
+    },
+    {
+     "name": "PGID",
+     "secret": false,
+     "value": "1000"
+    },
+    {
+     "name": "TZ",
+     "secret": false,
+     "value": "Africa/Accra"
+    }
+   ],
+   "extras": [],
+   "icon": "blender",
+   "id": "blender",
+   "image": "lscr.io/linuxserver/blender:latest",
+   "in_use": [
+    "blender"
+   ],
+   "kind": "container",
+   "name": "blender-2",
+   "needs": [],
+   "note": "It draws on the CPU only (no graphics card here), so a small server feels slow. Open the https port.",
+   "ports": [
+    {
+     "about": "",
+     "container": 3000,
+     "host": 3002,
+     "ip": "vpn",
+     "moved": true,
+     "proto": "tcp",
+     "web": "http"
+    },
+    {
+     "about": "",
+     "container": 3001,
+     "host": 3001,
+     "ip": "vpn",
+     "moved": false,
+     "proto": "tcp",
+     "web": "https"
+    }
+   ],
+   "shm_mb": 1024,
+   "source": "panel",
+   "stack_ok": true,
+   "title": "Blender",
+   "volumes": [
+    {
+     "about": "",
+     "read_only": false,
+     "source": "/srv/apps/{name}/config",
+     "target": "/config"
+    }
+   ],
+   "vpn": true,
+   "vpn_address": "10.77.0.130"
+  },
+  "ok": true,
+  "request_id": "026154f1cccd4c84a61a9884ba8944ea",
+  "server_time": {
+   "epoch": 1796328306,
+   "iso": "2026-12-03T20:05:06Z"
+  }
+ },
+ "request_id_header": "026154f1cccd4c84a61a9884ba8944ea",
+ "status": 200
+}

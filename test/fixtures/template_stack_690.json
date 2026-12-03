@@ -1,0 +1,19 @@
+{
+ "body": {
+  "data": {
+   "job": "82ec239bfd0345ec",
+   "name": "blog",
+   "vpn_ports": [
+    8086
+   ]
+  },
+  "ok": true,
+  "request_id": "e63d438e09dc40fb81fcf89f1b741d7a",
+  "server_time": {
+   "epoch": 1796328307,
+   "iso": "2026-12-03T20:05:07Z"
+  }
+ },
+ "request_id_header": "e63d438e09dc40fb81fcf89f1b741d7a",
+ "status": 202
+}

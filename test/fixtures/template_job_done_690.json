@@ -1,0 +1,23 @@
+{
+ "body": {
+  "data": {
+   "container": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "error": "",
+   "id": "1b74d7faa54f46ca",
+   "lines": [
+    "Downloading lscr.io/linuxserver/code-server:latest",
+    "Started code"
+   ],
+   "status": "done",
+   "title": "Start code"
+  },
+  "ok": true,
+  "request_id": "fc5bf95d868e477d99fef1980e8188ec",
+  "server_time": {
+   "epoch": 1796328306,
+   "iso": "2026-12-03T20:05:06Z"
+  }
+ },
+ "request_id_header": "fc5bf95d868e477d99fef1980e8188ec",
+ "status": 200
+}
