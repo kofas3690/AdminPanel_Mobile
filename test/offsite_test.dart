@@ -73,8 +73,10 @@ void main() {
     final page = src('lib/offsite_page.dart');
     expect(page, contains('needs: (c) => c.offsite'));
     expect(page, contains('newIdempotencyKey()'));
+    // the key's fields and the key itself; an error may still name the authorized_keys file in words
     final raw = jsonEncode(body('offsite_700'));
-    expect(raw.contains('public_key') || raw.contains('authorized_keys'), isFalse);
+    expect(raw.contains('"public_key"') || raw.contains('"authorized_keys_line"') || raw.contains('ssh-ed25519') || raw.contains('AAAAC3'), isFalse);
+    expect(raw, contains('authorized_keys there'));
   });
 
   test('odd values are left out, never invented', () {
