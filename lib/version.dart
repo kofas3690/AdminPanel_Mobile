@@ -1,5 +1,5 @@
 /// Keep equal to the version in pubspec.yaml (a test checks it).
-const appVersion = '0.54.0';
+const appVersion = '0.55.0';
 
 /// True when [have] is at least [need]; both look like "0.6.0". Anything unreadable counts as "yes", so a typo on the
 /// server can never lock the app out.

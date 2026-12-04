@@ -5,6 +5,7 @@ import 'backups.dart';
 import 'confirm.dart';
 import 'restore_page.dart';
 import 'models.dart';
+import 'offsite_page.dart';
 import 'safety.dart';
 import 'ui.dart';
 
@@ -19,11 +20,12 @@ class BackupsPage extends StatefulWidget {
   final bool canRestore; // the restore capability (panel 6.31.0): browse a copy and restore from it
   final bool canCheck; // backup_run, and a panel that has the check call (6.34.0): test that a copy can still be read
   final bool canDelete; // backup_delete, and a panel that has the delete call (6.35.0): delete one copy for good
+  final bool canOffsite; // the offsite capability (panel 7.0.0): the copy to another server, its last copies and Copy now
   final Guard guard;
   final Future<void> Function() onRevoked; // the panel said 401
   final VoidCallback? onRequestApproval; // set when the panel makes backups approval-only for phones
   final Widget? topBar; // set when shown as the Backups tab: the server chip and bell row, with a large title instead of an app bar
-  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, this.canRestore = false, this.canCheck = false, this.canDelete = false, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
+  const BackupsPage({super.key, required this.client, required this.serverName, required this.canRun, this.canRestore = false, this.canCheck = false, this.canDelete = false, this.canOffsite = false, required this.guard, required this.onRevoked, this.onRequestApproval, this.topBar});
   @override
   State<BackupsPage> createState() => _BackupsPageState();
 }
@@ -409,6 +411,17 @@ class _BackupsPageState extends State<BackupsPage> {
             _runButton(v),
             const SectionTitle('Overview'),
             _summary(v),
+            if (widget.canOffsite) ...[
+              const SectionTitle('Copy to another server'),
+              Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined),
+                title: const Text('Copy to another server'),
+                subtitle: const Text('The last copies, and Copy now'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OffsitePage(
+                    client: widget.client, serverName: widget.serverName, guard: widget.guard, onRevoked: widget.onRevoked))),
+              )),
+            ],
             if (v.config.sources.isNotEmpty) ...[
               const SectionTitle('What is backed up'),
               Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

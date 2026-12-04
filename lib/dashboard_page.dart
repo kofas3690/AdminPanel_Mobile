@@ -10,6 +10,7 @@ import 'widget_page.dart';
 import 'push_page.dart';
 import 'temp_access_page.dart';
 import 'backups_page.dart';
+import 'offsite_page.dart';
 import 'records_page.dart';
 import 'confirm.dart';
 import 'fleet_page.dart';
@@ -167,6 +168,7 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
   void _openContainers() => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainersPage(
       client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups)));
+  bool get _canOffsite => (caps?.feature('offsite') ?? false) && (caps?.offsite ?? false);   // panel 7.0.0: administrators on a full phone
   bool get _canCBackups => (caps?.feature('container_backups') ?? false) && (caps?.containerBackups ?? false);   // panel 6.95.0: administrators on a full phone
   bool get _canStacks => (caps?.feature('stacks') ?? false) && (caps?.stacksView ?? false);   // panel 6.89.0: administrators on a full phone
   void _openStacks() => Navigator.push(context, MaterialPageRoute(builder: (_) => StacksPage(
@@ -216,8 +218,11 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _openBackups() => Navigator.push(context, MaterialPageRoute(builder: (_) => BackupsPage(
-        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, canRestore: (caps?.restore ?? false) && (caps?.feature('restore') ?? false), canCheck: (caps?.backupRun ?? false) && (caps?.feature('backup_check') ?? false), canDelete: (caps?.backupDelete ?? false) && (caps?.feature('backup_delete') ?? false), guard: _guard, onRevoked: _revoked,
+        client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, canRestore: (caps?.restore ?? false) && (caps?.feature('restore') ?? false), canCheck: (caps?.backupRun ?? false) && (caps?.feature('backup_check') ?? false), canDelete: (caps?.backupDelete ?? false) && (caps?.feature('backup_delete') ?? false), canOffsite: _canOffsite, guard: _guard, onRevoked: _revoked,
         onRequestApproval: (caps?.approvalNeededBackup ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('backup_run') : null)));
+
+  void _openOffsite() => Navigator.push(context, MaterialPageRoute(builder: (_) => OffsitePage(
+        client: client, serverName: widget.profile.name, guard: _guard, onRevoked: _revoked)));
 
   void _openPerformance([String? metric]) => Navigator.push(context, MaterialPageRoute(builder: (_) => PerformancePage(
         client: client, serverId: widget.profile.id, serverName: widget.profile.name, cache: widget.manager.cache,
@@ -233,6 +238,7 @@ class _DashboardPageState extends State<DashboardPage> {
       case 'performance':
         if (_canHistory) _openPerformance('${e.params['metric'] ?? ''}');
       case 'backups':
+        if (e.type == 'backup_offsite_failed' && _canOffsite) { _openOffsite(); return; } // panel 7.0.0: straight to the copy's results
         if (_canBackups) _openBackups();
       case 'maintenance':
         if (_canMaintenance) _openMaintenance();
@@ -316,7 +322,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _topBar() => Row(children: [_serverChip(), const Spacer(), if (_canAlerts) _bell()]);
 
   Widget _backupsPage() => BackupsPage(
-        topBar: _topBar(), client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, canRestore: (caps?.restore ?? false) && (caps?.feature('restore') ?? false), canCheck: (caps?.backupRun ?? false) && (caps?.feature('backup_check') ?? false), canDelete: (caps?.backupDelete ?? false) && (caps?.feature('backup_delete') ?? false), guard: _guard, onRevoked: _revoked,
+        topBar: _topBar(), client: client, serverName: widget.profile.name, canRun: caps?.backupRun ?? false, canRestore: (caps?.restore ?? false) && (caps?.feature('restore') ?? false), canCheck: (caps?.backupRun ?? false) && (caps?.feature('backup_check') ?? false), canDelete: (caps?.backupDelete ?? false) && (caps?.feature('backup_delete') ?? false), canOffsite: _canOffsite, guard: _guard, onRevoked: _revoked,
         onRequestApproval: (caps?.approvalNeededBackup ?? false) && (caps?.approvalRequest ?? false) && (caps?.feature('approvals') ?? false) ? () => _openApprovals('backup_run') : null);
 
   void _openUpdates() => Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(

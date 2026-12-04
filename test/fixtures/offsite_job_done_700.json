@@ -1,0 +1,37 @@
+{
+ "body": {
+  "data": {
+   "ended": 1796383413,
+   "error": "",
+   "id": "df8e185217de4bc0",
+   "lines": [
+    "Copying the finished backups in /mnt/backup/ to bk@backup.example.com:.",
+    "sent adminpanel-ctr--container--jellyfin--20261204-020000.tar.gz",
+    "Done: 1 file(s) sent (735051776 bytes), 0 removed there."
+   ],
+   "result": {
+    "by": "boss",
+    "deleted": 0,
+    "error": "",
+    "files": 14,
+    "ok": true,
+    "secs": 95,
+    "sent_bytes": 735051776,
+    "sent_files": 1,
+    "t": 1796383412,
+    "total_bytes": 9126805504
+   },
+   "started": 1796383413,
+   "status": "done",
+   "title": "Copy the backups to the other server"
+  },
+  "ok": true,
+  "request_id": "ef08421b15254eb7ad9e8a2fbbcfb139",
+  "server_time": {
+   "epoch": 1796383413,
+   "iso": "2026-12-04T11:23:33Z"
+  }
+ },
+ "request_id_header": "ef08421b15254eb7ad9e8a2fbbcfb139",
+ "status": 200
+}

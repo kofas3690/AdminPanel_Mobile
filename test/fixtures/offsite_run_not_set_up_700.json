@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "bad_request",
+   "message": "The copy to another server is not set up. Set the server and trust its key on the Backups page of the web panel."
+  },
+  "ok": false,
+  "request_id": "e690dca502d84c90a3a82351f6b999c7",
+  "server_time": {
+   "epoch": 1796383413,
+   "iso": "2026-12-04T11:23:33Z"
+  }
+ },
+ "request_id_header": "e690dca502d84c90a3a82351f6b999c7",
+ "status": 400
+}

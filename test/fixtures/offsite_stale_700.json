@@ -1,0 +1,57 @@
+{
+ "body": {
+  "data": {
+   "bwlimit_kb": 0,
+   "enabled": true,
+   "history": [
+    {
+     "by": "boss",
+     "deleted": 0,
+     "error": "The other server refused the key. Put the key line in authorized_keys there (see step 3).",
+     "files": 0,
+     "ok": false,
+     "secs": 16,
+     "sent_bytes": 0,
+     "sent_files": 0,
+     "t": 1796379812,
+     "total_bytes": 0
+    }
+   ],
+   "host": "backup.example.com",
+   "hour": 4,
+   "last": {
+    "by": "boss",
+    "deleted": 0,
+    "error": "The other server refused the key. Put the key line in authorized_keys there (see step 3).",
+    "files": 0,
+    "ok": false,
+    "secs": 16,
+    "sent_bytes": 0,
+    "sent_files": 0,
+    "t": 1796379812,
+    "total_bytes": 0
+   },
+   "last_ok": 1796124212,
+   "mirror": true,
+   "path": "web1",
+   "port": 2222,
+   "rsync": true,
+   "running": false,
+   "set_up": true,
+   "stale": true,
+   "trusted": {
+    "fingerprint": "SHA256:z0X68ZdqObriFoLSYcS5+lKU2PItNmdvo0e4ZlsaMxY",
+    "key_type": "ED25519"
+   },
+   "user": "bk"
+  },
+  "ok": true,
+  "request_id": "e4a6308349ff4f5798421ea401787d8c",
+  "server_time": {
+   "epoch": 1796383413,
+   "iso": "2026-12-04T11:23:33Z"
+  }
+ },
+ "request_id_header": "e4a6308349ff4f5798421ea401787d8c",
+ "status": 200
+}

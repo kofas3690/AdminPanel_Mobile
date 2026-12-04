@@ -1,0 +1,36 @@
+{
+ "body": {
+  "data": {
+   "ended": 1796383413,
+   "error": "The other server refused the key. Put the key line in authorized_keys there (see step 3).",
+   "id": "30e7b63885a04257",
+   "lines": [
+    "Copying the finished backups in /mnt/backup/ to bk@backup.example.com:.",
+    "Failed: The other server refused the key. Put the key line in authorized_keys there (see step 3). 0 file(s) sent (0 bytes), 0 removed there."
+   ],
+   "result": {
+    "by": "boss",
+    "deleted": 0,
+    "error": "The other server refused the key. Put the key line in authorized_keys there (see step 3).",
+    "files": 0,
+    "ok": false,
+    "secs": 16,
+    "sent_bytes": 0,
+    "sent_files": 0,
+    "t": 1796383412,
+    "total_bytes": 0
+   },
+   "started": 1796383413,
+   "status": "failed",
+   "title": "Copy the backups to the other server"
+  },
+  "ok": true,
+  "request_id": "9732db836cc7499e9c3dfb3da6bd4363",
+  "server_time": {
+   "epoch": 1796383413,
+   "iso": "2026-12-04T11:23:33Z"
+  }
+ },
+ "request_id_header": "9732db836cc7499e9c3dfb3da6bd4363",
+ "status": 200
+}

@@ -21,6 +21,7 @@ import 'stacks.dart';
 import 'templates.dart';
 import 'power.dart';
 import 'cbackups.dart';
+import 'offsite.dart';
 import 'disks.dart';
 import 'restore.dart';
 import 'preset_edit.dart';
@@ -328,6 +329,26 @@ class PanelClient {
 
   Future<CBackupJob> containerBackupJob(String id) async {
     final o = CBackupJob.tryParse(await _send('GET', '$_v1/container-backups/jobs/${Uri.encodeComponent(id)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
+    return o;
+  }
+
+  /// The copy to another server (panel 7.0.0): its state and the last copies.
+  Future<OffsiteOverview> offsite() async {
+    final o = OffsiteOverview.tryParse(await _send('GET', '$_v1/offsite', wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Copy now: a job to follow.
+  Future<String> offsiteRun(String key) async {
+    final j = offsiteJobId(await _send('POST', '$_v1/offsite/run', headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 60)));
+    if (j == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return j;
+  }
+
+  Future<OffsiteJob> offsiteJob(String id) async {
+    final o = OffsiteJob.tryParse(await _send('GET', '$_v1/offsite/jobs/${Uri.encodeComponent(id)}'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
     return o;
   }

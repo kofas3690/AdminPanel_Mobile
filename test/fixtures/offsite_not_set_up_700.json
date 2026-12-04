@@ -1,0 +1,30 @@
+{
+ "body": {
+  "data": {
+   "bwlimit_kb": 0,
+   "enabled": false,
+   "history": [],
+   "host": "",
+   "hour": 4,
+   "last": null,
+   "last_ok": 0,
+   "mirror": true,
+   "path": "",
+   "port": 22,
+   "rsync": true,
+   "running": false,
+   "set_up": false,
+   "stale": false,
+   "trusted": null,
+   "user": ""
+  },
+  "ok": true,
+  "request_id": "783929b917104260af94482051e15f27",
+  "server_time": {
+   "epoch": 1796383413,
+   "iso": "2026-12-04T11:23:33Z"
+  }
+ },
+ "request_id_header": "783929b917104260af94482051e15f27",
+ "status": 200
+}
