@@ -1,0 +1,198 @@
+name: Build and release the app
+
+# On every push to main (and when you press "Run workflow" on the Actions tab):
+#   1. check:   flutter analyze and flutter test
+#   2. android: the release APKs (arm64 and armv7), signed with YOUR release key from the repository's secrets
+#   3. ios:     the unsigned iPhone .ipa, on GitHub's Mac (install it with Sideloadly or AltStore: docs/ios-from-windows.md)
+#   4. release: only when pubspec.yaml has a version with no release yet: the GitHub release v<version> with the APKs,
+#               the .ipa, their .sha256 files and docs/release-v<version>.md as its text
+# A push that keeps the same version only builds; its files stay on the run for 30 days.
+# The secrets (once, with tools/ci_secrets.ps1 or tools/ci_secrets.sh): ANDROID_KEYSTORE_BASE64,
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Without them the APKs are signed with a
+# throwaway key and nothing is released, because phones would refuse them as an update. (app 0.56.1)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:                     # one run at a time per branch; a newer push waits instead of cutting a release in half
+  group: app-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version, and whether it is released already
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
+          [ -n "$VER" ] || { echo "::error::No version found in pubspec.yaml"; exit 1; }
+          CODE=$(sed -n "s/^const appVersion = '\(.*\)';/\1/p" lib/version.dart)
+          [ "$CODE" = "$VER" ] || { echo "::error::pubspec.yaml says $VER but lib/version.dart says $CODE"; exit 1; }
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VER" >/dev/null 2>&1; then
+            echo "v$VER is released already: this run only builds."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "v$VER is new: it will be released if every build succeeds."
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Your release key, from the secrets
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$SP" ] || [ -z "$KA" ] || [ -z "$KP" ]; then
+            echo "::warning::The ANDROID_* secrets are not set: these APKs get a throwaway key and are not released. Run tools/ci_secrets.ps1 (or .sh) once."
+            echo "signed=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Windows PowerShell adds a line break when it pipes a value into gh: drop line breaks (no password has one)
+          SP=$(printf '%s' "$SP" | tr -d '\r\n'); KA=$(printf '%s' "$KA" | tr -d '\r\n'); KP=$(printf '%s' "$KP" | tr -d '\r\n')
+          umask 077
+          printf '%s' "$KS" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/release.jks"
+          esc() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }      # Gradle reads key.properties as a properties file
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/release.jks" "$(esc "$SP")" "$(esc "$KA")" "$(esc "$KP")" > android/key.properties
+          echo "signed=yes" >> "$GITHUB_OUTPUT"
+      - run: flutter pub get
+      - name: Build the APKs
+        run: flutter build apk --release --split-per-abi
+      - name: Name them, check the key, add .sha256 files
+        env:
+          VER: ${{ needs.check.outputs.version }}
+          SIGNED: ${{ steps.key.outputs.signed }}
+        run: |
+          mkdir -p dist
+          SUFFIX=""; [ "$SIGNED" = yes ] || SUFFIX="-throwaway-key"
+          for pair in arm64-v8a:arm64 armeabi-v7a:armv7; do
+            src="build/app/outputs/flutter-apk/app-${pair%%:*}-release.apk"
+            [ -f "$src" ] || { echo "::error::The build did not make $src"; exit 1; }
+            cp "$src" "dist/adminpanel_mobile-$VER-${pair##*:}$SUFFIX.apk"
+          done
+          SIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          INFO=$("$SIGNER" verify --print-certs dist/*-arm64*.apk)
+          echo "$INFO" | grep -m1 "certificate DN" || true
+          echo "$INFO" | grep -m1 "certificate SHA-256" || true
+          if [ "$SIGNED" = yes ] && echo "$INFO" | grep -q "Android Debug"; then
+            echo "::error::The APK is signed with a debug key although the secrets are set. Check android/app/build.gradle.kts."
+            exit 1
+          fi
+          cd dist && for f in ./*.apk; do sha256sum "${f#./}" > "$f.sha256"; done && cat ./*.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/
+          retention-days: 30
+      - name: Forget the key
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/release.jks"
+
+  ios:
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare the ios folder
+        run: bash tools/ios_setup.sh
+      - name: Build without signing
+        run: flutter build ios --release --no-codesign
+      - name: Give the app and the widget their App Group
+        run: |
+          # The build is unsigned, so the App Group is attached with ldid. AltStore or Sideloadly read it when they sign the app.
+          APP=build/ios/iphoneos/Runner.app
+          if [ -d "$APP/PlugIns/AdminPanelWidget.appex" ]; then
+            brew install ldid
+            ldid -Sios/Runner/Runner.entitlements "$APP/Runner"
+            ldid -Sios/AdminPanelWidget/AdminPanelWidget.entitlements "$APP/PlugIns/AdminPanelWidget.appex/AdminPanelWidget"
+          else
+            echo "No widget in this build; skipping."
+          fi
+      - name: Pack the .ipa
+        env:
+          VER: ${{ needs.check.outputs.version }}
+        run: |
+          rm -rf Payload dist && mkdir Payload dist
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr "dist/adminpanel_mobile-$VER-unsigned.ipa" Payload
+          cd dist && shasum -a 256 "adminpanel_mobile-$VER-unsigned.ipa" > "adminpanel_mobile-$VER-unsigned.ipa.sha256" && cat ./*.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: dist/
+          retention-days: 30
+
+  release:
+    needs: [check, android, ios]
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Only with your own key
+        if: needs.android.outputs.signed != 'yes'
+        run: |
+          echo "::error::Not released: the APKs are not signed with your release key, so phones could not update to them. Set the ANDROID_* secrets (tools/ci_secrets.ps1) and run this workflow again."
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish v${{ needs.check.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.check.outputs.version }}
+        run: |
+          NOTES="docs/release-v$VER.md"
+          if [ ! -f "$NOTES" ]; then
+            NOTES="$RUNNER_TEMP/notes.md"
+            printf 'AdminPanel mobile %s. What is new: see the README.\n\n**Install:** most phones need the `arm64` file; an older 32-bit phone needs the `armv7` file. iPhone: the unsigned `.ipa`, installed with Sideloadly or AltStore (docs/ios-from-windows.md).\n' "$VER" > "$NOTES"
+          fi
+          ls -l dist
+          gh release create "v$VER" dist/* --title "AdminPanel mobile $VER" --notes-file "$NOTES" --target "$GITHUB_SHA" --latest

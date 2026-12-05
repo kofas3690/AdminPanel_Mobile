@@ -18,6 +18,17 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Built and released by GitHub (0.56.1, no panel change)
+Every push to `main` now runs `.github/workflows/app.yml` on GitHub:
+- **Checks:** `flutter analyze` and `flutter test`.
+- **Android:** the release APKs (`arm64` and `armv7`), signed with your own release key, with a `.sha256` each.
+- **iPhone:** the unsigned `.ipa`, on GitHub's Mac, for Sideloadly or AltStore (`docs/ios-from-windows.md`).
+- **Release:** when `pubspec.yaml` has a version with no release yet, it publishes the release `v<version>` with those files and `docs/release-v<version>.md` as its text. A push that keeps the version only builds; the files stay on the run for 30 days.
+
+Once, before the first release: give GitHub your release key with `powershell -ExecutionPolicy Bypass -File tools\ci_secrets.ps1` (or `sh tools/ci_secrets.sh`). It stores four secrets in the repository with the GitHub CLI. Without them the APKs get a throwaway key and nothing is released, because phones would refuse them as an update to the app you installed.
+
+`tools/release.ps1` still builds and checks a release on your PC, if you prefer that.
+
 ## Fedora, AlmaLinux and Rocky Linux servers (0.56.0, needs panel 7.3.1)
 On a server where packages come from dnf (Fedora and the RHEL family), the app says dnf instead of apt: on the Updates screen ("dnf is free", or which program holds the rpm database and what to do), and in the commands it suggests (`sudo dnf install smartmontools`, `sudo dnf install -y wireguard-tools`). The panel says which tool its server uses in `/capabilities` (`system.package_tool`); an older panel means apt, as before.
 
@@ -219,7 +230,7 @@ Open a backup in the Backups history and tap **Delete this copy**. It is for rem
 - Needs panel 6.35.0; on an older panel there is no button.
 
 ## iPhone from Windows (0.30.0, no panel change)
-The app now runs on an iPhone. You need no Mac and no Apple Developer account: `.github/workflows/ios-unsigned.yml` builds an unsigned `.ipa` on GitHub's Mac (Actions tab, *iOS unsigned build*, *Run workflow*), and you install it from Windows with Sideloadly or AltStore using a free Apple ID. `tools/ios_setup.sh` (run by the workflow) creates the `ios` folder and adds the camera, Face ID and local-network texts and the iOS 15.5 minimum the scanner needs. Full steps in `docs/ios-from-windows.md`.
+The app now runs on an iPhone. You need no Mac and no Apple Developer account: `.github/workflows/app.yml` builds an unsigned `.ipa` on GitHub's Mac on every push (0.56.1; before, `ios-unsigned.yml` on request), and you install it from Windows with Sideloadly or AltStore using a free Apple ID. `tools/ios_setup.sh` (run by the workflow) creates the `ios` folder and adds the camera, Face ID and local-network texts and the iOS 15.5 minimum the scanner needs. Full steps in `docs/ios-from-windows.md`.
 - Limits with a free Apple ID: the app must be refreshed every 7 days, no push alerts and no checks while the app is closed, no home-screen widget. Alerts show while the app is open.
 - An iPhone has no USB tunnel: pair over the same Wi-Fi or over Tailscale/WireGuard, and allow *Local Network* when iOS asks.
 - Android is unchanged.

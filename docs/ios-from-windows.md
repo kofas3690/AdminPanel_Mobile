@@ -2,10 +2,10 @@
 
 Apple only lets Xcode build iPhone apps, and Xcode only runs on a Mac. So the app is built on GitHub's free Mac in the cloud, and you put the result on your iPhone from Windows. Nothing here costs money.
 
-## 1. Build the app (about 15 minutes, once per version)
-1. Push the project to your GitHub repository (the folder `.github\workflows` must be included).
-2. On GitHub open the repository, then **Actions**, then **iOS unsigned build**, then **Run workflow**.
-3. When the run turns green, open it and download **adminpanel-ios-unsigned** at the bottom. Unzip it: you get `adminpanel_mobile-<version>-unsigned.ipa`.
+## 1. Get the app (built for you on every push, since 0.56.1)
+Every push to `main` builds the iPhone app on GitHub's Mac (`.github/workflows/app.yml`, about 15 minutes). Take it from either place:
+- **A release:** when the version in `pubspec.yaml` is new, the release `v<version>` on the repository's **Releases** page has `adminpanel_mobile-<version>-unsigned.ipa`.
+- **Any run:** on GitHub open **Actions**, then **Build and release the app**, then a green run, and download **ios** at the bottom. Unzip it. To build without pushing, press **Run workflow** there.
 
 If the run is red, open it, copy the red lines and send them to me.
 
