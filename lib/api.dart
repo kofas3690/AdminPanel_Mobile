@@ -55,6 +55,9 @@ class PanelClient {
   final String? token;
   late final HttpClient _http;
   String? _seen; // fingerprint of the certificate the server last presented
+  /// The server's package tool, 'apt' or 'dnf' (panel 7.3.1), known once [capabilities] has been asked. For the words
+  /// on screens that suggest a command, such as `sudo dnf install smartmontools`.
+  String packageTool = 'apt';
 
   PanelClient(this.host, this.fingerprint, {this.token}) {
     _http = HttpClient(context: SecurityContext(withTrustedRoots: false))
@@ -109,6 +112,7 @@ class PanelClient {
   Future<Capabilities> capabilities() async {
     final c = Capabilities.tryParse(await _send('GET', '/api/mobile/v1/capabilities'));
     if (c == null) throw const ApiError(0, 'The panel sent an answer this app does not understand. Update the panel and the app.');
+    packageTool = c.packageTool;
     return c;
   }
 

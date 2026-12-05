@@ -79,7 +79,7 @@ class _VpnPageState extends State<VpnPage> {
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!, color: context.c.ok)),
           if (loading && d == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
-          if (d != null) VpnView(data: d, onCopy: _copy),
+          if (d != null) VpnView(data: d, onCopy: _copy, tool: widget.client.packageTool),
         ]),
       ),
     );
@@ -90,7 +90,8 @@ class _VpnPageState extends State<VpnPage> {
 class VpnView extends StatelessWidget {
   final VpnStatus data;
   final void Function(String text)? onCopy;
-  const VpnView({super.key, required this.data, this.onCopy});
+  final String tool; // the server's package tool, for the install command (panel 7.3.1)
+  const VpnView({super.key, required this.data, this.onCopy, this.tool = 'apt'});
 
   String get _title => switch (data.state) {
         'hub' => data.up ? 'The VPN is on' : 'The VPN is set up but not running',
@@ -112,7 +113,7 @@ class VpnView extends StatelessWidget {
       case 'off':
         return 'Turn it on in the web panel (${d.where}). It asks for your password and 2FA code, then you add devices by QR code.';
       default:
-        return 'Install WireGuard on the server first (sudo apt install -y wireguard-tools), then turn the VPN on in the web panel (${d.where}).';
+        return 'Install WireGuard on the server first (sudo $tool install -y wireguard-tools), then turn the VPN on in the web panel (${d.where}).';
     }
   }
 

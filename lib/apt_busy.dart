@@ -3,7 +3,7 @@ import 'models.dart';
 /// Who is holding apt (panel 6.57.0, contract section 30; app 0.43.0). Looking only: the phone can stop nothing.
 /// A tolerant parser: an odd value is left out or becomes "unknown", never invented.
 const aptBusyKinds = ['panel', 'automatic', 'stopped', 'installing', 'downloading', 'waiting', 'busy', 'hidden'];
-const aptLockNames = ['dpkg frontend', 'dpkg', 'package lists', 'downloads'];
+const aptLockNames = ['dpkg frontend', 'dpkg', 'package lists', 'downloads', 'rpm database']; // the last on Fedora (panel 7.3.1)
 
 /// The alerts about apt (panel 6.58.0): held for 30 minutes by a program that needs a person, and free again.
 bool isAptEvent(String type) => type == 'apt_held' || type == 'apt_free';
@@ -78,7 +78,8 @@ String aptAge(int? s) {
 class AptBusy {
   final bool free;
   final List<AptHolder> busy;
-  const AptBusy({this.free = true, this.busy = const []});
+  final String tool; // 'apt', or 'dnf' on Fedora and the RHEL family (panel 7.3.1)
+  const AptBusy({this.free = true, this.busy = const [], this.tool = 'apt'});
 
   static AptBusy? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -86,15 +87,15 @@ class AptBusy {
     final rows = [for (final x in d['busy'] as List) AptHolder.tryParse(x)].whereType<AptHolder>().take(16).toList();
     final others = rows.where((x) => x.kind != 'panel').toList();
     // trust the rows over the flag: if anything but the panel's job is listed, apt is not free
-    return AptBusy(free: others.isEmpty, busy: rows);
+    return AptBusy(free: others.isEmpty, busy: rows, tool: d['tool'] == 'dnf' ? 'dnf' : 'apt');
   }
 
   /// The programs to show: the panel's own job is already followed on the Updates screen.
   List<AptHolder> get others => [for (final x in busy) if (x.kind != 'panel') x];
 
   String get headline => others.isEmpty
-      ? 'apt is free'
+      ? '$tool is free'
       : others.length == 1
-          ? 'Another program is using apt'
-          : '${others.length} other programs are using apt';
+          ? 'Another program is using $tool'
+          : '${others.length} other programs are using $tool';
 }

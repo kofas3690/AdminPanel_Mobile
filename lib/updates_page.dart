@@ -217,7 +217,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
               icon: Icon(Icons.open_in_new_rounded, size: 18), label: Text('Release page')),
         ],
       ],
-      if (n.githubOff) Text('GitHub is not asked on this server, so only apt\'s version is known.', style: TextStyle(color: c.muted, fontSize: 12)),
+      if (n.githubOff) Text(widget.client.packageTool == 'dnf' ? 'GitHub is not asked on this server, so only dnf\'s version is known (from the AdminPanel repository, when it is set up).' : 'GitHub is not asked on this server, so only apt\'s version is known.', style: TextStyle(color: c.muted, fontSize: 12)),
       if (n.githubError.isNotEmpty) Text('GitHub: ${n.githubError}.', style: TextStyle(color: c.muted, fontSize: 12)),
     ];
   }

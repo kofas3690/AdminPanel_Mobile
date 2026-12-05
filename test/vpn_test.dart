@@ -13,7 +13,7 @@ Map<String, dynamic> env(Map<String, dynamic> data) => {'ok': true, 'data': data
 VpnStatus fixture(String name) => VpnStatus.tryParse(body(name))!;
 
 /// Shows the cards on a screen of the given width (a real window size, so the layout really is that narrow) and text scale.
-Future<void> showCards(WidgetTester t, VpnStatus d, {double width = 360, double scale = 1.0, void Function(String)? onCopy, Brightness b = Brightness.light}) async {
+Future<void> showCards(WidgetTester t, VpnStatus d, {double width = 360, double scale = 1.0, void Function(String)? onCopy, Brightness b = Brightness.light, String tool = 'apt'}) async {
   t.view.physicalSize = Size(width, 1600);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.resetPhysicalSize);
@@ -21,7 +21,7 @@ Future<void> showCards(WidgetTester t, VpnStatus d, {double width = 360, double 
   await t.pumpWidget(MaterialApp(
     theme: buildTheme(b == Brightness.light ? AppColors.light : AppColors.dark, b),
     builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-    home: Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [VpnView(data: d, onCopy: onCopy)])),
+    home: Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [VpnView(data: d, onCopy: onCopy, tool: tool)])),
   ));
   await t.pump();
 }
@@ -196,6 +196,12 @@ void main() {
       expect(find.text('WireGuard is not installed'), findsOneWidget);
       expect(find.textContaining('wireguard-tools'), findsOneWidget);
       expect(find.textContaining('kernel may not support'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+    testWidgets('no WireGuard on a Fedora server: the dnf command (app 0.56.0)', (t) async {
+      await showCards(t, const VpnStatus(state: 'unavailable', kernel: true, where: 'Networking, Configuration, VPN'), tool: 'dnf');
+      expect(find.textContaining('sudo dnf install -y wireguard-tools'), findsOneWidget);
+      expect(find.textContaining('sudo apt'), findsNothing);
       expect(t.takeException(), isNull);
     });
     testWidgets('a hub with nothing added yet', (t) async {

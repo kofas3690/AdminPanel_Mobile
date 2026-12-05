@@ -18,6 +18,11 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Fedora, AlmaLinux and Rocky Linux servers (0.56.0, needs panel 7.3.1)
+On a server where packages come from dnf (Fedora and the RHEL family), the app says dnf instead of apt: on the Updates screen ("dnf is free", or which program holds the rpm database and what to do), and in the commands it suggests (`sudo dnf install smartmontools`, `sudo dnf install -y wireguard-tools`). The panel says which tool its server uses in `/capabilities` (`system.package_tool`); an older panel means apt, as before.
+
+Code: `Capabilities.packageTool`, `PanelClient.packageTool`, `AptBusy.tool`. Tests: `test/fedora_test.dart`, with 2 answers recorded from the panel's own code (`*_731`), and a line in `test/vpn_test.dart`.
+
 ## Copy to another server (0.55.0, needs panel 7.0.0)
 **Backups** has a new row, **Copy to another server**. It shows only for **an administrator on a full (not read-only) phone**, as the copy (panel 6.99.0) is for administrators in the web panel. An alert that a copy failed opens this screen.
 - **The state:** copied, the last copy failed (and why, in plain words), no good copy for two days, or a copy runs now; and when the last good copy was.

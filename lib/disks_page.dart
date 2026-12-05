@@ -68,7 +68,7 @@ class _DisksPageState extends State<DisksPage> {
               ])),
             ])),
             if (x.installed == false)
-              Padding(padding: const EdgeInsets.only(top: 12), child: Notice('Install smartmontools on the server (sudo apt install smartmontools) to see disk health.', color: c.muted)),
+              Padding(padding: const EdgeInsets.only(top: 12), child: Notice('Install smartmontools on the server (sudo ${widget.client.packageTool} install smartmontools) to see disk health.', color: c.muted)),
             for (final d in x.disks) Padding(padding: const EdgeInsets.only(top: 12), child: _disk(context, d)),
             Padding(padding: const EdgeInsets.only(top: 12), child: Text('The same reading as Storage, Health on the web panel, where you can also ask for a fresh one. Virtual and cloud disks usually have no SMART.', style: TextStyle(color: c.muted, fontSize: 12.5))),
           ],

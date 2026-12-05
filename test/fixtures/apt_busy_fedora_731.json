@@ -1,0 +1,33 @@
+{
+ "body": {
+  "data": {
+   "busy": [
+    {
+     "command": "dnf install htop",
+     "hint": "Answer it there.",
+     "kind": "waiting",
+     "locks": [
+      "rpm database"
+     ],
+     "pid": 811,
+     "program": "dnf",
+     "seconds": 2400,
+     "started_by": "kofi",
+     "stopped": false,
+     "tty": "pts/1",
+     "user": "root"
+    }
+   ],
+   "free": false,
+   "tool": "dnf"
+  },
+  "ok": true,
+  "request_id": "4f7278f12a2f4b84b63a9dbd29d16f13",
+  "server_time": {
+   "epoch": 1796433907,
+   "iso": "2026-12-05T01:25:07Z"
+  }
+ },
+ "request_id_header": "4f7278f12a2f4b84b63a9dbd29d16f13",
+ "status": 200
+}
