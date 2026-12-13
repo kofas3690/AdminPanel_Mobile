@@ -1,0 +1,24 @@
+{
+ "body": {
+  "data": {
+   "ended": 1797181643,
+   "error": "This container cannot be recreated from the panel, because it has log options. Nothing was changed.",
+   "id": "03cb5aec07814406",
+   "lines": [
+    "This container cannot be recreated from the panel, because it has log options. Nothing was changed."
+   ],
+   "result": null,
+   "started": 1797181643,
+   "status": "failed",
+   "title": "Recreate jellyfin"
+  },
+  "ok": true,
+  "request_id": "02b97d94a9854c4f8536b1a44269582f",
+  "server_time": {
+   "epoch": 1797181643,
+   "iso": "2026-12-13T17:07:23Z"
+  }
+ },
+ "request_id_header": "02b97d94a9854c4f8536b1a44269582f",
+ "status": 200
+}

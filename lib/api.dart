@@ -296,6 +296,21 @@ class PanelClient {
     return o;
   }
 
+  /// Recreate a container with the newest version of its image (panel 7.9.28, administrators on a full phone): starts a
+  /// job on the server; follow it with [containerJob].
+  Future<String> containerRecreate(String id, String key) async {
+    final j = recreateStarted(await _send('POST', '$_v1/containers/${Uri.encodeComponent(id)}/recreate',
+        headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 60)));
+    if (j == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return j;
+  }
+
+  Future<RecreateJob> containerJob(String id) async {
+    final o = RecreateJob.tryParse(await _send('GET', '$_v1/containers/jobs/${Uri.encodeComponent(id)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
+    return o;
+  }
+
   /// Stacks (panel 6.89.0): administrators on a full phone. The compose file never comes.
   Future<StackList> stacks() async {
     final o = StackList.tryParse(await _send('GET', '$_v1/stacks', wait: const Duration(seconds: 75)));

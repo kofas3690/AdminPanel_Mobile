@@ -20,10 +20,11 @@ class ContainersPage extends StatefulWidget {
   final bool canAct;
   final bool canBackups; // panel 6.95.0: administrators on a full phone
   final bool hasHistory, canSchedule; // panel 7.9.27: the History section; change or end a schedule (administrators on a full phone)
+  final bool canRecreate; // panel 7.9.28: Recreate with the newest image (administrators on a full phone)
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
-      this.hasHistory = false, this.canSchedule = false});
+      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false});
   @override
   State<ContainersPage> createState() => _ContainersPageState();
 }
@@ -66,7 +67,7 @@ class _ContainersPageState extends State<ContainersPage> {
 
   void _open(ContainerRow r) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerPage(
       client: widget.client, serverName: widget.serverName, id: r.id, first: r, canAct: widget.canAct, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked,
-      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule)))
+      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule, canRecreate: widget.canRecreate)))
       .then((_) => _load(quiet: true));
 
   @override
@@ -235,15 +236,19 @@ class ContainerPage extends StatefulWidget {
   final bool canAct;
   final bool canBackups; // panel 6.95.0: its backups, back up now, put back
   final bool hasHistory, canSchedule; // panel 7.9.27
+  final bool canRecreate; // panel 7.9.28
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainerPage({super.key, required this.client, required this.serverName, required this.id, this.first, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
-      this.hasHistory = false, this.canSchedule = false});
+      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false});
   @override
   State<ContainerPage> createState() => _ContainerPageState();
 }
 
 class _ContainerPageState extends State<ContainerPage> {
+  late String id = widget.id; // a Recreate (panel 7.9.28) gives the container a new id: this screen follows it
+  RecreateJob? job;
+  Timer? _jobTimer;
   ContainerDetail? d;
   String? error, done, busy, logError;
   List<LogLine> lines = [];
@@ -263,13 +268,14 @@ class _ContainerPageState extends State<ContainerPage> {
   @override
   void dispose() {
     _logTimer?.cancel();
+    _jobTimer?.cancel();
     _scroll.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     try {
-      final x = await widget.client.container(widget.id);
+      final x = await widget.client.container(id);
       if (mounted) setState(() { d = x; error = null; });
     } catch (e) {
       if (e is ApiError && e.unauthorised) { await widget.onRevoked(); return; }
@@ -280,7 +286,7 @@ class _ContainerPageState extends State<ContainerPage> {
   Future<void> _loadLog({bool first = false}) async {
     _logTimer?.cancel();
     try {
-      final x = await widget.client.containerLog(widget.id, tail: tail, since: first ? 0 : since);
+      final x = await widget.client.containerLog(id, tail: tail, since: first ? 0 : since);
       if (!mounted) return;
       setState(() {
         lines = first ? x.lines : [...lines, ...newerLines(lines, x.lines)];
@@ -319,7 +325,7 @@ class _ContainerPageState extends State<ContainerPage> {
     setState(() { busy = action; done = null; error = null; });
     final key = _keys[action] ??= newIdempotencyKey();
     try {
-      final r = await widget.client.containerAction(widget.id, action, key);
+      final r = await widget.client.containerAction(id, action, key);
       _keys.remove(action);
       if (mounted) setState(() => done = switch (r.action) { 'stop' => 'Stopped.', 'restart' => 'Restarted.', _ => 'Started.' });
       await _load();
@@ -332,6 +338,65 @@ class _ContainerPageState extends State<ContainerPage> {
       if (mounted) setState(() => error = 'Could not reach the server.');
     } finally {
       if (mounted) setState(() => busy = null);
+    }
+  }
+
+  /// Recreate (panel 7.9.28; the web's Recreate): the newest version of its image, the same settings, followed as a job.
+  Future<void> _recreate() async {
+    final x = d;
+    if (x == null) return;
+    final sc = x.schedule;
+    final ok = await confirmAction(context, widget.guard, ConfirmSpec(
+      title: 'Recreate ${x.name}?',
+      action: 'Recreate',
+      authReason: 'Recreate ${x.name} on ${widget.serverName}',
+      needs: (c) => c.containerRecreate,
+      impacts: [
+        'The newest version of ${x.image} is downloaded (this can take minutes). If there is none, nothing changes.',
+        if (sc != null) 'It runs on a schedule: it is made again without being started, and its next run uses the new image.'
+        else if (x.running) 'If there is one, the container is stopped and made again from it with the same settings: unavailable for a moment.'
+        else 'If there is one, the container is made again from it with the same settings, and stays stopped.',
+        'Its data in volumes and folders stays. If anything goes wrong, the old container is put back.',
+      ],
+    ));
+    if (!ok || !mounted) return;
+    setState(() { busy = 'recreate'; error = null; done = null; job = null; });
+    final key = _keys['recreate'] ??= newIdempotencyKey();
+    try {
+      final j = await widget.client.containerRecreate(id, key);
+      _keys.remove('recreate');
+      _followJob(j);
+    } on ApiError catch (e) {
+      if (e.status != 0) _keys.remove('recreate'); // the server answered: a new press is a new recreate
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() { error = e.message; busy = null; });
+    } catch (_) {
+      if (mounted) setState(() { error = 'Could not reach the server.'; busy = null; });
+    }
+  }
+
+  Future<void> _followJob(String jid) async {
+    _jobTimer?.cancel();
+    try {
+      final j = await widget.client.containerJob(jid);
+      if (!mounted) return;
+      setState(() => job = j);
+      if (j.running) {
+        _jobTimer = Timer(const Duration(seconds: 2), () => _followJob(jid));
+        return;
+      }
+      setState(() {
+        busy = null;
+        if (j.ok && j.newId.isNotEmpty && j.newId != id) id = j.newId; // the old container is gone: show the new one
+        if (j.ok) done = j.unchanged ? 'There was no newer version of its image. Nothing was changed.' : 'Recreated with the newest version of its image.';
+      });
+      await _load();
+      await _loadLog(first: true);
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() { error = e.status == 404 ? 'The panel no longer knows this job (it may have restarted). Pull down to see the container now.' : e.message; busy = null; });
+    } catch (_) {
+      if (mounted) _jobTimer = Timer(const Duration(seconds: 4), () => _followJob(jid)); // the job goes on on the server; ask again
     }
   }
 
@@ -362,7 +427,7 @@ class _ContainerPageState extends State<ContainerPage> {
     setState(() { busy = 'schedule'; done = null; error = null; });
     final key = _keys['schedule:$what'] ??= newIdempotencyKey();
     try {
-      final r = await widget.client.containerSchedule(widget.id, what, key);
+      final r = await widget.client.containerSchedule(id, what, key);
       _keys.remove('schedule:$what');
       if (mounted) setState(() => done = r.schedule == null ? 'The schedule has ended.' : 'It runs ${r.schedule!.words}${r.schedule!.next.isEmpty ? '' : '; next ${r.schedule!.next}'}.');
       await _load();
@@ -445,6 +510,9 @@ class _ContainerPageState extends State<ContainerPage> {
     return out; // the field's controller goes with the sheet (it may still be on screen while the sheet closes)
   }
 
+  Widget _spin(String what, IconData icon) =>
+      busy == what ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(icon);
+
   String _when(String iso) {
     final t = DateTime.tryParse(iso);
     if (t == null || t.year < 2000) return '';
@@ -469,7 +537,7 @@ class _ContainerPageState extends State<ContainerPage> {
   Widget build(BuildContext context) {
     final c = context.c;
     final x = d, r = widget.first;
-    final name = x?.name ?? r?.name ?? widget.id.substring(0, 12);
+    final name = x?.name ?? r?.name ?? id.substring(0, 12);
     final running = x?.running ?? r?.running ?? false;
     final tone = x == null ? (r?.tone ?? 'muted') : ContainerRow(id: x.id, state: x.status, health: x.health, schedule: x.schedule).tone;
     final word = x == null ? (r?.word ?? '') : ContainerRow(id: x.id, state: x.status, health: x.health, schedule: x.schedule).word;
@@ -491,7 +559,25 @@ class _ContainerPageState extends State<ContainerPage> {
             ])),
           ])),
           if (x != null && x.update != null && x.update!.waiting) Padding(padding: const EdgeInsets.only(top: 12),   // panel 6.80.0
-              child: Notice(updateHint(x.update!.status, project: x.composeProject), color: c.warn)),
+              child: Notice(updateHint(x.update!.status, project: x.composeProject, canRecreate: widget.canRecreate), color: c.warn)),
+          if (x != null && widget.canRecreate && x.composeProject.isEmpty) Padding(padding: const EdgeInsets.only(top: 12),   // panel 7.9.28
+              child: SizedBox(width: double.infinity, child: (x.update?.waiting ?? false)
+                  ? FilledButton.icon(onPressed: busy != null ? null : _recreate, icon: _spin('recreate', Icons.system_update_alt_rounded), label: const Text('Recreate with the newer image'))
+                  : OutlinedButton.icon(onPressed: busy != null ? null : _recreate, icon: _spin('recreate', Icons.autorenew_rounded), label: const Text('Recreate with the newest image')))),
+          if (job != null) Padding(padding: const EdgeInsets.only(top: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              if (job!.running) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              else Icon(job!.ok ? Icons.check_circle_rounded : Icons.error_rounded, color: job!.ok ? c.ok : c.bad, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text(job!.running ? '${job!.title}…' : job!.ok ? '${job!.title}: done.' : '${job!.title}: failed.',
+                  style: TextStyle(color: c.ink, fontWeight: FontWeight.w700))),
+            ]),
+            if (!job!.running && !job!.ok && job!.error.isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(job!.error, style: TextStyle(color: c.bad, fontSize: 12.5))),
+            if (job!.lines.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: SelectableText(
+                (job!.lines.length > 12 ? job!.lines.sublist(job!.lines.length - 12) : job!.lines).join('\n'),
+                style: TextStyle(color: c.muted, fontFamily: 'monospace', fontSize: 11.5, height: 1.35))),
+          ]))),
           if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Notice(error!)),
           if (done != null) Padding(padding: const EdgeInsets.only(top: 12), child: Notice(done!, color: c.ok)),
           if (widget.canAct) Padding(padding: const EdgeInsets.only(top: 12), child: Row(children: [
@@ -576,7 +662,7 @@ class _ContainerPageState extends State<ContainerPage> {
           ],
           if (x != null && widget.hasHistory) ...[                    // panel 7.9.27: the web's History tab
             const SectionTitle('History'),
-            ContainerHistoryCard(client: widget.client, id: widget.id, onRevoked: widget.onRevoked),
+            ContainerHistoryCard(key: ValueKey(id), client: widget.client, id: id, onRevoked: widget.onRevoked),
           ],
           if (x != null) ...[
             const SectionTitle('Overview'),

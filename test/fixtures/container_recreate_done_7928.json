@@ -1,0 +1,31 @@
+{
+ "body": {
+  "data": {
+   "ended": 1797181643,
+   "error": "",
+   "id": "636c9d25467f459b",
+   "lines": [
+    "Looking for a newer version of lscr.io/linuxserver/jellyfin:latest...",
+    "Downloaded a newer version.",
+    "Stopping the old container...",
+    "Starting the new container...",
+    "Done. The old image is still here; remove it on the Images page if nothing else needs it."
+   ],
+   "result": {
+    "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "unchanged": false
+   },
+   "started": 1797181643,
+   "status": "done",
+   "title": "Recreate jellyfin"
+  },
+  "ok": true,
+  "request_id": "7e155af15f9e47c387be3d3a080d1737",
+  "server_time": {
+   "epoch": 1797181643,
+   "iso": "2026-12-13T17:07:23Z"
+  }
+ },
+ "request_id_header": "7e155af15f9e47c387be3d3a080d1737",
+ "status": 200
+}

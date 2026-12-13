@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "conflict",
+   "message": "blender-blender-1 belongs to the stack blender: update the stack instead (Stacks, Update)."
+  },
+  "ok": false,
+  "request_id": "f5504cb4faab40daa6106e461dc5121f",
+  "server_time": {
+   "epoch": 1797181643,
+   "iso": "2026-12-13T17:07:23Z"
+  }
+ },
+ "request_id_header": "f5504cb4faab40daa6106e461dc5121f",
+ "status": 409
+}

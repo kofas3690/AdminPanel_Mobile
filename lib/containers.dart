@@ -16,10 +16,15 @@ final _vpnRe = RegExp(r'^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$');
 /// The event the panel sends for a container whose image has a newer version (panel 6.80.0); it opens the Containers screen.
 bool isImageUpdateEvent(String type) => type == 'image_update';
 
-/// What to do about a newer image, in words (the phone cannot recreate; the web panel can).
-String updateHint(String status, {String project = ''}) => status == 'downloaded'
-    ? 'A newer version of its image is downloaded already, but it still runs the old one. ${project.isEmpty ? 'Recreate it on the web panel (its page, Recreate).' : 'Update its stack on the web panel (Compose).'}'
-    : 'Its registry has a newer version of its image. ${project.isEmpty ? 'Recreate it on the web panel (its page, Recreate) to get it.' : 'Update its stack on the web panel (Compose) to get it.'}';
+/// What to do about a newer image, in words. [canRecreate]: this phone can Recreate it (panel 7.9.28, administrators).
+String updateHint(String status, {String project = '', bool canRecreate = false}) {
+  final how = project.isNotEmpty
+      ? 'Update its stack ($project) on the Stacks screen or the web panel'
+      : canRecreate ? 'Recreate it below' : 'Recreate it on the web panel (its page, Recreate)';
+  return status == 'downloaded'
+      ? 'A newer version of its image is downloaded already, but it still runs the old one. $how.'
+      : 'Its registry has a newer version of its image. $how to get it.';
+}
 
 String _s(Object? v, int n) => v is String ? (v.length > n ? v.substring(0, n) : v) : '';
 int? _int(Object? v) => v is int ? v : null;
@@ -479,4 +484,38 @@ class ContainerScheduled {
     if (d == null || !d.containsKey('schedule')) return null;
     return ContainerScheduled(ContainerSchedule.tryParse(d['schedule']), ContainerRow.tryParse(d['container']));
   }
+}
+
+final _recreateJobRe = RegExp(r'^[0-9a-f]{8,32}$');
+final _containerIdRe = RegExp(r'^[0-9a-f]{64}$');
+
+/// A Recreate on the server (panel 7.9.28), followed every 2 seconds until it ends.
+class RecreateJob {
+  final String id, title, status, error;
+  final List<String> lines;
+  final String newId; // when done: the container's id now (a new one after a recreate)
+  final bool unchanged; // when done: there was no newer image, nothing changed
+  const RecreateJob({required this.id, this.title = '', this.status = '', this.error = '', this.lines = const [], this.newId = '', this.unchanged = false});
+
+  static RecreateJob? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null) return null;
+    final id = _s(d['id'], 32), st = _s(d['status'], 10);
+    if (!_recreateJobRe.hasMatch(id) || !const ['running', 'done', 'failed'].contains(st)) return null;
+    final res = d['result'] is Map ? d['result'] as Map : const {};
+    final nid = _s(res['id'], 64);
+    return RecreateJob(id: id, title: _s(d['title'], 200), status: st, error: _s(d['error'], 300),
+        lines: [for (final l in (d['lines'] is List ? d['lines'] as List : const []).take(60)) if (l is String) _s(l, 400)],
+        newId: _containerIdRe.hasMatch(nid) ? nid : '', unchanged: res['unchanged'] == true);
+  }
+
+  bool get running => status == 'running';
+  bool get ok => status == 'done';
+}
+
+/// The job a Recreate started, or null.
+String? recreateStarted(Object? json) {
+  final d = envelopeData(json);
+  final j = d == null ? '' : _s(d['job'], 32);
+  return _recreateJobRe.hasMatch(j) ? j : null;
 }

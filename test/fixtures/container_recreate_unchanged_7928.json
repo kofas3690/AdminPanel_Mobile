@@ -1,0 +1,28 @@
+{
+ "body": {
+  "data": {
+   "ended": 1797181643,
+   "error": "",
+   "id": "4a285d74cde44ed0",
+   "lines": [
+    "Looking for a newer version of docker.io/library/nginx:1.27...",
+    "There is no newer version of docker.io/library/nginx:1.27. Nothing was changed."
+   ],
+   "result": {
+    "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "unchanged": true
+   },
+   "started": 1797181643,
+   "status": "done",
+   "title": "Recreate same"
+  },
+  "ok": true,
+  "request_id": "2328501e18fe4ce7964baa823b858b52",
+  "server_time": {
+   "epoch": 1797181643,
+   "iso": "2026-12-13T17:07:23Z"
+  }
+ },
+ "request_id_header": "2328501e18fe4ce7964baa823b858b52",
+ "status": 200
+}

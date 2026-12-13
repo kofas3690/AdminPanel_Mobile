@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Recreate a container from the phone (0.59.0, needs panel 7.9.28)
+When a container's image has a newer version, an administrator on a full phone can **Recreate** it on its screen, as on the web panel: the newest image is downloaded and the container is made again with the same settings, followed live until it ends. Others see where to do it. A container of a stack is updated with its stack's **Update**. Details: `docs/release-v0.59.0.md`.
+
 ## A container's history and schedule (0.58.0, needs panel 7.9.27)
 A container's screen has a **History** section: its CPU, memory (with its limit) and network over the last hour, 6 hours, 24 hours or 7 days, as on the web panel's History tab; a break in a line means nothing was recorded then. A container that runs on a schedule shows **Waiting** between runs, its schedule in words, its next run and how the last one ended; an administrator on a full phone can **Change** or **End** the schedule. Details: `docs/release-v0.58.0.md`.
 
