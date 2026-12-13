@@ -70,6 +70,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle          # keeps Gradle's downloads between runs, so Maven Central is asked less (it answers 429 when busy)
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -96,7 +97,15 @@ jobs:
           echo "signed=yes" >> "$GITHUB_OUTPUT"
       - run: flutter pub get
       - name: Build the APKs
-        run: flutter build apk --release --split-per-abi
+        # Up to 3 tries, 90 seconds apart: a download refused by Maven Central (429 Too Many Requests) usually passes later
+        run: |
+          for try in 1 2 3; do
+            flutter build apk --release --split-per-abi && exit 0
+            [ "$try" = 3 ] && break
+            echo "::warning::The build failed (try $try of 3). If it was a download, waiting 90 seconds and trying again."
+            sleep 90
+          done
+          exit 1
       - name: Name them, check the key, add .sha256 files
         env:
           VER: ${{ needs.check.outputs.version }}
