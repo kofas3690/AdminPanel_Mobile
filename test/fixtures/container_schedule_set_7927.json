@@ -1,0 +1,44 @@
+{
+ "body": {
+  "data": {
+   "container": {
+    "health": "",
+    "icon": null,
+    "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "image": "alpine:3.20",
+    "name": "nightly",
+    "ports": "",
+    "project": "",
+    "schedule": {
+     "calendar": "Mon..Fri 18:00",
+     "exit_code": 0,
+     "last": "Sun 2026-12-13 03:00:00 UTC",
+     "last_ok": true,
+     "next": "Mon 2026-12-14 03:00:00 UTC",
+     "on": true,
+     "running": false
+    },
+    "state": "exited",
+    "status": "Exited (0) 9 hours ago",
+    "update": ""
+   },
+   "schedule": {
+    "calendar": "Mon..Fri 18:00",
+    "exit_code": 0,
+    "last": "Sun 2026-12-13 03:00:00 UTC",
+    "last_ok": true,
+    "next": "Mon 2026-12-14 03:00:00 UTC",
+    "on": true,
+    "running": false
+   }
+  },
+  "ok": true,
+  "request_id": "c25442a66dcf42fc8f553b0f400a1625",
+  "server_time": {
+   "epoch": 1797171486,
+   "iso": "2026-12-13T14:18:06Z"
+  }
+ },
+ "request_id_header": "c25442a66dcf42fc8f553b0f400a1625",
+ "status": 200
+}

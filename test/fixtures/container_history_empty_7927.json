@@ -1,0 +1,23 @@
+{
+ "body": {
+  "data": {
+   "mem_limit": null,
+   "name": "nightly",
+   "peak": {
+    "cpu": null,
+    "mem": null
+   },
+   "points": [],
+   "range": "24h",
+   "step": 360
+  },
+  "ok": true,
+  "request_id": "45ca8730feb7414c9a97dd18daa41323",
+  "server_time": {
+   "epoch": 1797171486,
+   "iso": "2026-12-13T14:18:06Z"
+  }
+ },
+ "request_id_header": "45ca8730feb7414c9a97dd18daa41323",
+ "status": 200
+}

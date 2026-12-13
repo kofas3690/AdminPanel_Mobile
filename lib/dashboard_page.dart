@@ -167,7 +167,9 @@ class _DashboardPageState extends State<DashboardPage> {
       client: client, serverName: widget.profile.name, canFix: caps?.clockFix ?? false, guard: _guard, onRevoked: _revoked)));
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
   void _openContainers() => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainersPage(
-      client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups)));
+      client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups,
+      hasHistory: caps?.feature('container_history') ?? false,
+      canSchedule: (caps?.feature('container_schedule') ?? false) && (caps?.containerSchedule ?? false))));
   bool get _canOffsite => (caps?.feature('offsite') ?? false) && (caps?.offsite ?? false);   // panel 7.0.0: administrators on a full phone
   bool get _canCBackups => (caps?.feature('container_backups') ?? false) && (caps?.containerBackups ?? false);   // panel 6.95.0: administrators on a full phone
   bool get _canStacks => (caps?.feature('stacks') ?? false) && (caps?.stacksView ?? false);   // panel 6.89.0: administrators on a full phone

@@ -53,6 +53,51 @@ class OpenLink {
   String get label => 'Open $port${vpn ? ' (VPN)' : ''}';
 }
 
+/// When a container runs on a schedule (panel 7.9.24; on the phone since panel 7.9.27). Times are systemd's own words,
+/// such as "Mon 2026-12-14 03:00:00 UTC"; empty when there is none.
+class ContainerSchedule {
+  final String calendar, next, last;
+  final bool? lastOk; // null before the first run
+  final bool running, on;
+  final int? exitCode;
+  const ContainerSchedule(this.calendar, {this.next = '', this.last = '', this.lastOk, this.running = false, this.on = true, this.exitCode});
+
+  static ContainerSchedule? tryParse(Object? j) {
+    if (j is! Map) return null;
+    final cal = _s(j['calendar'], 100).trim();
+    if (cal.isEmpty) return null;
+    final lo = j['last_ok'];
+    return ContainerSchedule(cal, next: _s(j['next'], 60), last: _s(j['last'], 60), lastOk: lo is bool ? lo : null,
+        running: j['running'] == true, on: j['on'] != false, exitCode: _int(j['exit_code']));
+  }
+
+  /// "every day at 03:00" for the usual shapes the Run form makes, else systemd's own words.
+  String get words => scheduleWords(calendar);
+
+  /// How the last run ended, in words, or empty before the first run.
+  String get lastWords {
+    if (last.isEmpty) return '';
+    final how = lastOk == null ? '' : lastOk! ? ' (ok)' : exitCode != null ? ' (failed, exit code $exitCode)' : ' (failed)';
+    return '$last$how';
+  }
+}
+
+/// A systemd calendar time in words, for the shapes the panel's Run form makes; anything else as it is.
+String scheduleWords(String cal) {
+  final c = cal.trim();
+  final daily = RegExp(r'^\*-\*-\* (\d\d):(\d\d):00$').firstMatch(c);
+  if (daily != null) return 'every day at ${daily.group(1)}:${daily.group(2)}';
+  final hourly = RegExp(r'^\*-\*-\* \*:(\d\d):00$').firstMatch(c);
+  if (hourly != null) return hourly.group(1) == '00' ? 'every hour' : 'every hour at :${hourly.group(1)}';
+  const days = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'};
+  final weekly = RegExp(r'^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \*-\*-\* (\d\d):(\d\d):00$').firstMatch(c);
+  if (weekly != null) return 'every ${days[weekly.group(1)]} at ${weekly.group(2)}:${weekly.group(3)}';
+  return c;
+}
+
+/// What the phone may send as a schedule: the panel's own rule (systemd checks the time itself).
+final scheduleRe = RegExp(r'^[A-Za-z0-9*:,./~ -]{1,100}$');
+
 /// One container in the list.
 class ContainerRow {
   final String id, name, image, state, status, health, project, ports;
@@ -63,8 +108,9 @@ class ContainerRow {
   final String update; // panel 6.80.0: update, downloaded, current, unknown, pinned, local, or empty
   final List<String> vpn; // panel 6.82.0: "10.77.0.130:3001" for each port passed on from Quick VPN
   final List<OpenLink> open; // panel 7.9.25: its Open buttons, while it runs
+  final ContainerSchedule? schedule; // panel 7.9.27: when it runs on a schedule
   const ContainerRow({required this.id, this.name = '', this.image = '', this.state = '', this.status = '', this.health = '', this.project = '',
-      this.ports = '', this.icon, this.cpu, this.memPct, this.mem = '', this.pids, this.update = '', this.vpn = const [], this.open = const []});
+      this.ports = '', this.icon, this.cpu, this.memPct, this.mem = '', this.pids, this.update = '', this.vpn = const [], this.open = const [], this.schedule});
 
   static ContainerRow? tryParse(Object? j) {
     if (j is! Map) return null;
@@ -80,6 +126,7 @@ class ContainerRow {
       update: containerUpdates.contains(_s(j['update'], 20)) ? _s(j['update'], 20) : '',
       vpn: j['vpn'] is List ? [for (final v in (j['vpn'] as List).take(20)) if (v is String && _vpnRe.hasMatch(v)) v] : const [],
       open: OpenLink.parse(j['open']),
+      schedule: ContainerSchedule.tryParse(j['schedule']),
     );
   }
 
@@ -90,8 +137,11 @@ class ContainerRow {
   bool get running => state == 'running';
   String get shortId => id.substring(0, 12);
 
+  /// A job on a schedule that is between runs: shown as waiting, not as stopped.
+  bool get waiting => schedule != null && !running && !schedule!.running;
+
   /// The words on the pill.
-  String get word => switch (state) {
+  String get word => waiting ? 'Waiting' : schedule?.running == true ? 'Running its job' : switch (state) {
         'running' => health == 'unhealthy' ? 'Unhealthy' : health == 'starting' ? 'Starting' : 'Running',
         'restarting' => 'Restarting',
         'paused' => 'Paused',
@@ -102,7 +152,7 @@ class ContainerRow {
       };
 
   /// ok | warn | bad | muted
-  String get tone => switch (state) {
+  String get tone => waiting ? (schedule!.lastOk == false ? 'warn' : 'muted') : switch (state) {
         'running' => health == 'unhealthy' ? 'warn' : health == 'starting' ? 'muted' : 'ok',
         'restarting' => 'warn',
         'exited' || 'dead' => 'bad',
@@ -217,11 +267,12 @@ class ContainerDetail {
   final int labels;
   final ContainerUpdate? update;
   final List<OpenLink> open; // panel 7.9.25
+  final ContainerSchedule? schedule; // panel 7.9.27
   const ContainerDetail({required this.id, this.name = '', this.image = '', this.created = '', this.user = '', this.networkMode = '',
       this.restartPolicy = '', this.composeProject = '', this.icon, this.command = const [], this.envNames = const [], this.status = '',
       this.started = '', this.finished = '', this.error = '', this.health = '', this.exitCode, this.restarts, this.memoryLimit, this.sizeRw,
       this.oomKilled = false, this.privileged = false, this.cpus = 0, this.ports = const [], this.networks = const [], this.mounts = const [],
-      this.labels = 0, this.update, this.open = const []});
+      this.labels = 0, this.update, this.open = const [], this.schedule});
 
   static ContainerDetail? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -247,6 +298,7 @@ class ContainerDetail {
           ? ContainerUpdate(_s((d['update'] as Map)['status'], 20), _s((d['update'] as Map)['ref'], 300), _s((d['update'] as Map)['error'], 300)) : null,
       networks: [for (final n in maps(d['networks'])) ContainerNet(_s(n['name'], 100), _s(n['ip'], 60), _s(n['gateway'], 60), _s(n['mac'], 30))],
       open: OpenLink.parse(d['open']),
+      schedule: ContainerSchedule.tryParse(d['schedule']),
       mounts: [for (final m in maps(d['mounts'])) ContainerMount(_s(m['type'], 20), _s(m['name'], 100), _s(m['source'], 300), _s(m['destination'], 300), m['rw'] == true)],
     );
   }
@@ -350,5 +402,81 @@ Uint8List? logoPng(Object? json) {
     return b.length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47 ? b : null;
   } on FormatException {
     return null;
+  }
+}
+
+/// A container's resource history (panel 7.9.27; the web's History tab). Values are null where nothing was recorded.
+class HistoryPoint {
+  final int t;
+  final double? cpu, mem, rx, tx; // cpu: % of the whole machine; mem: bytes; rx, tx: bytes a second
+  const HistoryPoint(this.t, {this.cpu, this.mem, this.rx, this.tx});
+  double? operator [](String k) => switch (k) { 'cpu' => cpu, 'mem' => mem, 'rx' => rx, 'tx' => tx, _ => null };
+}
+
+const containerHistoryRanges = ['1h', '6h', '24h', '7d'];
+
+class ContainerHistory {
+  final String name, range;
+  final int step;
+  final List<HistoryPoint> points;
+  final double? memLimit, peakCpu, peakMem;
+  const ContainerHistory(this.name, this.range, this.step, this.points, {this.memLimit, this.peakCpu, this.peakMem});
+
+  static ContainerHistory? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['points'] is! List) return null;
+    final range = _s(d['range'], 4);
+    final step = _int(d['step']) ?? 0;
+    if (!containerHistoryRanges.contains(range) || step < 1) return null;
+    double? v(Object? x) => x is num && x.isFinite && x >= 0 ? x.toDouble() : null;
+    final pts = <HistoryPoint>[];
+    for (final p in (d['points'] as List).take(2000)) {
+      if (p is! Map || p['t'] is! int) continue;
+      final t = p['t'] as int;
+      if (pts.isNotEmpty && t <= pts.last.t) continue; // oldest first, each time once
+      pts.add(HistoryPoint(t, cpu: v(p['cpu']), mem: v(p['mem']), rx: v(p['rx']), tx: v(p['tx'])));
+    }
+    final peak = d['peak'] is Map ? d['peak'] as Map : const {};
+    final lim = v(d['mem_limit']);
+    return ContainerHistory(_s(d['name'], 200), range, step, pts, memLimit: lim != null && lim > 0 ? lim : null, peakCpu: v(peak['cpu']), peakMem: v(peak['mem']));
+  }
+
+  bool get isEmpty => points.every((p) => p.cpu == null && p.mem == null && p.rx == null && p.tx == null);
+
+  /// The runs of points with a value for [k] that follow each other (no more than 3 steps apart): a gap is a break.
+  List<List<HistoryPoint>> segments(String k) {
+    final out = <List<HistoryPoint>>[];
+    List<HistoryPoint>? cur;
+    for (final p in points) {
+      if (p[k] == null) { cur = null; continue; }
+      if (cur == null || p.t - cur.last.t > 3 * step) { cur = [p]; out.add(cur); } else { cur.add(p); }
+    }
+    return out;
+  }
+
+  double? maxOf(String k) {
+    double? m;
+    for (final p in points) { final x = p[k]; if (x != null && (m == null || x > m)) m = x; }
+    return m;
+  }
+}
+
+/// Bytes a second in words: "1.2 MB/s".
+String rateWords(double v) {
+  if (v < 1000) return '${v.round()} B/s';
+  if (v < 1e6) return '${(v / 1e3).toStringAsFixed(v < 1e4 ? 1 : 0)} kB/s';
+  if (v < 1e9) return '${(v / 1e6).toStringAsFixed(v < 1e7 ? 1 : 0)} MB/s';
+  return '${(v / 1e9).toStringAsFixed(1)} GB/s';
+}
+
+class ContainerScheduled {
+  final ContainerSchedule? schedule; // null: the schedule was ended
+  final ContainerRow? container;
+  const ContainerScheduled(this.schedule, this.container);
+
+  static ContainerScheduled? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || !d.containsKey('schedule')) return null;
+    return ContainerScheduled(ContainerSchedule.tryParse(d['schedule']), ContainerRow.tryParse(d['container']));
   }
 }

@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "bad_request",
+   "message": "systemd does not understand the schedule \"every full moon\"."
+  },
+  "ok": false,
+  "request_id": "9ce3a4cbd2e0460d9ff4d8824b2ccbe9",
+  "server_time": {
+   "epoch": 1797171486,
+   "iso": "2026-12-13T14:18:06Z"
+  }
+ },
+ "request_id_header": "9ce3a4cbd2e0460d9ff4d8824b2ccbe9",
+ "status": 400
+}

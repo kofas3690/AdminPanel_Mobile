@@ -1,0 +1,28 @@
+{
+ "body": {
+  "data": {
+   "container": {
+    "health": "",
+    "icon": null,
+    "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "image": "alpine:3.20",
+    "name": "nightly",
+    "ports": "",
+    "project": "",
+    "schedule": null,
+    "state": "exited",
+    "status": "Exited (0) 9 hours ago",
+    "update": ""
+   },
+   "schedule": null
+  },
+  "ok": true,
+  "request_id": "956c7cde21864ab5981156ac7855478e",
+  "server_time": {
+   "epoch": 1797171486,
+   "iso": "2026-12-13T14:18:06Z"
+  }
+ },
+ "request_id_header": "956c7cde21864ab5981156ac7855478e",
+ "status": 200
+}

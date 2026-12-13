@@ -1,0 +1,61 @@
+{
+ "body": {
+  "data": {
+   "command": [
+    "sh",
+    "-c",
+    "echo hi"
+   ],
+   "compose_project": "",
+   "cpus": 0,
+   "created": "2026-12-13T10:00:00Z",
+   "env_names": [],
+   "icon": null,
+   "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "image": "alpine:3.20",
+   "labels": 0,
+   "memory_limit": 0,
+   "mounts": [],
+   "name": "nightly",
+   "network_mode": "bridge",
+   "networks": [],
+   "open": [],
+   "ports": [],
+   "privileged": false,
+   "restart_policy": "no",
+   "restarts": 0,
+   "schedule": {
+    "calendar": "*-*-* 03:00:00",
+    "exit_code": 0,
+    "last": "Sun 2026-12-13 03:00:00 UTC",
+    "last_ok": true,
+    "next": "Mon 2026-12-14 03:00:00 UTC",
+    "on": true,
+    "running": false
+   },
+   "size_rw": 0,
+   "state": {
+    "error": "",
+    "exit_code": 0,
+    "failing_streak": 0,
+    "finished": "2026-12-13T03:00:02Z",
+    "health": "",
+    "health_log": [],
+    "oom_killed": false,
+    "pid": 0,
+    "started": "2026-12-13T03:00:00Z",
+    "status": "exited"
+   },
+   "update": null,
+   "user": ""
+  },
+  "ok": true,
+  "request_id": "ff4c739f56b94f758f6bc9e831a90070",
+  "server_time": {
+   "epoch": 1797171486,
+   "iso": "2026-12-13T14:18:06Z"
+  }
+ },
+ "request_id_header": "ff4c739f56b94f758f6bc9e831a90070",
+ "status": 200
+}

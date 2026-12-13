@@ -280,6 +280,22 @@ class PanelClient {
     return o;
   }
 
+  /// A container's resource history over [range] (1h, 6h, 24h or 7d; panel 7.9.27).
+  Future<ContainerHistory> containerHistory(String id, String range) async {
+    final o = ContainerHistory.tryParse(await _send('GET', '$_v1/containers/${Uri.encodeComponent(id)}/history?rng=${Uri.encodeQueryComponent(range)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent a history this app does not understand.');
+    return o;
+  }
+
+  /// Change when a container runs ([schedule]: a systemd calendar time), or end its schedule ("off"); panel 7.9.27,
+  /// administrators on a full phone.
+  Future<ContainerScheduled> containerSchedule(String id, String schedule, String key) async {
+    final o = ContainerScheduled.tryParse(await _send('POST', '$_v1/containers/${Uri.encodeComponent(id)}/schedule',
+        headers: {'Idempotency-Key': key}, body: {'schedule': schedule}, wait: const Duration(seconds: 100)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
   /// Stacks (panel 6.89.0): administrators on a full phone. The compose file never comes.
   Future<StackList> stacks() async {
     final o = StackList.tryParse(await _send('GET', '$_v1/stacks', wait: const Duration(seconds: 75)));

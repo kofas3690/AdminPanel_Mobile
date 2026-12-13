@@ -6,6 +6,7 @@ import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'cbackups_page.dart';
 import 'confirm.dart';
+import 'container_history_view.dart';
 import 'containers.dart';
 import 'safety.dart';
 import 'ui.dart';
@@ -18,9 +19,11 @@ class ContainersPage extends StatefulWidget {
   final String serverName;
   final bool canAct;
   final bool canBackups; // panel 6.95.0: administrators on a full phone
+  final bool hasHistory, canSchedule; // panel 7.9.27: the History section; change or end a schedule (administrators on a full phone)
   final Guard guard;
   final Future<void> Function() onRevoked;
-  const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false});
+  const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
+      this.hasHistory = false, this.canSchedule = false});
   @override
   State<ContainersPage> createState() => _ContainersPageState();
 }
@@ -62,7 +65,8 @@ class _ContainersPageState extends State<ContainersPage> {
   }
 
   void _open(ContainerRow r) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerPage(
-      client: widget.client, serverName: widget.serverName, id: r.id, first: r, canAct: widget.canAct, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked)))
+      client: widget.client, serverName: widget.serverName, id: r.id, first: r, canAct: widget.canAct, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked,
+      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule)))
       .then((_) => _load(quiet: true));
 
   @override
@@ -123,8 +127,9 @@ class _ContainersPageState extends State<ContainersPage> {
 
   Widget _row(BuildContext context, ContainerRow r) {
     final c = context.c;
-    final sub = [r.image, if (r.useWords != null) r.useWords!, if (r.project.isNotEmpty) 'Compose: ${r.project}',
-      for (final v in r.vpn) 'On the VPN: $v'].join('\n');
+    final sc = r.schedule;                                     // panel 7.9.27
+    final sub = [r.image, if (sc != null) 'Runs ${sc.words}${sc.next.isEmpty ? '' : '; next ${sc.next}'}', if (r.useWords != null) r.useWords!,
+      if (r.project.isNotEmpty) 'Compose: ${r.project}', for (final v in r.vpn) 'On the VPN: $v'].join('\n');
     return ListTile(
       leading: ContainerLogo(client: widget.client, name: r.icon, color: toneColor(context, r.tone)),
       title: Row(children: [
@@ -229,9 +234,11 @@ class ContainerPage extends StatefulWidget {
   final ContainerRow? first; // the row from the list, shown while the details load
   final bool canAct;
   final bool canBackups; // panel 6.95.0: its backups, back up now, put back
+  final bool hasHistory, canSchedule; // panel 7.9.27
   final Guard guard;
   final Future<void> Function() onRevoked;
-  const ContainerPage({super.key, required this.client, required this.serverName, required this.id, this.first, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false});
+  const ContainerPage({super.key, required this.client, required this.serverName, required this.id, this.first, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
+      this.hasHistory = false, this.canSchedule = false});
   @override
   State<ContainerPage> createState() => _ContainerPageState();
 }
@@ -328,6 +335,116 @@ class _ContainerPageState extends State<ContainerPage> {
     }
   }
 
+  /// Change when it runs, or end its schedule (panel 7.9.27; Change schedule on the web).
+  Future<void> _schedule({required bool end}) async {
+    final x = d, sc = d?.schedule;
+    if (x == null || sc == null) return;
+    var cal = sc.calendar;
+    if (!end) {
+      final picked = await _pickSchedule(sc.calendar);
+      if (picked == null || !mounted) return;
+      if (picked == sc.calendar) { setState(() => done = 'The schedule is unchanged.'); return; }
+      cal = picked;
+    }
+    if (!mounted) return;
+    final ok = await confirmAction(context, widget.guard, ConfirmSpec(
+      title: end ? 'End the schedule of ${x.name}?' : 'Change when ${x.name} runs?',
+      action: end ? 'End schedule' : 'Change',
+      authReason: '${end ? 'End the schedule of' : 'Change the schedule of'} ${x.name} on ${widget.serverName}',
+      destructive: end,
+      needs: (c) => c.containerSchedule,
+      impacts: end
+          ? ['${x.name} no longer runs ${sc.words}.', 'The container stays: Start runs it once, and a schedule can be set again on the web panel.']
+          : ['It runs ${scheduleWords(cal)} instead of ${sc.words}.', if (sc.running) 'The run going on now is not stopped.'],
+    ));
+    if (!ok || !mounted) return;
+    final what = end ? 'off' : cal;
+    setState(() { busy = 'schedule'; done = null; error = null; });
+    final key = _keys['schedule:$what'] ??= newIdempotencyKey();
+    try {
+      final r = await widget.client.containerSchedule(widget.id, what, key);
+      _keys.remove('schedule:$what');
+      if (mounted) setState(() => done = r.schedule == null ? 'The schedule has ended.' : 'It runs ${r.schedule!.words}${r.schedule!.next.isEmpty ? '' : '; next ${r.schedule!.next}'}.');
+      await _load();
+    } on ApiError catch (e) {
+      if (e.status != 0) _keys.remove('schedule:$what');
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() => error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => error = 'Could not reach the server.');
+    } finally {
+      if (mounted) setState(() => busy = null);
+    }
+  }
+
+  /// The same choices as the web's Run form: every hour, every day at, every week on, or a systemd calendar time.
+  Future<String?> _pickSchedule(String current) async {
+    const days = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'};
+    final daily = RegExp(r'^\*-\*-\* (\d\d:\d\d):00$').firstMatch(current);
+    final weekly = RegExp(r'^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \*-\*-\* (\d\d:\d\d):00$').firstMatch(current);
+    var kind = current == '*-*-* *:00:00' ? 'hourly' : daily != null ? 'daily' : weekly != null ? 'weekly' : 'custom';
+    var time = daily?.group(1) ?? weekly?.group(2) ?? '03:00', day = weekly?.group(1) ?? 'Mon';
+    final custom = TextEditingController(text: current);
+    String? bad;
+    String value() => switch (kind) { 'hourly' => 'hourly', 'daily' => '*-*-* $time:00', 'weekly' => '$day *-*-* $time:00', _ => custom.text.trim() };
+    final out = await showModalBottomSheet<String>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setS) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('When it runs', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('Times are the server\'s. A run that was missed while the server was off is made up when it starts.', style: TextStyle(color: ctx.c.muted, fontSize: 13)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: kind, decoration: const InputDecoration(labelText: 'Runs'),
+            items: const [
+              DropdownMenuItem(value: 'hourly', child: Text('Every hour')),
+              DropdownMenuItem(value: 'daily', child: Text('Every day at')),
+              DropdownMenuItem(value: 'weekly', child: Text('Every week on')),
+              DropdownMenuItem(value: 'custom', child: Text('A systemd calendar time')),
+            ],
+            onChanged: (v) => setS(() { kind = v ?? kind; bad = null; })),
+          if (kind == 'weekly') ...[
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: day, decoration: const InputDecoration(labelText: 'Day'),
+              items: [for (final e in days.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) => setS(() => day = v ?? day)),
+          ],
+          if (kind == 'daily' || kind == 'weekly') ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.schedule_rounded, size: 18), label: Text('Time: $time'),
+              onPressed: () async {
+                final p = time.split(':');
+                final t = await showTimePicker(context: ctx, initialTime: TimeOfDay(hour: int.parse(p[0]), minute: int.parse(p[1])),
+                    builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: child!));
+                if (t != null) setS(() => time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}');
+              }),
+          ],
+          if (kind == 'custom') ...[
+            const SizedBox(height: 8),
+            TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done, controller: custom, autocorrect: false,
+                decoration: InputDecoration(labelText: 'Calendar time', hintText: 'Mon..Fri 18:00', errorText: bad,
+                    helperText: 'Such as daily, Mon..Fri 18:00 or *-*-01 04:00. The server checks it.')),
+          ],
+          const SizedBox(height: 14),
+          Row(children: [
+            const Spacer(),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: () {
+              final v = value();
+              if (!scheduleRe.hasMatch(v) || v == 'off') { setS(() => bad = 'Letters, digits, spaces and * : , . / ~ - only.'); return; }
+              Navigator.pop(ctx, v);
+            }, child: const Text('Next')),
+          ]),
+        ]),
+      ),
+    ));
+    return out; // the field's controller goes with the sheet (it may still be on screen while the sheet closes)
+  }
+
   String _when(String iso) {
     final t = DateTime.tryParse(iso);
     if (t == null || t.year < 2000) return '';
@@ -354,8 +471,9 @@ class _ContainerPageState extends State<ContainerPage> {
     final x = d, r = widget.first;
     final name = x?.name ?? r?.name ?? widget.id.substring(0, 12);
     final running = x?.running ?? r?.running ?? false;
-    final tone = x == null ? (r?.tone ?? 'muted') : ContainerRow(id: x.id, state: x.status, health: x.health).tone;
-    final word = x == null ? (r?.word ?? '') : ContainerRow(id: x.id, state: x.status, health: x.health).word;
+    final tone = x == null ? (r?.tone ?? 'muted') : ContainerRow(id: x.id, state: x.status, health: x.health, schedule: x.schedule).tone;
+    final word = x == null ? (r?.word ?? '') : ContainerRow(id: x.id, state: x.status, health: x.health, schedule: x.schedule).word;
+    final sc = x?.schedule ?? r?.schedule;                    // panel 7.9.27
     return Scaffold(
       appBar: plainBar(),
       body: RefreshIndicator(
@@ -386,7 +504,7 @@ class _ContainerPageState extends State<ContainerPage> {
                 : FilledButton.icon(
                     onPressed: busy != null ? null : () => _act('start'),
                     icon: busy == 'start' ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Start'))),
+                    label: Text(sc != null ? 'Run once now' : 'Start'))),
             const SizedBox(width: 10),
             Expanded(child: OutlinedButton.icon(
                 onPressed: busy != null ? null : () => _act('restart'),
@@ -432,6 +550,33 @@ class _ContainerPageState extends State<ContainerPage> {
                 }),
               ),
             ])),
+          ],
+          if (sc != null) ...[                                         // panel 7.9.27: a job on a schedule
+            const SectionTitle('Schedule'),
+            Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _facts(context, [
+                ('Runs', sc.words == sc.calendar ? sc.calendar : '${sc.words} (${sc.calendar})'),
+                ('Now', sc.running ? 'doing its run' : 'waiting for its next run'),
+                ('Next run', sc.next.isEmpty ? (sc.on ? 'not planned' : 'its timer is off') : sc.next),
+                ('Last run', sc.lastWords.isEmpty ? 'not yet' : sc.lastWords),
+              ]),
+              if (sc.lastOk == false) Padding(padding: const EdgeInsets.only(top: 8), child: Text('The last run failed: its log below says why.', style: TextStyle(color: c.warn, fontSize: 12.5))),
+              if (widget.canSchedule && x?.schedule != null) Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
+                Expanded(child: OutlinedButton.icon(
+                    onPressed: busy != null ? null : () => _schedule(end: false),
+                    icon: busy == 'schedule' ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.edit_calendar_rounded),
+                    label: const Text('Change'))),
+                const SizedBox(width: 10),
+                Expanded(child: OutlinedButton.icon(
+                    onPressed: busy != null ? null : () => _schedule(end: true),
+                    style: OutlinedButton.styleFrom(foregroundColor: c.bad),
+                    icon: const Icon(Icons.event_busy_rounded), label: const Text('End schedule'))),
+              ])),
+            ])),
+          ],
+          if (x != null && widget.hasHistory) ...[                    // panel 7.9.27: the web's History tab
+            const SectionTitle('History'),
+            ContainerHistoryCard(client: widget.client, id: widget.id, onRevoked: widget.onRevoked),
           ],
           if (x != null) ...[
             const SectionTitle('Overview'),
