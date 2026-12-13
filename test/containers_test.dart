@@ -198,7 +198,7 @@ void main() {
       {'port': 80, 'host': '', 'scheme': 'javascript'},
       'nope',
     ]), isEmpty);
-    expect(const OpenLink(80, 'fd00::1', 'http', false).uri('x:1').toString(), 'http://[fd00::1]:80/');
+    expect(const OpenLink(8080, 'fd00::1', 'http', false).uri('x:1').toString(), 'http://[fd00::1]:8080/');
     expect(OpenLink.parse(null), isEmpty);
     final d = ContainerDetail.tryParse(env({'id': a64, 'name': 'web', 'open': [{'port': 8443, 'host': '', 'scheme': 'https', 'vpn': false}]}))!;
     expect(d.open.single.uri('10.0.0.5:8443').toString(), 'https://10.0.0.5:8443/');
