@@ -1,0 +1,49 @@
+{
+ "body": {
+  "data": {
+   "cut": 0,
+   "lines": [
+    {
+     "systemd": true,
+     "t": 1800086400.12,
+     "text": "Starting ap-nightly.service - AdminPanel scheduled run of the container nightly..."
+    },
+    {
+     "systemd": false,
+     "t": 1800086401.5,
+     "text": "error: /data is not mounted"
+    },
+    {
+     "systemd": true,
+     "t": 1800086402.0,
+     "text": "ap-nightly.service: Main process exited, code=exited, status=2/INVALIDARGUMENT"
+    },
+    {
+     "systemd": true,
+     "t": 1800086402.0,
+     "text": "ap-nightly.service: Failed with result 'exit-code'."
+    }
+   ],
+   "name": "nightly",
+   "run": {
+    "end": 1800086402,
+    "exit_code": 2,
+    "lines": 1,
+    "reason": "exit-code",
+    "run": "22222222222222222222222222222222",
+    "seconds": 2,
+    "signal": "",
+    "start": 1800086400,
+    "status": "failed"
+   }
+  },
+  "ok": true,
+  "request_id": "b996e9accf624245b44254ecfcdc772b",
+  "server_time": {
+   "epoch": 1797197652,
+   "iso": "2026-12-13T21:34:12Z"
+  }
+ },
+ "request_id_header": "b996e9accf624245b44254ecfcdc772b",
+ "status": 200
+}

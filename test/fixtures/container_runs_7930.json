@@ -1,0 +1,50 @@
+{
+ "body": {
+  "data": {
+   "name": "nightly",
+   "runs": [
+    {
+     "end": 1800172802,
+     "exit_code": null,
+     "lines": 1,
+     "reason": "",
+     "run": "33333333333333333333333333333333",
+     "seconds": 2,
+     "signal": "",
+     "start": 1800172800,
+     "status": "running"
+    },
+    {
+     "end": 1800086402,
+     "exit_code": 2,
+     "lines": 1,
+     "reason": "exit-code",
+     "run": "22222222222222222222222222222222",
+     "seconds": 2,
+     "signal": "",
+     "start": 1800086400,
+     "status": "failed"
+    },
+    {
+     "end": 1800000040,
+     "exit_code": null,
+     "lines": 3,
+     "reason": "",
+     "run": "11111111111111111111111111111111",
+     "seconds": 40,
+     "signal": "",
+     "start": 1800000000,
+     "status": "ok"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "f6c53d90eda44dfbafe545a361ba2f84",
+  "server_time": {
+   "epoch": 1797197652,
+   "iso": "2026-12-13T21:34:12Z"
+  }
+ },
+ "request_id_header": "f6c53d90eda44dfbafe545a361ba2f84",
+ "status": 200
+}

@@ -7,6 +7,7 @@ import 'backups.dart' show newIdempotencyKey;
 import 'cbackups_page.dart';
 import 'confirm.dart';
 import 'container_history_view.dart';
+import 'container_runs_view.dart';
 import 'containers.dart';
 import 'safety.dart';
 import 'ui.dart';
@@ -21,10 +22,12 @@ class ContainersPage extends StatefulWidget {
   final bool canBackups; // panel 6.95.0: administrators on a full phone
   final bool hasHistory, canSchedule; // panel 7.9.27: the History section; change or end a schedule (administrators on a full phone)
   final bool canRecreate; // panel 7.9.28: Recreate with the newest image (administrators on a full phone)
+  final bool hasRuns; // panel 7.9.30: the runs of a container on a schedule
+  final String? openName; // open this container's screen once the list is loaded (a tapped container_job_failed alert)
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
-      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false});
+      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.openName});
   @override
   State<ContainersPage> createState() => _ContainersPageState();
 }
@@ -40,6 +43,7 @@ class _ContainersPageState extends State<ContainersPage> {
   bool loading = true, stoppedOnly = false, updatesOnly = false;
   String q = '';
   Timer? _tick;
+  bool _openedName = false;
 
   @override
   void initState() {
@@ -58,6 +62,12 @@ class _ContainersPageState extends State<ContainersPage> {
     try {
       final x = await widget.client.containers(stats: true);
       if (mounted) setState(() { list = x; error = null; });
+      final want = widget.openName;
+      if (mounted && want != null && want.isNotEmpty && !_openedName) {
+        _openedName = true;
+        final hit = x.containers.where((r) => r.name == want).firstOrNull;
+        if (hit != null) _open(hit);
+      }
     } catch (e) {
       if (e is ApiError && e.unauthorised) { _tick?.cancel(); await widget.onRevoked(); return; }
       if (mounted && !quiet) setState(() => error = e is ApiError ? e.message : 'Could not load the containers.');
@@ -67,7 +77,7 @@ class _ContainersPageState extends State<ContainersPage> {
 
   void _open(ContainerRow r) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerPage(
       client: widget.client, serverName: widget.serverName, id: r.id, first: r, canAct: widget.canAct, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked,
-      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule, canRecreate: widget.canRecreate)))
+      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule, canRecreate: widget.canRecreate, hasRuns: widget.hasRuns)))
       .then((_) => _load(quiet: true));
 
   @override
@@ -237,10 +247,11 @@ class ContainerPage extends StatefulWidget {
   final bool canBackups; // panel 6.95.0: its backups, back up now, put back
   final bool hasHistory, canSchedule; // panel 7.9.27
   final bool canRecreate; // panel 7.9.28
+  final bool hasRuns; // panel 7.9.30
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainerPage({super.key, required this.client, required this.serverName, required this.id, this.first, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
-      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false});
+      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false});
   @override
   State<ContainerPage> createState() => _ContainerPageState();
 }
@@ -659,6 +670,10 @@ class _ContainerPageState extends State<ContainerPage> {
                     icon: const Icon(Icons.event_busy_rounded), label: const Text('End schedule'))),
               ])),
             ])),
+          ],
+          if (x != null && x.schedule != null && widget.hasRuns) ...[   // panel 7.9.30: the web's Runs tab
+            const SectionTitle('Runs'),
+            ContainerRunsCard(key: ValueKey('$id ${x.schedule!.last} ${x.schedule!.running}'), client: widget.client, id: id, name: x.name, onRevoked: widget.onRevoked),
           ],
           if (x != null && widget.hasHistory) ...[                    // panel 7.9.27: the web's History tab
             const SectionTitle('History'),

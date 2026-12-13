@@ -166,11 +166,12 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openClock() => Navigator.push(context, MaterialPageRoute(builder: (_) => ClockPage(
       client: client, serverName: widget.profile.name, canFix: caps?.clockFix ?? false, guard: _guard, onRevoked: _revoked)));
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
-  void _openContainers() => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainersPage(
+  void _openContainers([String? name]) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainersPage(openName: name,
       client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups,
       hasHistory: caps?.feature('container_history') ?? false,
       canSchedule: (caps?.feature('container_schedule') ?? false) && (caps?.containerSchedule ?? false),
-      canRecreate: (caps?.feature('container_recreate') ?? false) && (caps?.containerRecreate ?? false))));
+      canRecreate: (caps?.feature('container_recreate') ?? false) && (caps?.containerRecreate ?? false),
+      hasRuns: caps?.feature('container_runs') ?? false)));
   bool get _canOffsite => (caps?.feature('offsite') ?? false) && (caps?.offsite ?? false);   // panel 7.0.0: administrators on a full phone
   bool get _canCBackups => (caps?.feature('container_backups') ?? false) && (caps?.containerBackups ?? false);   // panel 6.95.0: administrators on a full phone
   bool get _canStacks => (caps?.feature('stacks') ?? false) && (caps?.stacksView ?? false);   // panel 6.89.0: administrators on a full phone
@@ -256,7 +257,7 @@ class _DashboardPageState extends State<DashboardPage> {
       case 'clock':
         if (_canClock) _openClock();
       case 'containers': // panel 6.80.0: a container's image has a newer version (6.84.0, 6.88.0: a container in trouble, an automatic update)
-        if (_canContainers) _openContainers();
+        if (_canContainers) _openContainers(e.type == 'container_job_failed' ? e.targetName : null); // panel 7.9.29: straight to the job and its runs
       case 'stacks': // panel 6.89.0
         if (_canStacks) _openStacks();
       case 'fleet': // panel 6.67.0: another server's clock is off

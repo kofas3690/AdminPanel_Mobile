@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "bad_request",
+   "message": "The journal has nothing of that run (it may be older than the journal keeps)."
+  },
+  "ok": false,
+  "request_id": "5dff11c9671f43398c8d40b6a2cd1071",
+  "server_time": {
+   "epoch": 1797197652,
+   "iso": "2026-12-13T21:34:12Z"
+  }
+ },
+ "request_id_header": "5dff11c9671f43398c8d40b6a2cd1071",
+ "status": 400
+}

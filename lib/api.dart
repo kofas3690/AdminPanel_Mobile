@@ -311,6 +311,20 @@ class PanelClient {
     return o;
   }
 
+  /// The runs of a container on a schedule, newest first (panel 7.9.30).
+  Future<JobRuns> containerRuns(String id) async {
+    final o = JobRuns.tryParse(await _send('GET', '$_v1/containers/${Uri.encodeComponent(id)}/runs'));
+    if (o == null) throw const ApiError(0, 'The panel sent runs this app does not understand.');
+    return o;
+  }
+
+  /// What one run wrote: its last 500 lines (panel 7.9.30).
+  Future<RunLog> containerRunLog(String id, String run) async {
+    final o = RunLog.tryParse(await _send('GET', '$_v1/containers/${Uri.encodeComponent(id)}/runs/${Uri.encodeComponent(run)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent a run this app does not understand.');
+    return o;
+  }
+
   /// Stacks (panel 6.89.0): administrators on a full phone. The compose file never comes.
   Future<StackList> stacks() async {
     final o = StackList.tryParse(await _send('GET', '$_v1/stacks', wait: const Duration(seconds: 75)));

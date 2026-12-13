@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## A job's runs (0.60.0, needs panel 7.9.30)
+A container that runs on a schedule has a **Runs** section on its screen: each run of the last 31 days with when it began, how long it took and how it ended (ended well, failed with its exit code, running now). Tap one to see what it wrote. The notification of a failed run opens the job's screen. Details: `docs/release-v0.60.0.md`.
+
 ## Recreate a container from the phone (0.59.0, needs panel 7.9.28)
 When a container's image has a newer version, an administrator on a full phone can **Recreate** it on its screen, as on the web panel: the newest image is downloaded and the container is made again with the same settings, followed live until it ends. Others see where to do it. A container of a stack is updated with its stack's **Update**. Details: `docs/release-v0.59.0.md`.
 

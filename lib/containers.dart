@@ -519,3 +519,85 @@ String? recreateStarted(Object? json) {
   final j = d == null ? '' : _s(d['job'], 32);
   return _recreateJobRe.hasMatch(j) ? j : null;
 }
+
+final _runRe = RegExp(r'^[0-9a-f]{32}$');
+
+/// One run of a container on a schedule (panel 7.9.30; the web's Runs tab): one start of its service, from its journal.
+class JobRun {
+  final String run, status, signal, reason; // status: running, ok, failed or unknown
+  final int start, end, seconds, lines;
+  final int? exitCode;
+  const JobRun(this.run, this.status, {this.start = 0, this.end = 0, this.seconds = 0, this.lines = 0, this.exitCode, this.signal = '', this.reason = ''});
+
+  static JobRun? tryParse(Object? j) {
+    if (j is! Map) return null;
+    final run = _s(j['run'], 32), st = _s(j['status'], 10);
+    if (!_runRe.hasMatch(run) || !const ['running', 'ok', 'failed', 'unknown'].contains(st)) return null;
+    int n(Object? x) => x is int && x >= 0 ? x : 0;
+    return JobRun(run, st, start: n(j['start']), end: n(j['end']), seconds: n(j['seconds']), lines: n(j['lines']),
+        exitCode: _int(j['exit_code']), signal: _s(j['signal'], 20), reason: _s(j['reason'], 40));
+  }
+
+  bool get failed => status == 'failed';
+
+  /// "Failed (code 2)", "Ended well", "Running now", "Not known".
+  String get resultWords => switch (status) {
+        'running' => 'Running now',
+        'ok' => 'Ended well',
+        'failed' => 'Failed${exitCode != null && exitCode != 0 ? ' (code $exitCode)' : signal.isNotEmpty ? ' (stopped by $signal)' : reason.isNotEmpty ? ' ($reason)' : ''}',
+        _ => 'Not known',
+      };
+
+  /// ok | warn | bad | muted, for the pill.
+  String get tone => switch (status) { 'ok' => 'ok', 'failed' => 'bad', 'running' => 'warn', _ => 'muted' };
+}
+
+/// How long, in words: "40 s", "3 min 5 s", "2 h 10 min".
+String durationWords(int s) {
+  if (s < 60) return '$s s';
+  if (s < 3600) return '${s ~/ 60} min${s % 60 == 0 ? '' : ' ${s % 60} s'}';
+  return '${s ~/ 3600} h${(s % 3600) ~/ 60 == 0 ? '' : ' ${(s % 3600) ~/ 60} min'}';
+}
+
+class JobRuns {
+  final String name;
+  final List<JobRun> runs; // newest first
+  const JobRuns(this.name, this.runs);
+
+  static JobRuns? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['runs'] is! List) return null;
+    return JobRuns(_s(d['name'], 200), (d['runs'] as List).take(50).map(JobRun.tryParse).whereType<JobRun>().toList());
+  }
+
+  int get failedCount => runs.where((r) => r.failed).length;
+}
+
+class RunLine {
+  final double t; // Unix seconds
+  final String text;
+  final bool systemd; // systemd's own line about starting or ending the run
+  const RunLine(this.t, this.text, this.systemd);
+}
+
+/// What one run wrote (panel 7.9.30): its last 500 lines; [cut] lines before them are left out.
+class RunLog {
+  final String name;
+  final JobRun? run;
+  final List<RunLine> lines;
+  final int cut;
+  const RunLog(this.name, this.run, this.lines, this.cut);
+
+  static RunLog? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['lines'] is! List) return null;
+    final lines = <RunLine>[];
+    for (final l in (d['lines'] as List).take(600)) {
+      if (l is! Map || l['text'] is! String) continue;
+      final t = l['t'];
+      lines.add(RunLine(t is num && t.isFinite && t >= 0 ? t.toDouble() : 0, _s(l['text'], 500), l['systemd'] == true));
+    }
+    final cut = _int(d['cut']);
+    return RunLog(_s(d['name'], 200), JobRun.tryParse(d['run']), lines, cut != null && cut > 0 ? cut : 0);
+  }
+}
