@@ -1,0 +1,76 @@
+{
+ "body": {
+  "data": {
+   "containers": [
+    {
+     "health": "",
+     "icon": "blender",
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "image": "linuxserver/blender:latest",
+     "name": "blender",
+     "open": [
+      {
+       "host": "",
+       "port": 3001,
+       "scheme": "http",
+       "vpn": false
+      }
+     ],
+     "ports": "3000/tcp, 0.0.0.0:3001->3001/tcp, [::]:3001->3001/tcp",
+     "project": "blender",
+     "state": "running",
+     "status": "Up 8 seconds",
+     "update": "",
+     "vpn": []
+    },
+    {
+     "health": "",
+     "icon": "code-server",
+     "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "image": "lscr.io/linuxserver/code-server:latest",
+     "name": "code-server",
+     "open": [
+      {
+       "host": "10.77.0.133",
+       "port": 8444,
+       "scheme": "http",
+       "vpn": true
+      }
+     ],
+     "ports": "127.0.0.1:8444->8443/tcp",
+     "project": "",
+     "state": "running",
+     "status": "Up 8 hours",
+     "update": "",
+     "vpn": [
+      "10.77.0.133:8444"
+     ]
+    },
+    {
+     "health": "",
+     "icon": null,
+     "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "image": "alpine:3.20",
+     "name": "nightly",
+     "open": [],
+     "ports": "0.0.0.0:9999->80/tcp",
+     "project": "",
+     "state": "exited",
+     "status": "Exited (0)",
+     "update": "",
+     "vpn": []
+    }
+   ],
+   "counts": {
+    "running": 2,
+    "stopped": 1,
+    "unhealthy": 0
+   },
+   "error": "",
+   "installed": true,
+   "running": true,
+   "version": "27.0"
+  },
+  "ok": true
+ }
+}

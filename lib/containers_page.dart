@@ -133,9 +133,40 @@ class _ContainersPageState extends State<ContainersPage> {
         Pill(r.word, toneColor(context, r.tone)),
         if (r.hasUpdate) ...[const SizedBox(width: 6), Flexible(child: Pill(r.updateWord, c.warn))],
       ]),
-      subtitle: Text(sub, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12.5)),
+      subtitle: r.open.isEmpty
+          ? Text(sub, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12.5))
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(sub, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12.5)),
+              const SizedBox(height: 4),
+              Wrap(spacing: 6, runSpacing: 4, children: [for (final l in r.open) OpenChip(link: l, panelHost: widget.client.host)]),   // panel 7.9.25
+            ]),
       trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
       onTap: () => _open(r),
+    );
+  }
+}
+
+/// Opens one of a container's ports in the phone's browser (panel 7.9.25), like the web panel's Open buttons.
+/// A long press shows the address.
+class OpenChip extends StatelessWidget {
+  final OpenLink link;
+  final String panelHost;
+  const OpenChip({super.key, required this.link, required this.panelHost});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c, u = link.uri(panelHost);
+    return ActionChip(
+      avatar: Icon(link.vpn ? Icons.vpn_lock_rounded : Icons.open_in_new_rounded, size: 16, color: link.vpn ? c.ok : c.brand),
+      label: Text(link.label, style: const TextStyle(fontSize: 12.5)),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      tooltip: u.toString(),
+      onPressed: () async {
+        final ok = await launchUrl(u, mode: LaunchMode.externalApplication);
+        if (!ok && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open $u')));
+        }
+      },
     );
   }
 }
@@ -366,7 +397,22 @@ class _ContainerPageState extends State<ContainerPage> {
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerBackupsPage(client: widget.client, serverName: widget.serverName,
                   kind: 'container', name: name, guard: widget.guard, onRevoked: widget.onRevoked))),
               icon: const Icon(Icons.inventory_2_outlined), label: const Text('Backups')))),
-          if (x != null && x.ports.any((p) => p.vpn != null)) ...[       // panel 6.82.0: open it over Quick VPN
+          if (x != null && x.open.isNotEmpty) ...[                         // panel 7.9.25: open its ports in the browser
+            const SectionTitle('Open'),
+            Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
+              for (final l in x.open) ListTile(
+                leading: Icon(l.vpn ? Icons.vpn_lock_rounded : Icons.open_in_new_rounded, color: l.vpn ? c.ok : c.brand),
+                title: Text(l.uri(widget.client.host).toString(), style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+                subtitle: l.vpn ? Text('Your phone must be on the Quick VPN.', style: TextStyle(color: c.muted, fontSize: 12.5)) : null,
+                onTap: () => launchUrl(l.uri(widget.client.host), mode: LaunchMode.externalApplication),
+                trailing: IconButton(tooltip: 'Copy', icon: const Icon(Icons.copy_rounded), onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: l.uri(widget.client.host).toString()));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied')));
+                }),
+              ),
+            ])),
+          ],
+          if (x != null && x.open.isEmpty && x.ports.any((p) => p.vpn != null)) ...[       // panel 6.82.0: open it over Quick VPN (an older panel)
             const SectionTitle('Open over the VPN'),
             Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
               for (final p in x.ports.where((p) => p.vpn != null)) ListTile(

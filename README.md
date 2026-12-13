@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Open a container in the browser (0.57.0, needs panel 7.9.25)
+A running container's published ports have **Open** buttons: small ones under its name on the Containers screen, and an **Open** section on its own screen (tap to open, or copy). A port on all addresses opens at the address the phone reaches the panel at; a port on the Quick VPN only opens at the VPN address, marked (VPN). The panel says which ports and whether https or http (`open`, contract section 35). Details: `docs/release-v0.57.0.md`.
+
 ## Built and released by GitHub (0.56.1, no panel change)
 Every push to `main` now runs `.github/workflows/app.yml` on GitHub:
 - **Checks:** `flutter analyze` and `flutter test`.

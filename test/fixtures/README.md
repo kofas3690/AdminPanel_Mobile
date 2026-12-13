@@ -51,3 +51,5 @@ Update from the phone (panel 6.62.0): `panel_update_run_662`, `GET /panel-update
 Scheduled updates (panel 6.64.0): `fleet_schedule_664`, `GET /fleet-schedule` from `mobilefleetsched.py`: every day at 04:30, a last run that updated one server and left one out, a finished scheduled run.
 
 Fedora servers (panel 7.3.1): `capabilities_fedora_731` (`GET /capabilities` with `system: {family: fedora, package_tool: dnf}`) and `apt_busy_fedora_731` (dnf waiting for an answer in pts/1, holding the rpm database), from `tests/test_fedora_freespace.py`.
+
+Open buttons (panel 7.9.25): `containers_list_7925`, `GET /containers` from `mobilecontainers.py` (`tests/test_mobile_open_links.py`): blender published on all addresses, code-server on the Quick VPN only, and a stopped container without buttons.

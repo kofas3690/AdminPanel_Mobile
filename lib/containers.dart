@@ -25,6 +25,34 @@ String _s(Object? v, int n) => v is String ? (v.length > n ? v.substring(0, n) :
 int? _int(Object? v) => v is int ? v : null;
 double? _num(Object? v) => v is num ? v.toDouble() : null;
 
+/// A web address to open one of a container's published ports at (panel 7.9.25, as the web panel's Open buttons).
+/// [host] empty: the address this phone reaches the panel at (the port is published on all addresses).
+class OpenLink {
+  final int port;
+  final String host, scheme;
+  final bool vpn;
+  const OpenLink(this.port, this.host, this.scheme, this.vpn);
+
+  static final _hostRe = RegExp(r'^[0-9a-fA-F:.]{0,60}$');
+  static List<OpenLink> parse(Object? v) => v is List
+      ? [
+          for (final x in v.take(20))
+            if (x is Map && x['port'] is int && (x['port'] as int) > 0 && (x['port'] as int) < 65536 &&
+                x['host'] is String && _hostRe.hasMatch(x['host'] as String) && (x['scheme'] == 'http' || x['scheme'] == 'https'))
+              OpenLink(x['port'] as int, x['host'] as String, x['scheme'] as String, x['vpn'] == true)
+        ]
+      : const [];
+
+  /// The address: its own host, or the panel's ([panelHost] is "name:port" or "address:port", as the phone pairs it).
+  Uri uri(String panelHost) {
+    var h = host.isNotEmpty ? host : Uri.parse('https://$panelHost').host;
+    if (h.contains(':') && !h.startsWith('[')) h = '[$h]';
+    return Uri.parse('$scheme://$h:$port/');
+  }
+
+  String get label => 'Open $port${vpn ? ' (VPN)' : ''}';
+}
+
 /// One container in the list.
 class ContainerRow {
   final String id, name, image, state, status, health, project, ports;
@@ -34,8 +62,9 @@ class ContainerRow {
   final int? pids;
   final String update; // panel 6.80.0: update, downloaded, current, unknown, pinned, local, or empty
   final List<String> vpn; // panel 6.82.0: "10.77.0.130:3001" for each port passed on from Quick VPN
+  final List<OpenLink> open; // panel 7.9.25: its Open buttons, while it runs
   const ContainerRow({required this.id, this.name = '', this.image = '', this.state = '', this.status = '', this.health = '', this.project = '',
-      this.ports = '', this.icon, this.cpu, this.memPct, this.mem = '', this.pids, this.update = '', this.vpn = const []});
+      this.ports = '', this.icon, this.cpu, this.memPct, this.mem = '', this.pids, this.update = '', this.vpn = const [], this.open = const []});
 
   static ContainerRow? tryParse(Object? j) {
     if (j is! Map) return null;
@@ -50,6 +79,7 @@ class ContainerRow {
       cpu: _num(j['cpu']), memPct: _num(j['mem_pct']), mem: _s(j['mem'], 60), pids: _int(j['pids']),
       update: containerUpdates.contains(_s(j['update'], 20)) ? _s(j['update'], 20) : '',
       vpn: j['vpn'] is List ? [for (final v in (j['vpn'] as List).take(20)) if (v is String && _vpnRe.hasMatch(v)) v] : const [],
+      open: OpenLink.parse(j['open']),
     );
   }
 
@@ -186,11 +216,12 @@ class ContainerDetail {
   final List<ContainerMount> mounts;
   final int labels;
   final ContainerUpdate? update;
+  final List<OpenLink> open; // panel 7.9.25
   const ContainerDetail({required this.id, this.name = '', this.image = '', this.created = '', this.user = '', this.networkMode = '',
       this.restartPolicy = '', this.composeProject = '', this.icon, this.command = const [], this.envNames = const [], this.status = '',
       this.started = '', this.finished = '', this.error = '', this.health = '', this.exitCode, this.restarts, this.memoryLimit, this.sizeRw,
       this.oomKilled = false, this.privileged = false, this.cpus = 0, this.ports = const [], this.networks = const [], this.mounts = const [],
-      this.labels = 0, this.update});
+      this.labels = 0, this.update, this.open = const []});
 
   static ContainerDetail? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -215,6 +246,7 @@ class ContainerDetail {
       update: d['update'] is Map && containerUpdates.contains((d['update'] as Map)['status'])
           ? ContainerUpdate(_s((d['update'] as Map)['status'], 20), _s((d['update'] as Map)['ref'], 300), _s((d['update'] as Map)['error'], 300)) : null,
       networks: [for (final n in maps(d['networks'])) ContainerNet(_s(n['name'], 100), _s(n['ip'], 60), _s(n['gateway'], 60), _s(n['mac'], 30))],
+      open: OpenLink.parse(d['open']),
       mounts: [for (final m in maps(d['mounts'])) ContainerMount(_s(m['type'], 20), _s(m['name'], 100), _s(m['source'], 300), _s(m['destination'], 300), m['rw'] == true)],
     );
   }

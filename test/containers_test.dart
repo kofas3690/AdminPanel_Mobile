@@ -175,4 +175,33 @@ void main() {
     expect(page, contains('needs: (c) => c.containerActions'));
     expect(page, isNot(contains("'remove'")));
   });
+
+  // Open buttons (panel 7.9.25, app 0.57.0): "open" in the list and the details, from the panel's own code
+  test('open: a port on all addresses opens at the panel\'s own address, a VPN port at the VPN address', () {
+    final l = ContainerList.tryParse(body('containers_list_7925'))!;
+    final by = {for (final c in l.containers) c.name: c};
+    final b = by['blender']!.open;
+    expect(b.length, 1);
+    expect(b.first.label, 'Open 3001');
+    expect(b.first.uri('192.168.109.132:8443').toString(), 'http://192.168.109.132:3001/');
+    expect(b.first.uri('panel.example.org:8443').toString(), 'http://panel.example.org:3001/');
+    final cs = by['code-server']!.open;
+    expect(cs.single.label, 'Open 8444 (VPN)');
+    expect(cs.single.uri('192.168.109.132:8443').toString(), 'http://10.77.0.133:8444/');
+    expect(by['nightly']!.open, isEmpty);
+  });
+  test('open: odd values are left out, IPv6 gets brackets, an older panel gives none', () {
+    expect(OpenLink.parse([
+      {'port': 'x', 'host': '', 'scheme': 'http'},
+      {'port': 70000, 'host': '', 'scheme': 'http'},
+      {'port': 80, 'host': 'evil.example/', 'scheme': 'http'},
+      {'port': 80, 'host': '', 'scheme': 'javascript'},
+      'nope',
+    ]), isEmpty);
+    expect(const OpenLink(80, 'fd00::1', 'http', false).uri('x:1').toString(), 'http://[fd00::1]:80/');
+    expect(OpenLink.parse(null), isEmpty);
+    final d = ContainerDetail.tryParse(env({'id': a64, 'name': 'web', 'open': [{'port': 8443, 'host': '', 'scheme': 'https', 'vpn': false}]}))!;
+    expect(d.open.single.uri('10.0.0.5:8443').toString(), 'https://10.0.0.5:8443/');
+    expect(ContainerDetail.tryParse(env({'id': a64}))!.open, isEmpty);
+  });
 }
