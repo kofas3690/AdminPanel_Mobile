@@ -1,0 +1,16 @@
+{
+ "body": {
+  "data": {
+   "on": false,
+   "started": 0
+  },
+  "ok": true,
+  "request_id": "94a4af9ae2d044ee9e7fd57b9b099a9f",
+  "server_time": {
+   "epoch": 1797249270,
+   "iso": "2026-12-14T11:54:30Z"
+  }
+ },
+ "request_id_header": "94a4af9ae2d044ee9e7fd57b9b099a9f",
+ "status": 200
+}

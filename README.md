@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Update all (0.61.0, needs panel 7.9.33)
+When containers have a newer image, an administrator on a full phone has **Update all (N)** on the Containers screen: every container and stack with a newer image is updated, one after another, each watched and put back as it was if it does not stay up, followed live. Details: `docs/release-v0.61.0.md`.
+
 ## A job's runs (0.60.0, needs panel 7.9.30)
 A container that runs on a schedule has a **Runs** section on its screen: each run of the last 31 days with when it began, how long it took and how it ended (ended well, failed with its exit code, running now). Tap one to see what it wrote. The notification of a failed run opens the job's screen. Details: `docs/release-v0.60.0.md`.
 

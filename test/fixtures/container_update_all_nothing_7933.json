@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "bad_request",
+   "message": "No container or stack has a newer image."
+  },
+  "ok": false,
+  "request_id": "3bf67aafe99c4575869db44964da270e",
+  "server_time": {
+   "epoch": 1797249270,
+   "iso": "2026-12-14T11:54:30Z"
+  }
+ },
+ "request_id_header": "3bf67aafe99c4575869db44964da270e",
+ "status": 400
+}

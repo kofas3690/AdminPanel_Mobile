@@ -8,6 +8,7 @@ import 'cbackups_page.dart';
 import 'confirm.dart';
 import 'container_history_view.dart';
 import 'container_runs_view.dart';
+import 'update_all_view.dart';
 import 'containers.dart';
 import 'safety.dart';
 import 'ui.dart';
@@ -24,10 +25,12 @@ class ContainersPage extends StatefulWidget {
   final bool canRecreate; // panel 7.9.28: Recreate with the newest image (administrators on a full phone)
   final bool hasRuns; // panel 7.9.30: the runs of a container on a schedule
   final String? openName; // open this container's screen once the list is loaded (a tapped container_job_failed alert)
+  final bool hasUpdateAll, canUpdateAll; // panel 7.9.33: Update all, and may this phone start it
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
-      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.openName});
+      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.openName,
+      this.hasUpdateAll = false, this.canUpdateAll = false});
   @override
   State<ContainersPage> createState() => _ContainersPageState();
 }
@@ -105,6 +108,8 @@ class _ContainersPageState extends State<ContainersPage> {
                 icon: Icons.upgrade_rounded, color: c.warn, value: '${x.countUpdates}',
                 caption: x.countUpdates == 1 ? 'container has a newer image' : 'containers have a newer image',
                 onTap: () => setState(() => updatesOnly = !updatesOnly))),
+            if (widget.hasUpdateAll) UpdateAllCard(key: const ValueKey('update-all'), client: widget.client, serverName: widget.serverName, count: x.countUpdates,     // panel 7.9.33
+                canStart: widget.canUpdateAll, guard: widget.guard, onRevoked: widget.onRevoked, onEnded: () => _load(quiet: true)),
             if (x.countUnhealthy > 0) Padding(padding: const EdgeInsets.only(top: 10),
                 child: Notice('${x.countUnhealthy} running ${x.countUnhealthy == 1 ? 'container fails' : 'containers fail'} its health check.', color: c.warn)),
             const SizedBox(height: 12),

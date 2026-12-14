@@ -1,0 +1,31 @@
+{
+ "body": {
+  "data": {
+   "all": true,
+   "by": "boss",
+   "containers": [
+    "jellyfin",
+    "old",
+    "web"
+   ],
+   "current": "",
+   "done": [],
+   "ended": 0,
+   "on": true,
+   "skipped": [],
+   "stacks": [
+    "blender"
+   ],
+   "started": 1797249270,
+   "total": 0
+  },
+  "ok": true,
+  "request_id": "c0e571e8255841bc85b93214c5f812b5",
+  "server_time": {
+   "epoch": 1797249270,
+   "iso": "2026-12-14T11:54:30Z"
+  }
+ },
+ "request_id_header": "c0e571e8255841bc85b93214c5f812b5",
+ "status": 202
+}

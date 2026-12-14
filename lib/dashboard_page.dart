@@ -171,7 +171,9 @@ class _DashboardPageState extends State<DashboardPage> {
       hasHistory: caps?.feature('container_history') ?? false,
       canSchedule: (caps?.feature('container_schedule') ?? false) && (caps?.containerSchedule ?? false),
       canRecreate: (caps?.feature('container_recreate') ?? false) && (caps?.containerRecreate ?? false),
-      hasRuns: caps?.feature('container_runs') ?? false)));
+      hasRuns: caps?.feature('container_runs') ?? false,
+      hasUpdateAll: caps?.feature('container_update_all') ?? false,
+      canUpdateAll: (caps?.feature('container_update_all') ?? false) && (caps?.containerUpdateAll ?? false))));
   bool get _canOffsite => (caps?.feature('offsite') ?? false) && (caps?.offsite ?? false);   // panel 7.0.0: administrators on a full phone
   bool get _canCBackups => (caps?.feature('container_backups') ?? false) && (caps?.containerBackups ?? false);   // panel 6.95.0: administrators on a full phone
   bool get _canStacks => (caps?.feature('stacks') ?? false) && (caps?.stacksView ?? false);   // panel 6.89.0: administrators on a full phone

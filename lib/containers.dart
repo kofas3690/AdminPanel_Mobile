@@ -601,3 +601,63 @@ class RunLog {
     return RunLog(_s(d['name'], 200), JobRun.tryParse(d['run']), lines, cut != null && cut > 0 ? cut : 0);
   }
 }
+
+/// One finished update of an update run (panel 7.9.33).
+class UpdateResult {
+  final String kind, name, why; // kind: container or stack
+  final bool ok, rolledBack;
+  const UpdateResult(this.kind, this.name, {this.ok = false, this.rolledBack = false, this.why = ''});
+
+  String get words => ok ? 'Updated' : rolledBack ? 'Rolled back' : 'Failed';
+  String get tone => ok ? 'ok' : rolledBack ? 'warn' : 'bad';
+}
+
+/// The progress of Update all, or of the daily automatic update (panel 7.9.33).
+class UpdateAllProgress {
+  final bool on, all;
+  final String by, current;
+  final int started, ended, total;
+  final List<UpdateResult> done;
+  final List<(String, String)> skipped; // (name, why)
+  final List<String> containers, stacks; // what it will update (only in the answer that starts it)
+  const UpdateAllProgress({this.on = false, this.all = false, this.by = '', this.current = '', this.started = 0, this.ended = 0, this.total = 0,
+      this.done = const [], this.skipped = const [], this.containers = const [], this.stacks = const []});
+
+  static UpdateAllProgress? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['on'] is! bool) return null;
+    int n(Object? x) => x is int && x >= 0 ? x : 0;
+    List<String> names(Object? x) => [for (final v in (x is List ? x : const []).take(500)) if (v is String && v.isNotEmpty) _s(v, 100)];
+    return UpdateAllProgress(
+      on: d['on'] == true, all: d['all'] == true, by: _s(d['by'], 64), current: _s(d['current'], 120),
+      started: n(d['started']), ended: n(d['ended']), total: n(d['total']),
+      done: [
+        for (final r in (d['done'] is List ? d['done'] as List : const []).take(500))
+          if (r is Map && r['name'] is String)
+            UpdateResult(r['kind'] == 'stack' ? 'stack' : 'container', _s(r['name'], 100), ok: r['ok'] == true, rolledBack: r['rolled_back'] == true, why: _s(r['why'], 300)),
+      ],
+      skipped: [
+        for (final r in (d['skipped'] is List ? d['skipped'] as List : const []).take(500))
+          if (r is Map && r['name'] is String) (_s(r['name'], 100), _s(r['why'], 200)),
+      ],
+      containers: names(d['containers']), stacks: names(d['stacks']),
+    );
+  }
+
+  bool get ran => started > 0;
+  int get updated => done.where((r) => r.ok).length;
+  int get rolledBack => done.where((r) => r.rolledBack).length;
+
+  /// "Updating 2 of 3: web", "Checking the registries", or how it ended.
+  String get headline {
+    if (on) {
+      if (current == 'checking the registries') return 'Checking the registries for newer images…';
+      final what = current.replaceFirst(RegExp(r'^(container|stack) '), '');
+      return total == 0 ? 'Starting…' : 'Updating ${done.length + 1} of $total${what.isEmpty ? '' : ': $what'}';
+    }
+    if (!ran) return '';
+    final parts = ['$updated updated', if (rolledBack > 0) '$rolledBack rolled back', if (done.length - updated - rolledBack > 0) '${done.length - updated - rolledBack} failed',
+      if (skipped.isNotEmpty) '${skipped.length} skipped'];
+    return '${all ? 'Update all' : 'The automatic update'} ended: ${parts.join(', ')}.';
+  }
+}

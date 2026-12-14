@@ -325,6 +325,21 @@ class PanelClient {
     return o;
   }
 
+  /// Update all (panel 7.9.33): every container and stack with a newer image, one after another, each watched and rolled
+  /// back if it does not stay up. Administrators on a full phone.
+  Future<UpdateAllProgress> containerUpdateAll(String key) async {
+    final o = UpdateAllProgress.tryParse(await _send('POST', '$_v1/containers/update-all', headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// The progress of the last update run (panel 7.9.33).
+  Future<UpdateAllProgress> containerUpdateAllProgress() async {
+    final o = UpdateAllProgress.tryParse(await _send('GET', '$_v1/containers/update-all'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
   /// Stacks (panel 6.89.0): administrators on a full phone. The compose file never comes.
   Future<StackList> stacks() async {
     final o = StackList.tryParse(await _send('GET', '$_v1/stacks', wait: const Duration(seconds: 75)));

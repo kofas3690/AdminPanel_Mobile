@@ -1,0 +1,53 @@
+{
+ "body": {
+  "data": {
+   "all": true,
+   "by": "boss",
+   "current": "",
+   "done": [
+    {
+     "kind": "container",
+     "name": "jellyfin",
+     "ok": true,
+     "rolled_back": false,
+     "t": 1797249270,
+     "why": ""
+    },
+    {
+     "kind": "container",
+     "name": "web",
+     "ok": false,
+     "rolled_back": true,
+     "t": 1797249270,
+     "why": "it stopped 12 seconds after it started (exit code 1)"
+    },
+    {
+     "kind": "stack",
+     "name": "blender",
+     "ok": true,
+     "rolled_back": false,
+     "t": 1797249271,
+     "why": ""
+    }
+   ],
+   "ended": 1797249271,
+   "on": false,
+   "skipped": [
+    {
+     "name": "old",
+     "why": "it is not running"
+    }
+   ],
+   "started": 1797249270,
+   "total": 3
+  },
+  "ok": true,
+  "request_id": "8bfff8b1cbcc45549009697dcd37e246",
+  "server_time": {
+   "epoch": 1797249271,
+   "iso": "2026-12-14T11:54:31Z"
+  }
+ },
+ "request_id_header": "8bfff8b1cbcc45549009697dcd37e246",
+ "status": 200
+}
