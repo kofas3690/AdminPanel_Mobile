@@ -52,7 +52,7 @@ void main() {
       'servers': ['pool.ntp.org', 'Bad Name', 7, '-o', 'a', 'b', 'c', 'd'],
       'chrony': [{'name': 'x', 'state': '!'}, {'name': '', 'state': '*'}, 'no', {'name': 'ok.example', 'state': '+'}],
     }))!;
-    expect(h.servers, ['pool.ntp.org', 'a', 'b']);
+    expect(h.servers, ['pool.ntp.org', 'a']); // the first 5, then the odd ones left out
     expect(h.chrony.map((x) => x.name), ['ok.example']);
     expect(h.chrony.single.words, 'usable');
     expect(h.serversSettable, isTrue);

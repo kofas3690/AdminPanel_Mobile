@@ -289,7 +289,7 @@ class _ServersDialogState extends State<_ServersDialog> {
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Used beside the system\'s own, with plain NTP (UDP port 123). Leave it empty to go back to the system\'s own.'),
           const SizedBox(height: 12),
-          TextField(
+          TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done,
             controller: t, autofocus: true, autocorrect: false, enableSuggestions: false, keyboardType: TextInputType.url,
             decoration: InputDecoration(hintText: 'pool.ntp.org, time.google.com', errorText: bad, errorMaxLines: 3),
             onSubmitted: (_) => _ok(),
