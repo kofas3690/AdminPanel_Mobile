@@ -243,6 +243,14 @@ class PanelClient {
     return o;
   }
 
+  /// Time servers beside the system's own (panel 7.9.36, administrators on a full phone); an empty list goes back to the system's own.
+  /// The server waits up to 20 seconds for one to answer.
+  Future<ClockServersSet> setClockServers(List<String> servers, String key) async {
+    final o = ClockServersSet.tryParse(await _send('POST', '$_v1/clock/servers', headers: {'Idempotency-Key': key}, body: {'servers': servers}, wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the time servers this app does not understand.');
+    return o;
+  }
+
   /// Restart network time (`resync`) or set the clock from the hardware clock (`from-rtc`): operators and administrators on a full phone.
   Future<ClockFixed> fixClock(String action, String key) async {
     final o = ClockFixed.tryParse(await _send('POST', '$_v1/clock/fix', headers: {'Idempotency-Key': key}, body: {'action': action}, wait: const Duration(seconds: 60)));

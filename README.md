@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Time servers (0.62.0, needs panel 7.9.36)
+The Clock screen lists the server's time servers (with chrony), each with how it is doing. When none is reached, usually because the network blocks the secure NTS servers (TCP port 4460), an administrator on a full phone can press **Add pool.ntp.org** or choose up to 5 time servers of their own, used beside the system's own, and later go **Back to the system's own**. Details: `docs/release-v0.62.0.md`.
+
 ## Update all (0.61.0, needs panel 7.9.33)
 When containers have a newer image, an administrator on a full phone has **Update all (N)** on the Containers screen: every container and stack with a newer image is updated, one after another, each watched and put back as it was if it does not stay up, followed live. Details: `docs/release-v0.61.0.md`.
 

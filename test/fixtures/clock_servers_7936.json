@@ -1,0 +1,46 @@
+{
+ "body": {
+  "data": {
+   "clock": {
+    "available": true,
+    "chrony": [
+     {
+      "name": "1.2.3.4",
+      "state": "*",
+      "words": "in use"
+     }
+    ],
+    "hint": "",
+    "now": 1797367272,
+    "ntp": true,
+    "problem": "",
+    "rtc_offset": 1,
+    "servers": [
+     "pool.ntp.org",
+     "time.google.com"
+    ],
+    "service": "chrony",
+    "sources": {
+     "total": 1,
+     "usable": 1
+    },
+    "synced": true,
+    "timezone": "Africa/Accra",
+    "title": ""
+   },
+   "reached": true,
+   "servers": [
+    "pool.ntp.org",
+    "time.google.com"
+   ]
+  },
+  "ok": true,
+  "request_id": "ada8f4bbb5bb4150b55d3808415d2d7e",
+  "server_time": {
+   "epoch": 1797367272,
+   "iso": "2026-12-15T20:41:12Z"
+  }
+ },
+ "request_id_header": "ada8f4bbb5bb4150b55d3808415d2d7e",
+ "status": 200
+}

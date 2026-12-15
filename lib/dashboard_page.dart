@@ -164,7 +164,8 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canDisks => (caps?.feature('disk_health') ?? false) && (caps?.view ?? false);
   bool get _canClock => (caps?.feature('clock') ?? false) && (caps?.view ?? false);
   void _openClock() => Navigator.push(context, MaterialPageRoute(builder: (_) => ClockPage(
-      client: client, serverName: widget.profile.name, canFix: caps?.clockFix ?? false, guard: _guard, onRevoked: _revoked)));
+      client: client, serverName: widget.profile.name, canFix: caps?.clockFix ?? false,
+      canServers: (caps?.clockServers ?? false) && (caps?.feature('clock_servers') ?? false), guard: _guard, onRevoked: _revoked)));
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
   void _openContainers([String? name]) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainersPage(openName: name,
       client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups,

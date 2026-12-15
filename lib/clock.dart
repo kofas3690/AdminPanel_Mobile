@@ -17,8 +17,11 @@ class ClockHealth {
   final String timezone, service, problem, title, hint;
   final int? rtcOffset; // seconds the clock is ahead of the hardware clock; negative: behind
   final int? sourcesUsable, sourcesTotal; // chrony's time servers
+  final List<String> servers; // the panel's own time servers, beside the system's (panel 7.9.36)
+  final List<ChronyServer> chrony; // chrony's time servers with how each is doing (panel 7.9.36)
   const ClockHealth({this.available = false, this.ntp = false, this.synced = false, this.now, this.timezone = '', this.service = '',
-      this.problem = '', this.title = '', this.hint = '', this.rtcOffset, this.sourcesUsable, this.sourcesTotal});
+      this.problem = '', this.title = '', this.hint = '', this.rtcOffset, this.sourcesUsable, this.sourcesTotal,
+      this.servers = const [], this.chrony = const []});
 
   static ClockHealth? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -40,8 +43,20 @@ class ClockHealth {
       rtcOffset: _int(d['rtc_offset']),
       sourcesUsable: ok ? u : null,
       sourcesTotal: ok ? t : null,
+      servers: [
+        if (d['servers'] is List)
+          for (final x in (d['servers'] as List).take(5))
+            if (x is String && isTimeServerName(x)) x,
+      ],
+      chrony: d['chrony'] is List ? (d['chrony'] as List).take(20).map(ChronyServer.tryParse).whereType<ChronyServer>().toList() : const [],
     );
   }
+
+  /// Time servers can be set (panel 7.9.36) only with chrony or systemd-timesyncd.
+  bool get serversSettable => available && (service == 'chrony' || service == 'systemd-timesyncd');
+
+  /// chrony is on but reaches none of its time servers: the case Time servers is for (NTS blocked).
+  bool get noneReached => service == 'chrony' && chrony.isNotEmpty && chrony.every((x) => !x.usable);
 
   bool get hasProblem => problem.isNotEmpty;
 
@@ -80,6 +95,73 @@ class ClockHealth {
 
   /// Setting the clock from the hardware clock is only offered (and only allowed by the server) while not synchronized.
   bool get fromRtcMakesSense => available && !synced;
+}
+
+/// A host name or an address as the panel takes it: lower case, digits, dots, colons and hyphens, not starting with a hyphen.
+bool isTimeServerName(String n) => n.isNotEmpty && n.length <= 253 && !n.startsWith('-') && RegExp(r'^[a-z0-9.:-]+$').hasMatch(n);
+
+/// "pool.ntp.org, time.google.com" or "pool.ntp.org time.google.com" -> the names, lower-cased; null when one is not a
+/// name, or there are more than 5.
+List<String>? parseTimeServers(String text) {
+  final names = <String>[];
+  for (final w in text.split(RegExp(r'[\s,;]+'))) {
+    final n = w.trim().toLowerCase();
+    if (n.isEmpty) continue;
+    if (!isTimeServerName(n)) return null;
+    if (!names.contains(n)) names.add(n);
+  }
+  return names.length > 5 ? null : names;
+}
+
+/// One of chrony's time servers (panel 7.9.36): its name or address, chrony's mark and that in words.
+class ChronyServer {
+  final String name, state, words;
+  const ChronyServer(this.name, this.state, this.words);
+  static const states = ['*', '+', '-', '?', 'x', '~'];
+
+  static ChronyServer? tryParse(Object? v) {
+    if (v is! Map) return null;
+    final n = _s(v['name'], 253), st = _s(v['state'], 2);
+    if (n.isEmpty || !states.contains(st)) return null;
+    final w = _s(v['words'], 40);
+    return ChronyServer(n, st, w.isNotEmpty ? w : _word(st));
+  }
+
+  static String _word(String st) => switch (st) {
+        '*' => 'in use', '+' => 'usable', '-' => 'usable, not chosen', '?' => 'not reached', 'x' => 'seems wrong', _ => 'too variable',
+      };
+
+  bool get inUse => state == '*';
+  bool get usable => state == '*' || state == '+' || state == '-';
+
+  /// ok | warn | muted
+  String get tone => usable ? 'ok' : state == '?' ? 'muted' : 'warn';
+}
+
+/// The answer to setting the time servers (panel 7.9.36).
+class ClockServersSet {
+  final List<String> servers;
+  final bool? reached; // a new server answered; null: cannot tell (systemd-timesyncd)
+  final ClockHealth clock;
+  const ClockServersSet(this.servers, this.reached, this.clock);
+
+  static ClockServersSet? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['servers'] is! List) return null;
+    final c = ClockHealth.tryParse({'ok': true, 'data': d['clock']});
+    if (c == null) return null;
+    final r = d['reached'];
+    return ClockServersSet([for (final x in (d['servers'] as List).take(5)) if (x is String && isTimeServerName(x)) x], r is bool ? r : null, c);
+  }
+
+  /// What the screen says after.
+  String get words => servers.isEmpty
+      ? 'Done. Only the system\'s own time servers are used now.'
+      : reached == true
+          ? (clock.synced ? 'Done. A new time server answered and the clock is synchronized.' : 'Done. A new time server answered; the clock will be synchronized shortly.')
+          : reached == false
+              ? 'Saved, but none of them answered yet. If it stays so, UDP port 123 out is blocked too.'
+              : 'Saved. Network time restarted with them.';
 }
 
 class ClockFixed {

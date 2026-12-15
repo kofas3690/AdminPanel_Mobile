@@ -1,0 +1,56 @@
+{
+ "body": {
+  "data": {
+   "available": true,
+   "chrony": [
+    {
+     "name": "1.2.3.4",
+     "state": "?",
+     "words": "not reached"
+    },
+    {
+     "name": "1.2.3.4",
+     "state": "?",
+     "words": "not reached"
+    },
+    {
+     "name": "1.2.3.4",
+     "state": "?",
+     "words": "not reached"
+    },
+    {
+     "name": "1.2.3.4",
+     "state": "?",
+     "words": "not reached"
+    },
+    {
+     "name": "1.2.3.4",
+     "state": "?",
+     "words": "not reached"
+    }
+   ],
+   "hint": "",
+   "now": 1797367272,
+   "ntp": true,
+   "problem": "",
+   "rtc_offset": 1,
+   "servers": [],
+   "service": "chrony",
+   "sources": {
+    "total": 5,
+    "usable": 0
+   },
+   "synced": false,
+   "timezone": "Africa/Accra",
+   "title": ""
+  },
+  "ok": true,
+  "request_id": "302a7245ee6644f89f6a1c6cab363d70",
+  "server_time": {
+   "epoch": 1797367272,
+   "iso": "2026-12-15T20:41:12Z"
+  }
+ },
+ "request_id_header": "302a7245ee6644f89f6a1c6cab363d70",
+ "status": 200
+}
