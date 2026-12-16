@@ -1,0 +1,75 @@
+{
+ "body": {
+  "data": {
+   "containers": [
+    {
+     "health": "",
+     "icon": null,
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "image": "lscr.io/linuxserver/jellyfin:latest",
+     "name": "jellyfin",
+     "open": [
+      {
+       "host": "",
+       "port": 8096,
+       "scheme": "http",
+       "vpn": false
+      }
+     ],
+     "ports": "0.0.0.0:8096->8096/tcp",
+     "project": "",
+     "schedule": null,
+     "state": "running",
+     "status": "Up 3 hours",
+     "update": "",
+     "vpn": []
+    },
+    {
+     "health": "",
+     "icon": null,
+     "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "image": "alpine:3.20",
+     "name": "nightly",
+     "open": [],
+     "ports": "",
+     "project": "",
+     "schedule": {
+      "calendar": "*-*-* 03:00:00",
+      "exit_code": null,
+      "last": "Tue 2026-12-15 03:00:00 UTC",
+      "last_ok": false,
+      "next": "Wed 2026-12-16 03:00:00 UTC",
+      "on": true,
+      "retries": 2,
+      "retry_at": "Tue 2026-12-15 03:35:00 UTC",
+      "retry_wait": 5,
+      "running": false,
+      "timed_out": true,
+      "timeout": 30
+     },
+     "state": "exited",
+     "status": "Exited (143) 30 minutes ago",
+     "update": "",
+     "vpn": []
+    }
+   ],
+   "counts": {
+    "running": 1,
+    "stopped": 1,
+    "unhealthy": 0
+   },
+   "error": "",
+   "installed": true,
+   "running": true,
+   "version": "27.3.1"
+  },
+  "ok": true,
+  "request_id": "9aa020e01dde485794f04721cb2fa62c",
+  "server_time": {
+   "epoch": 1797375972,
+   "iso": "2026-12-15T23:06:12Z"
+  }
+ },
+ "request_id_header": "9aa020e01dde485794f04721cb2fa62c",
+ "status": 200
+}

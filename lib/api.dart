@@ -297,6 +297,14 @@ class PanelClient {
 
   /// Change when a container runs ([schedule]: a systemd calendar time), or end its schedule ("off"); panel 7.9.27,
   /// administrators on a full phone.
+  /// A scheduled job's time limit (minutes, 0: none) and retries (panel 7.9.37); answers like [containerSchedule].
+  Future<ContainerScheduled> containerJobLimits(String id, {required int timeout, required int retries, required int retryWait, required String key}) async {
+    final o = ContainerScheduled.tryParse(await _send('POST', '$_v1/containers/${Uri.encodeComponent(id)}/joblimits',
+        headers: {'Idempotency-Key': key}, body: {'timeout': timeout, 'retries': retries, 'retry_wait': retryWait}, wait: const Duration(seconds: 100)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
   Future<ContainerScheduled> containerSchedule(String id, String schedule, String key) async {
     final o = ContainerScheduled.tryParse(await _send('POST', '$_v1/containers/${Uri.encodeComponent(id)}/schedule',
         headers: {'Idempotency-Key': key}, body: {'schedule': schedule}, wait: const Duration(seconds: 100)));

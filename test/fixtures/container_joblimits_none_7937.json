@@ -1,0 +1,54 @@
+{
+ "body": {
+  "data": {
+   "container": {
+    "health": "",
+    "icon": null,
+    "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "image": "alpine:3.20",
+    "name": "nightly",
+    "ports": "",
+    "project": "",
+    "schedule": {
+     "calendar": "*-*-* 03:00:00",
+     "exit_code": null,
+     "last": "Tue 2026-12-15 03:00:00 UTC",
+     "last_ok": false,
+     "next": "Wed 2026-12-16 03:00:00 UTC",
+     "on": true,
+     "retries": 0,
+     "retry_at": "",
+     "retry_wait": 0,
+     "running": false,
+     "timed_out": true,
+     "timeout": 0
+    },
+    "state": "exited",
+    "status": "Exited (143) 30 minutes ago",
+    "update": ""
+   },
+   "schedule": {
+    "calendar": "*-*-* 03:00:00",
+    "exit_code": null,
+    "last": "Tue 2026-12-15 03:00:00 UTC",
+    "last_ok": false,
+    "next": "Wed 2026-12-16 03:00:00 UTC",
+    "on": true,
+    "retries": 0,
+    "retry_at": "",
+    "retry_wait": 0,
+    "running": false,
+    "timed_out": true,
+    "timeout": 0
+   }
+  },
+  "ok": true,
+  "request_id": "505f64cb498e4ae08686616fa6c85137",
+  "server_time": {
+   "epoch": 1797375972,
+   "iso": "2026-12-15T23:06:12Z"
+  }
+ },
+ "request_id_header": "505f64cb498e4ae08686616fa6c85137",
+ "status": 200
+}

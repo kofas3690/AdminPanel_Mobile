@@ -65,16 +65,36 @@ class ContainerSchedule {
   final bool? lastOk; // null before the first run
   final bool running, on;
   final int? exitCode;
-  const ContainerSchedule(this.calendar, {this.next = '', this.last = '', this.lastOk, this.running = false, this.on = true, this.exitCode});
+  // panel 7.9.37 (the web's Time limit and retries, 7.9.34): minutes (0: none), tries after a failed run, minutes between
+  // them, whether the last run was stopped by its time limit, and when a booked retry starts (systemd's words, or empty)
+  final int timeout, retries, retryWait;
+  final bool timedOut;
+  final String retryAt;
+  const ContainerSchedule(this.calendar, {this.next = '', this.last = '', this.lastOk, this.running = false, this.on = true, this.exitCode,
+      this.timeout = 0, this.retries = 0, this.retryWait = 0, this.timedOut = false, this.retryAt = ''});
 
   static ContainerSchedule? tryParse(Object? j) {
     if (j is! Map) return null;
     final cal = _s(j['calendar'], 100).trim();
     if (cal.isEmpty) return null;
     final lo = j['last_ok'];
+    int n(Object? v, int hi) => v is int && v >= 0 && v <= hi ? v : 0;
+    final retries = n(j['retries'], 3);
     return ContainerSchedule(cal, next: _s(j['next'], 60), last: _s(j['last'], 60), lastOk: lo is bool ? lo : null,
-        running: j['running'] == true, on: j['on'] != false, exitCode: _int(j['exit_code']));
+        running: j['running'] == true, on: j['on'] != false, exitCode: _int(j['exit_code']),
+        timeout: n(j['timeout'], 1440), retries: retries, retryWait: retries > 0 ? n(j['retry_wait'], 120) : 0,
+        timedOut: j['timed_out'] == true && lo == false, retryAt: retries > 0 ? _s(j['retry_at'], 60) : '');
   }
+
+  /// "30 min", "2 h", "1 h 30 min", or "none".
+  String get timeoutWords => timeout == 0 ? 'none' : minutesWords(timeout);
+
+  /// "2 tries, 5 min apart", "1 try, 5 min after", or "none".
+  String get retriesWords => retries == 0
+      ? 'none'
+      : retries == 1
+          ? '1 try, ${minutesWords(retryWait)} after a failed run'
+          : '$retries tries, ${minutesWords(retryWait)} apart';
 
   /// "every day at 03:00" for the usual shapes the Run form makes, else systemd's own words.
   String get words => scheduleWords(calendar);
@@ -82,10 +102,22 @@ class ContainerSchedule {
   /// How the last run ended, in words, or empty before the first run.
   String get lastWords {
     if (last.isEmpty) return '';
-    final how = lastOk == null ? '' : lastOk! ? ' (ok)' : exitCode != null ? ' (failed, exit code $exitCode)' : ' (failed)';
+    final how = lastOk == null ? '' : lastOk! ? ' (ok)' : timedOut ? ' (timed out: stopped, it took too long)' : exitCode != null ? ' (failed, exit code $exitCode)' : ' (failed)';
     return '$last$how';
   }
 }
+
+/// Minutes in words: "45 min", "2 h", "1 h 30 min", "1 day".
+String minutesWords(int m) {
+  if (m < 60) return '$m min';
+  if (m == 1440) return '1 day';
+  final h = m ~/ 60, r = m % 60;
+  return r == 0 ? '$h h' : '$h h $r min';
+}
+
+/// The choices the web's Run form offers (7.9.34): time limits in minutes (0: none), and minutes between retries.
+const jobTimeouts = [0, 5, 15, 30, 60, 120, 240, 480, 1440];
+const jobRetryWaits = [1, 5, 15, 30, 60, 120];
 
 /// A systemd calendar time in words, for the shapes the panel's Run form makes; anything else as it is.
 String scheduleWords(String cal) {
@@ -511,6 +543,12 @@ class RecreateJob {
 
   bool get running => status == 'running';
   bool get ok => status == 'done';
+
+  /// Its log without a line that only repeats [error], which is shown above it (app 0.63.0: a refusal was shown twice).
+  List<String> get logLines {
+    final e = error.trim();
+    return ok || running || e.isEmpty ? lines : [for (final l in lines) if (l.trim() != e) l];
+  }
 }
 
 /// The job a Recreate started, or null.
@@ -540,11 +578,14 @@ class JobRun {
 
   bool get failed => status == 'failed';
 
+  /// Stopped by the job's time limit (panel 7.9.34).
+  bool get timedOut => status == 'failed' && reason == 'timeout';
+
   /// "Failed (code 2)", "Ended well", "Running now", "Not known".
   String get resultWords => switch (status) {
         'running' => 'Running now',
         'ok' => 'Ended well',
-        'failed' => 'Failed${exitCode != null && exitCode != 0 ? ' (code $exitCode)' : signal.isNotEmpty ? ' (stopped by $signal)' : reason.isNotEmpty ? ' ($reason)' : ''}',
+        'failed' => timedOut ? 'Timed out (stopped: it took too long)' : 'Failed${exitCode != null && exitCode != 0 ? ' (code $exitCode)' : signal.isNotEmpty ? ' (stopped by $signal)' : reason.isNotEmpty ? ' ($reason)' : ''}',
         _ => 'Not known',
       };
 

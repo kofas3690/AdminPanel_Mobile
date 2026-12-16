@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Time limit and retries (0.63.0, needs panel 7.9.37)
+A container on a schedule shows its time limit and retries in its Schedule section, says **Timed out** when a run was stopped for taking too long (there and in its Runs), and says when a booked retry starts. An administrator on a full phone can change them with **Time limit and retries**. Details: `docs/release-v0.63.0.md`.
+
 ## Time servers (0.62.0, needs panel 7.9.36)
 The Clock screen lists the server's time servers (with chrony), each with how it is doing. When none is reached, usually because the network blocks the secure NTS servers (TCP port 4460), an administrator on a full phone can press **Add pool.ntp.org** or choose up to 5 time servers of their own, used beside the system's own, and later go **Back to the system's own**. Details: `docs/release-v0.62.0.md`.
 

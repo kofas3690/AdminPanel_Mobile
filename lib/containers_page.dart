@@ -24,12 +24,13 @@ class ContainersPage extends StatefulWidget {
   final bool hasHistory, canSchedule; // panel 7.9.27: the History section; change or end a schedule (administrators on a full phone)
   final bool canRecreate; // panel 7.9.28: Recreate with the newest image (administrators on a full phone)
   final bool hasRuns; // panel 7.9.30: the runs of a container on a schedule
+  final bool canLimits; // panel 7.9.37: a job's time limit and retries (administrators on a full phone)
   final String? openName; // open this container's screen once the list is loaded (a tapped container_job_failed alert)
   final bool hasUpdateAll, canUpdateAll; // panel 7.9.33: Update all, and may this phone start it
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
-      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.openName,
+      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.canLimits = false, this.openName,
       this.hasUpdateAll = false, this.canUpdateAll = false});
   @override
   State<ContainersPage> createState() => _ContainersPageState();
@@ -80,7 +81,7 @@ class _ContainersPageState extends State<ContainersPage> {
 
   void _open(ContainerRow r) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerPage(
       client: widget.client, serverName: widget.serverName, id: r.id, first: r, canAct: widget.canAct, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked,
-      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule, canRecreate: widget.canRecreate, hasRuns: widget.hasRuns)))
+      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule, canRecreate: widget.canRecreate, hasRuns: widget.hasRuns, canLimits: widget.canLimits)))
       .then((_) => _load(quiet: true));
 
   @override
@@ -253,10 +254,11 @@ class ContainerPage extends StatefulWidget {
   final bool hasHistory, canSchedule; // panel 7.9.27
   final bool canRecreate; // panel 7.9.28
   final bool hasRuns; // panel 7.9.30
+  final bool canLimits; // panel 7.9.37
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainerPage({super.key, required this.client, required this.serverName, required this.id, this.first, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
-      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false});
+      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.canLimits = false});
   @override
   State<ContainerPage> createState() => _ContainerPageState();
 }
@@ -458,6 +460,93 @@ class _ContainerPageState extends State<ContainerPage> {
     }
   }
 
+  /// A job's time limit and retries (panel 7.9.37; Time limit and retries on the web).
+  Future<void> _limits() async {
+    final x = d, sc = d?.schedule;
+    if (x == null || sc == null) return;
+    final picked = await _pickLimits(sc);
+    if (picked == null || !mounted) return;
+    final (t, r, w) = picked;
+    if (t == sc.timeout && r == sc.retries && (r == 0 || w == sc.retryWait)) { setState(() => done = 'The time limit and retries are unchanged.'); return; }
+    final none = t == 0 && r == 0;
+    final ok = await confirmAction(context, widget.guard, ConfirmSpec(
+      title: none ? 'No time limit or retries for ${x.name}?' : 'Change the time limit and retries of ${x.name}?',
+      action: 'Change',
+      authReason: 'Change the time limit and retries of ${x.name} on ${widget.serverName}',
+      needs: (c) => c.containerSchedule,
+      impacts: [
+        t == 0 ? 'A run may take as long as it needs.' : 'A run that takes longer than ${minutesWords(t)} is stopped and counts as failed.',
+        r == 0 ? 'A failed run is not tried again; the alert comes at once.' : 'A failed run is tried again up to $r time${r == 1 ? '' : 's'}, ${minutesWords(w)} apart; the alert waits for the last try.',
+        if (sc.running) 'The run going on now keeps the limit it started with.',
+      ],
+    ));
+    if (!ok || !mounted) return;
+    final k = 'limits:$t:$r:$w';
+    setState(() { busy = 'limits'; done = null; error = null; });
+    final key = _keys[k] ??= newIdempotencyKey();
+    try {
+      final res = await widget.client.containerJobLimits(id, timeout: t, retries: r, retryWait: w, key: key);
+      _keys.remove(k);
+      final s2 = res.schedule;
+      if (mounted) setState(() => done = s2 == null ? 'Saved.' : 'Time limit: ${s2.timeoutWords}. Retries: ${s2.retriesWords}.');
+      await _load();
+    } on ApiError catch (e) {
+      if (e.status != 0) _keys.remove(k);
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() => error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => error = 'Could not reach the server.');
+    } finally {
+      if (mounted) setState(() => busy = null);
+    }
+  }
+
+  /// The web Run form's choices: a time limit (none to 1 day), 0 to 3 retries, and minutes between them.
+  Future<(int, int, int)?> _pickLimits(ContainerSchedule sc) async {
+    var t = jobTimeouts.contains(sc.timeout) ? sc.timeout : 0;
+    var r = sc.retries;
+    var w = jobRetryWaits.contains(sc.retryWait) ? sc.retryWait : 5;
+    final extraT = sc.timeout > 0 && !jobTimeouts.contains(sc.timeout) ? sc.timeout : null; // a limit set some other way stays a choice
+    if (extraT != null) t = extraT;
+    return showModalBottomSheet<(int, int, int)>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setS) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Time limit and retries', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('A run that takes longer than its time limit is stopped and counts as failed. A failed run can be tried again; the alert waits for the last try.',
+              style: TextStyle(color: ctx.c.muted, fontSize: 13)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<int>(
+            initialValue: t, decoration: const InputDecoration(labelText: 'Time limit'),
+            items: [
+              for (final m in [...jobTimeouts, ?extraT]) DropdownMenuItem(value: m, child: Text(m == 0 ? 'None' : minutesWords(m))),
+            ],
+            onChanged: (v) => setS(() => t = v ?? t)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<int>(
+            initialValue: r, decoration: const InputDecoration(labelText: 'Retries after a failed run'),
+            items: [for (final n in const [0, 1, 2, 3]) DropdownMenuItem(value: n, child: Text(n == 0 ? 'None' : n == 1 ? '1 try' : '$n tries'))],
+            onChanged: (v) => setS(() => r = v ?? r)),
+          if (r > 0) ...[
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              initialValue: w, decoration: const InputDecoration(labelText: 'Wait between tries'),
+              items: [for (final m in jobRetryWaits) DropdownMenuItem(value: m, child: Text(minutesWords(m)))],
+              onChanged: (v) => setS(() => w = v ?? w)),
+          ],
+          const SizedBox(height: 14),
+          Row(children: [
+            const Spacer(),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: () => Navigator.pop(ctx, (t, r, r > 0 ? w : 5)), child: const Text('Next')),
+          ]),
+        ]),
+      ),
+    ));
+  }
+
   /// The same choices as the web's Run form: every hour, every day at, every week on, or a systemd calendar time.
   Future<String?> _pickSchedule(String current) async {
     const days = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 'Sun': 'Sunday'};
@@ -590,8 +679,8 @@ class _ContainerPageState extends State<ContainerPage> {
             ]),
             if (!job!.running && !job!.ok && job!.error.isNotEmpty)
               Padding(padding: const EdgeInsets.only(top: 6), child: Text(job!.error, style: TextStyle(color: c.bad, fontSize: 12.5))),
-            if (job!.lines.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: SelectableText(
-                (job!.lines.length > 12 ? job!.lines.sublist(job!.lines.length - 12) : job!.lines).join('\n'),
+            if (job!.logLines.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: SelectableText(
+                (job!.logLines.length > 12 ? job!.logLines.sublist(job!.logLines.length - 12) : job!.logLines).join('\n'),
                 style: TextStyle(color: c.muted, fontFamily: 'monospace', fontSize: 11.5, height: 1.35))),
           ]))),
           if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Notice(error!)),
@@ -661,8 +750,17 @@ class _ContainerPageState extends State<ContainerPage> {
                 ('Now', sc.running ? 'doing its run' : 'waiting for its next run'),
                 ('Next run', sc.next.isEmpty ? (sc.on ? 'not planned' : 'its timer is off') : sc.next),
                 ('Last run', sc.lastWords.isEmpty ? 'not yet' : sc.lastWords),
+                if (sc.timeout > 0 || sc.retries > 0 || widget.canLimits) ...[
+                  ('Time limit', sc.timeoutWords),
+                  ('Retries', sc.retriesWords),
+                ],
+                if (sc.retryAt.isNotEmpty && !sc.running) ('Next try', sc.retryAt),
               ]),
-              if (sc.lastOk == false) Padding(padding: const EdgeInsets.only(top: 8), child: Text('The last run failed: its log below says why.', style: TextStyle(color: c.warn, fontSize: 12.5))),
+              if (sc.lastOk == false) Padding(padding: const EdgeInsets.only(top: 8), child: Text(
+                  sc.timedOut
+                      ? 'The last run took longer than its time limit of ${sc.timeoutWords}, so it was stopped.${sc.retryAt.isNotEmpty ? ' It will be tried again.' : ''}'
+                      : 'The last run failed: its log below says why.${sc.retryAt.isNotEmpty ? ' It will be tried again.' : ''}',
+                  style: TextStyle(color: c.warn, fontSize: 12.5))),
               if (widget.canSchedule && x?.schedule != null) Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
                 Expanded(child: OutlinedButton.icon(
                     onPressed: busy != null ? null : () => _schedule(end: false),
@@ -674,6 +772,10 @@ class _ContainerPageState extends State<ContainerPage> {
                     style: OutlinedButton.styleFrom(foregroundColor: c.bad),
                     icon: const Icon(Icons.event_busy_rounded), label: const Text('End schedule'))),
               ])),
+              if (widget.canLimits && x?.schedule != null) Padding(padding: const EdgeInsets.only(top: 8), child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                  onPressed: busy != null ? null : _limits,
+                  icon: _spin('limits', Icons.timer_outlined),
+                  label: const Text('Time limit and retries')))),
             ])),
           ],
           if (x != null && x.schedule != null && widget.hasRuns) ...[   // panel 7.9.30: the web's Runs tab
