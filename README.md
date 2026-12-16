@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Recreate says what blocks it (0.64.0, needs panel 7.9.38)
+When a container cannot be recreated from the panel (it has devices, or uses the host's processes, say), its screen says so in place of the Recreate button, before anything is pressed. Details: `docs/release-v0.64.0.md`.
+
 ## Time limit and retries (0.63.0, needs panel 7.9.37)
 A container on a schedule shows its time limit and retries in its Schedule section, says **Timed out** when a run was stopped for taking too long (there and in its Runs), and says when a booked retry starts. An administrator on a full phone can change them with **Time limit and retries**. Details: `docs/release-v0.63.0.md`.
 

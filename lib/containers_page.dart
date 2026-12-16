@@ -664,8 +664,10 @@ class _ContainerPageState extends State<ContainerPage> {
             ])),
           ])),
           if (x != null && x.update != null && x.update!.waiting) Padding(padding: const EdgeInsets.only(top: 12),   // panel 6.80.0
-              child: Notice(updateHint(x.update!.status, project: x.composeProject, canRecreate: widget.canRecreate), color: c.warn)),
-          if (x != null && widget.canRecreate && x.composeProject.isEmpty) Padding(padding: const EdgeInsets.only(top: 12),   // panel 7.9.28
+              child: Notice(updateHint(x.update!.status, project: x.composeProject, canRecreate: widget.canRecreate, blocked: x.recreateBlocked.isNotEmpty), color: c.warn)),
+          if (x != null && widget.canRecreate && x.composeProject.isEmpty && x.recreateBlocked.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12),   // panel 7.9.38
+              child: Notice(x.recreateBlockedWords, color: c.muted)),
+          if (x != null && widget.canRecreate && x.composeProject.isEmpty && x.recreateBlocked.isEmpty) Padding(padding: const EdgeInsets.only(top: 12),   // panel 7.9.28
               child: SizedBox(width: double.infinity, child: (x.update?.waiting ?? false)
                   ? FilledButton.icon(onPressed: busy != null ? null : _recreate, icon: _spin('recreate', Icons.system_update_alt_rounded), label: const Text('Recreate with the newer image'))
                   : OutlinedButton.icon(onPressed: busy != null ? null : _recreate, icon: _spin('recreate', Icons.autorenew_rounded), label: const Text('Recreate with the newest image')))),

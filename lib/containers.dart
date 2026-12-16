@@ -17,9 +17,10 @@ final _vpnRe = RegExp(r'^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$');
 bool isImageUpdateEvent(String type) => type == 'image_update';
 
 /// What to do about a newer image, in words. [canRecreate]: this phone can Recreate it (panel 7.9.28, administrators).
-String updateHint(String status, {String project = '', bool canRecreate = false}) {
+String updateHint(String status, {String project = '', bool canRecreate = false, bool blocked = false}) {
   final how = project.isNotEmpty
       ? 'Update its stack ($project) on the Stacks screen or the web panel'
+      : blocked ? 'It has to be recreated on the command line (see below)'
       : canRecreate ? 'Recreate it below' : 'Recreate it on the web panel (its page, Recreate)';
   return status == 'downloaded'
       ? 'A newer version of its image is downloaded already, but it still runs the old one. $how.'
@@ -305,11 +306,12 @@ class ContainerDetail {
   final ContainerUpdate? update;
   final List<OpenLink> open; // panel 7.9.25
   final ContainerSchedule? schedule; // panel 7.9.27
+  final List<String> recreateBlocked; // panel 7.9.38: what Recreate would refuse ("devices"...), said before it is pressed
   const ContainerDetail({required this.id, this.name = '', this.image = '', this.created = '', this.user = '', this.networkMode = '',
       this.restartPolicy = '', this.composeProject = '', this.icon, this.command = const [], this.envNames = const [], this.status = '',
       this.started = '', this.finished = '', this.error = '', this.health = '', this.exitCode, this.restarts, this.memoryLimit, this.sizeRw,
       this.oomKilled = false, this.privileged = false, this.cpus = 0, this.ports = const [], this.networks = const [], this.mounts = const [],
-      this.labels = 0, this.update, this.open = const [], this.schedule});
+      this.labels = 0, this.update, this.open = const [], this.schedule, this.recreateBlocked = const []});
 
   static ContainerDetail? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -336,11 +338,17 @@ class ContainerDetail {
       networks: [for (final n in maps(d['networks'])) ContainerNet(_s(n['name'], 100), _s(n['ip'], 60), _s(n['gateway'], 60), _s(n['mac'], 30))],
       open: OpenLink.parse(d['open']),
       schedule: ContainerSchedule.tryParse(d['schedule']),
+      recreateBlocked: [for (final x in strings(d['recreate_blocked'], 120, 10)) if (x.trim().isNotEmpty) x.trim()],
       mounts: [for (final m in maps(d['mounts'])) ContainerMount(_s(m['type'], 20), _s(m['name'], 100), _s(m['source'], 300), _s(m['destination'], 300), m['rw'] == true)],
     );
   }
 
   bool get running => status == 'running';
+
+  /// Why Recreate cannot be used from the panel (panel 7.9.38), or '' when it can.
+  String get recreateBlockedWords => recreateBlocked.isEmpty
+      ? ''
+      : 'It cannot be recreated from the panel, because it has ${recreateBlocked.join('; ')}. Recreate it on the command line (or with Compose) instead.';
 
   /// The ports that are published, each once (Docker lists IPv4 and IPv6 separately).
   List<String> get portWords {

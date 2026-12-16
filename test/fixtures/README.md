@@ -65,3 +65,5 @@ Update all (panel 7.9.33): `container_update_all_none_7933` (before any run), `c
 Time servers (panel 7.9.36): `clock_unreached_7936` (chrony reaches none of its 5 servers, none of the panel's own), `clock_servers_7936` (pool.ntp.org and time.google.com set, one answered, synchronized) and `clock_servers_clear_7936` (back to the system's own). From `mobileclock.py` with stand-ins for timedatectl, chronyc and the root helper (`tests/test_clock_v1.py`).
 
 Time limit and retries (panel 7.9.37): `containers_joblimits_7937` (a job with a 30 min limit and 2 retries, its last run timed out and a retry booked), `container_joblimits_set_7937` (60 min, 3 tries 15 min apart), `container_joblimits_none_7937` (none) and `container_runs_timeout_7937` (a run stopped by its time limit, reason `timeout`). From `mobilecontainers.py` with a stand-in for the Docker helper (`tests/test_mobile_job_limits.py`).
+
+Recreate blocked (panel 7.9.38): `container_recreate_blocked_7938` (a container whose devices and use of the host's processes Recreate cannot carry over). From `mobilecontainers.py` with a stand-in for the Docker helper (`tests/test_recreate_blocked.py`).

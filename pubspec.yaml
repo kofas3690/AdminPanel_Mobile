@@ -1,7 +1,7 @@
 name: adminpanel_mobile
 description: Companion app for AdminPanel - monitor your server and do the everyday actions from your phone.
 publish_to: none
-version: 0.63.0+100
+version: 0.64.0+101
 
 environment:
   sdk: ">=3.10.0 <4.0.0"

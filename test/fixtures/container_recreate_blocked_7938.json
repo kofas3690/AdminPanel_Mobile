@@ -1,0 +1,49 @@
+{
+ "body": {
+  "data": {
+   "command": [
+    "/init"
+   ],
+   "compose_project": "",
+   "cpus": 0,
+   "created": "2026-12-01T10:00:00Z",
+   "env_names": [
+    "PUID"
+   ],
+   "icon": null,
+   "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "image": "lscr.io/linuxserver/jellyfin:latest",
+   "labels": 0,
+   "memory_limit": 0,
+   "mounts": [],
+   "name": "jellyfin",
+   "network_mode": "bridge",
+   "networks": [],
+   "open": [],
+   "ports": [],
+   "privileged": false,
+   "recreate_blocked": [
+    "devices",
+    "the host's processes"
+   ],
+   "restart_policy": "unless-stopped",
+   "restarts": 0,
+   "schedule": null,
+   "size_rw": 0,
+   "state": {
+    "started": "2026-12-16T09:00:00Z",
+    "status": "running"
+   },
+   "update": null,
+   "user": ""
+  },
+  "ok": true,
+  "request_id": "bea511b3ab8a4670b86a6494a9ca4f8c",
+  "server_time": {
+   "epoch": 1797440380,
+   "iso": "2026-12-16T16:59:40Z"
+  }
+ },
+ "request_id_header": "bea511b3ab8a4670b86a6494a9ca4f8c",
+ "status": 200
+}
