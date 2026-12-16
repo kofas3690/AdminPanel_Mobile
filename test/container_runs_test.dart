@@ -24,7 +24,7 @@ void main() {
 
   test('how a failed run is said, and a run whose end is not known', () {
     expect(const JobRun('x', 'failed', signal: 'KILL').resultWords, 'Failed (stopped by KILL)');
-    expect(const JobRun('x', 'failed', reason: 'timeout').resultWords, 'Failed (timeout)');
+    expect(const JobRun('x', 'failed', reason: 'timeout').resultWords, 'Timed out (stopped: it took too long)'); // 0.63.0
     expect(const JobRun('x', 'failed').resultWords, 'Failed');
     expect(const JobRun('x', 'unknown').resultWords, 'Not known');
     expect(const JobRun('x', 'unknown').tone, 'muted');
