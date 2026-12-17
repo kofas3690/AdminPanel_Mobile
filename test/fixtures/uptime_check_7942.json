@@ -1,0 +1,52 @@
+{
+ "body": {
+  "data": {
+   "avg24": 0.2,
+   "beats": [
+    [
+     1797523312,
+     false,
+     null
+    ],
+    [
+     1797523372,
+     false,
+     null
+    ],
+    [
+     1797523432,
+     false,
+     null
+    ],
+    [
+     1797523913,
+     true,
+     0.2
+    ]
+   ],
+   "cert_left": null,
+   "id": "bbbbbbbbbbb2",
+   "interval": 60,
+   "kind": "tcp",
+   "last": 1797523913,
+   "ms": 0.2,
+   "msg": "Port 36897 is open",
+   "name": "Postgres",
+   "paused": false,
+   "since": 1797523913,
+   "status": "up",
+   "target": "127.0.0.1:36897",
+   "up24": 25.0,
+   "up30d": 25.0,
+   "up7d": 25.0
+  },
+  "ok": true,
+  "request_id": "589af8dbb9d44b08b33960702888c8c0",
+  "server_time": {
+   "epoch": 1797523913,
+   "iso": "2026-12-17T16:11:53Z"
+  }
+ },
+ "request_id_header": "589af8dbb9d44b08b33960702888c8c0",
+ "status": 200
+}

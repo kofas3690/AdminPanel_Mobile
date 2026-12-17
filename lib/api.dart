@@ -16,6 +16,7 @@ import 'apt_busy.dart';
 import 'release_notes.dart';
 import 'fleet_schedule.dart';
 import 'clock.dart';
+import 'uptime.dart';
 import 'containers.dart';
 import 'stacks.dart';
 import 'templates.dart';
@@ -237,6 +238,38 @@ class PanelClient {
   }
 
   /// The server's clock (panel 6.66.0). Looking only; an older panel answers 404.
+  /// Uptime monitors (panel 7.9.42).
+  Future<UptimeList> uptime() async {
+    final o = UptimeList.tryParse(await _send('GET', '$_v1/uptime'));
+    if (o == null) throw const ApiError(0, 'The panel sent monitors this app does not understand.');
+    return o;
+  }
+
+  Future<Monitor> uptimeOne(String id) async {
+    final o = Monitor.tryParse(envelopeData(await _send('GET', '$_v1/uptime/${Uri.encodeComponent(id)}')));
+    if (o == null) throw const ApiError(0, 'The panel sent a monitor this app does not understand.');
+    return o;
+  }
+
+  Future<UptimeHistory> uptimeHistory(String id, String range) async {
+    final o = UptimeHistory.tryParse(await _send('GET', '$_v1/uptime/${Uri.encodeComponent(id)}/history?rng=${Uri.encodeQueryComponent(range)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent a history this app does not understand.');
+    return o;
+  }
+
+  /// Pause or resume a monitor, or check it now (administrators on a full phone); answers the monitor as it is after.
+  Future<Monitor> uptimePause(String id, bool paused, String key) async {
+    final o = Monitor.tryParse(envelopeData(await _send('POST', '$_v1/uptime/${Uri.encodeComponent(id)}/pause', headers: {'Idempotency-Key': key}, body: {'paused': paused})));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  Future<Monitor> uptimeCheck(String id, String key) async {
+    final o = Monitor.tryParse(envelopeData(await _send('POST', '$_v1/uptime/${Uri.encodeComponent(id)}/check', headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 60))));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
   Future<ClockHealth> clock() async {
     final o = ClockHealth.tryParse(await _send('GET', '$_v1/clock'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the clock this app does not understand.');

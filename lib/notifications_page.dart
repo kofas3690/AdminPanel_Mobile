@@ -5,6 +5,7 @@ import 'notify.dart';
 import 'ui.dart';
 import 'vpn.dart' show isVpnEvent;
 import 'clock.dart' show isClockEvent, isFleetClockEvent;
+import 'uptime.dart' show isUptimeEvent;
 import 'containers.dart' show isImageUpdateEvent;
 import 'stacks.dart' show isContainerEvent;
 import 'version.dart';
@@ -103,6 +104,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded,
         final t when isVpnEvent(t) => Icons.vpn_lock_rounded,
         final t when isImageUpdateEvent(t) => Icons.upgrade_rounded, // panel 6.80.0: a container's image has a newer version
+        final t when isUptimeEvent(t) => Icons.monitor_heart_rounded, // panel 7.9.42: a monitor is down, or its certificate expires soon
         final t when isContainerEvent(t) => Icons.view_in_ar_rounded, // panel 6.84.0 and 6.88.0: a container in trouble, an automatic update
         _ => Icons.notifications_rounded,
       };

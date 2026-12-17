@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Uptime (0.65.0, needs panel 7.9.42)
+**More, Uptime** shows the server's uptime monitors (websites, ports, ping, containers and services): which are up, down or failing, each one's uptime over 24 hours and its last checks as a bar. Tap one for its uptime over 7 and 30 days, its response time over 1 hour to 30 days, and its certificate. Administrators on a full phone can check now, pause and resume. A notification that a monitor is down opens it. Details: `docs/release-v0.65.0.md`.
+
 ## Recreate says what blocks it (0.64.0, needs panel 7.9.38)
 When a container cannot be recreated from the panel (it has devices, or uses the host's processes, say), its screen says so in place of the Recreate button, before anything is pressed. Details: `docs/release-v0.64.0.md`.
 

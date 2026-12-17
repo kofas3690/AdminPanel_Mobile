@@ -17,6 +17,7 @@ import 'fleet_page.dart';
 import 'freespace_page.dart';
 import 'clock.dart' show isClockEvent;
 import 'clock_page.dart';
+import 'uptime_page.dart';
 import 'health.dart';
 import 'health_page.dart';
 import 'more_page.dart';
@@ -166,6 +167,9 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openClock() => Navigator.push(context, MaterialPageRoute(builder: (_) => ClockPage(
       client: client, serverName: widget.profile.name, canFix: caps?.clockFix ?? false,
       canServers: (caps?.clockServers ?? false) && (caps?.feature('clock_servers') ?? false), guard: _guard, onRevoked: _revoked)));
+  bool get _canUptime => (caps?.feature('uptime') ?? false) && (caps?.view ?? false); // panel 7.9.42
+  void _openUptime([String? id]) => Navigator.push(context, MaterialPageRoute(builder: (_) => UptimePage(
+      client: client, serverName: widget.profile.name, canManage: caps?.uptimeManage ?? false, guard: _guard, onRevoked: _revoked, openId: id)));
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
   void _openContainers([String? name]) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainersPage(openName: name,
       client: client, serverName: widget.profile.name, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups,
@@ -260,6 +264,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canDisks) _openDisks();
       case 'clock':
         if (_canClock) _openClock();
+      case 'uptime': // panel 7.9.42: a monitor is down, or its certificate expires soon; straight to that monitor
+        if (_canUptime) _openUptime('${e.params['id'] ?? e.targetName ?? ''}');
       case 'containers': // panel 6.80.0: a container's image has a newer version (6.84.0, 6.88.0: a container in trouble, an automatic update)
         if (_canContainers) _openContainers(e.type == 'container_job_failed' ? e.targetName : null); // panel 7.9.29: straight to the job and its runs
       case 'stacks': // panel 6.89.0
@@ -377,6 +383,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canStacks) MoreItem(Icons.layers_rounded, 'Stacks', 'Compose stacks: deploy, update, take down', _openStacks, color: context.c.brand),
         if (_canTemplates) MoreItem(Icons.add_box_rounded, 'App templates', 'Start an app, or make it a stack', _openTemplates, color: context.c.brand),
         if (_canDisks) MoreItem(Icons.storage_rounded, 'Disk health', 'SMART health, temperature and wear of each disk', _openDisks, color: context.c.ok),
+        if (_canUptime) MoreItem(Icons.monitor_heart_outlined, 'Uptime', 'Websites, ports and services: up or down', _openUptime, color: context.c.ok),
         if (_canClock) MoreItem(Icons.schedule_rounded, 'Clock', 'Is the time right? Sign-in codes need it', _openClock, color: context.c.brand),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),
         if (_canVpn) MoreItem(Icons.vpn_lock_rounded, 'VPN', 'Devices and servers on the Quick VPN', _openVpn, color: context.c.ok),

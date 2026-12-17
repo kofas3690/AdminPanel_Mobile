@@ -67,3 +67,5 @@ Time servers (panel 7.9.36): `clock_unreached_7936` (chrony reaches none of its 
 Time limit and retries (panel 7.9.37): `containers_joblimits_7937` (a job with a 30 min limit and 2 retries, its last run timed out and a retry booked), `container_joblimits_set_7937` (60 min, 3 tries 15 min apart), `container_joblimits_none_7937` (none) and `container_runs_timeout_7937` (a run stopped by its time limit, reason `timeout`). From `mobilecontainers.py` with a stand-in for the Docker helper (`tests/test_mobile_job_limits.py`).
 
 Recreate blocked (panel 7.9.38): `container_recreate_blocked_7938` (a container whose devices and use of the host's processes Recreate cannot carry over). From `mobilecontainers.py` with a stand-in for the Docker helper (`tests/test_recreate_blocked.py`).
+
+Uptime (panel 7.9.42): `uptime_list_7942` (a website up for 55 checks, a TCP port down after 3, one paused and never checked), `uptime_one_7942`, `uptime_history_7942` (24 hours in 6-minute buckets), `uptime_pause_7942` and `uptime_check_7942` (the port checked again, now open). From `mobileuptime.py` with real checks against a small web server (`tests/test_mobile_uptime.py`).

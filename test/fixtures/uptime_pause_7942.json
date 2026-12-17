@@ -1,0 +1,47 @@
+{
+ "body": {
+  "data": {
+   "avg24": null,
+   "beats": [
+    [
+     1797523312,
+     false,
+     null
+    ],
+    [
+     1797523372,
+     false,
+     null
+    ],
+    [
+     1797523432,
+     false,
+     null
+    ]
+   ],
+   "cert_left": null,
+   "id": "bbbbbbbbbbb2",
+   "interval": 60,
+   "kind": "tcp",
+   "last": null,
+   "ms": null,
+   "msg": "",
+   "name": "Postgres",
+   "paused": true,
+   "since": null,
+   "status": "paused",
+   "target": "127.0.0.1:48759",
+   "up24": 0.0,
+   "up30d": 0.0,
+   "up7d": 0.0
+  },
+  "ok": true,
+  "request_id": "b8c904d1366f4976bab32c8a8d84ae28",
+  "server_time": {
+   "epoch": 1797523913,
+   "iso": "2026-12-17T16:11:53Z"
+  }
+ },
+ "request_id_header": "b8c904d1366f4976bab32c8a8d84ae28",
+ "status": 200
+}
