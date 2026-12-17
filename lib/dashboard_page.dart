@@ -238,7 +238,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _openPerformance([String? metric]) => Navigator.push(context, MaterialPageRoute(builder: (_) => PerformancePage(
         client: client, serverId: widget.profile.id, serverName: widget.profile.name, cache: widget.manager.cache,
-        onRevoked: _revoked, initialMetric: metric == null || metric.isEmpty ? null : metric)));
+        onRevoked: _revoked, initialMetric: metric == null || metric.isEmpty ? null : metric,
+        dashboard: caps?.feature('metrics_dashboard') ?? false)));
 
   /// An alert opened from the list: go to the screen it is about (the panel checks the rights again on every action).
   void _openEvent(AppEvent e) {

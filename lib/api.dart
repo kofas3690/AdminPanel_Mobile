@@ -689,8 +689,17 @@ class PanelClient {
   Future<void> cancelBackup(String key) => _send('POST', '$_b/cancel', headers: {'Idempotency-Key': key});
 
   /// [range] is 1h, 6h, 24h or 7d. Returns the decoded answer untouched, so the caller can keep it as the offline copy.
-  Future<dynamic> metricsHistory(String range) =>
-      _send('GET', '/api/mobile/v1/metrics/history?range=${Uri.encodeQueryComponent(range)}');
+  /// With [start] and [end] (panel clock), a zoomed window instead of the range (panel 7.9.45).
+  Future<dynamic> metricsHistory(String range, {int? start, int? end}) =>
+      _send('GET', '/api/mobile/v1/metrics/history?${_window(range, start, end)}');
+
+  /// The response time of every Uptime monitor that has one, over the same range or window (panel 7.9.45).
+  Future<dynamic> metricsMonitors(String range, {int? start, int? end}) =>
+      _send('GET', '/api/mobile/v1/metrics/monitors?${_window(range, start, end)}');
+
+  static String _window(String range, int? start, int? end) => start != null && end != null
+      ? 'start=$start&end=$end'
+      : 'range=${Uri.encodeQueryComponent(range)}';
 
   /// Newest first; with [after] it is oldest first and only newer events (what the background check uses).
   Future<NotificationPage> notifications({String severity = '', String type = '', bool unread = false, int? after, String? cursor, bool forMe = false, int limit = 50}) async {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'models.dart';
 
 /// The performance history of one server (panel 6.6.0, contract section 11). Everything here is tolerant:
@@ -8,8 +9,12 @@ const metricKeys = ['cpu', 'mem', 'disk', 'load', 'temp'];
 const metricTitles = {'cpu': 'CPU', 'mem': 'Memory', 'disk': 'Disk usage', 'load': 'Load average', 'temp': 'Temperature'};
 const metricChipTitles = {'cpu': 'CPU', 'mem': 'Memory', 'disk': 'Disk', 'load': 'Load', 'temp': 'Temperature'};
 const historyRanges = ['1h', '6h', '24h', '7d'];
-const rangeLabels = {'1h': '1 h', '6h': '6 h', '24h': '24 h', '7d': '7 d'};
-const rangeSeconds = {'1h': 3600, '6h': 21600, '24h': 86400, '7d': 604800};
+const dashboardRanges = ['1h', '6h', '24h', '7d', '30d']; // panel 7.9.45 (features.metrics_dashboard)
+const rangeLabels = {'1h': '1 h', '6h': '6 h', '24h': '24 h', '7d': '7 d', '30d': '30 d'};
+const rangeSeconds = {'1h': 3600, '6h': 21600, '24h': 86400, '7d': 604800, '30d': 2592000};
+const netKeys = ['rx', 'tx']; // network down and up, bytes a second (panel 7.9.45)
+const dataKeys = [...metricKeys, ...netKeys];
+const minZoomSeconds = 600; // the panel refuses a shorter window
 const maxHistoryPoints = 1000; // the panel sends at most 241; this only bounds a misbehaving server
 
 double? _num(Object? v) => v is num && v.isFinite ? v.toDouble() : null;
@@ -64,6 +69,7 @@ class MetricsHistory {
   });
 
   bool get isEmpty => points.isEmpty;
+  bool get hasNet => has('rx') || has('tx'); // panel 7.9.45
   bool has(String k) => (available[k] ?? false) && summary[k] != null;
 
   static MetricsHistory? tryParse(Object? json) {
@@ -78,7 +84,7 @@ class MetricsHistory {
         if (p is! Map || p['t'] is! num) continue;
         if (pts.length >= maxHistoryPoints) break;
         pts.add(MetricPoint(
-          _int(p['t']), {for (final k in metricKeys) k: _num(p[k])},
+          _int(p['t']), {for (final k in dataKeys) k: _num(p[k])},
           cpuPeak: _num(p['cpu_peak']),
           errors: p['errors'] is List ? [for (final e in p['errors'] as List) if (e is String) e] : const [],
         ));
@@ -88,7 +94,7 @@ class MetricsHistory {
     final sum = <String, MetricStat>{};
     final s = d['summary'];
     if (s is Map) {
-      for (final k in metricKeys) {
+      for (final k in dataKeys) {
         final m = s[k];
         if (m is! Map) continue;
         final mn = _num(m['min']), av = _num(m['avg']), mx = _num(m['max']);
@@ -113,8 +119,8 @@ class MetricsHistory {
     return MetricsHistory(
       range: d['range'] is String ? d['range'] as String : '', from: from, to: to, step: step, serverNow: _int(st['epoch']),
       points: pts, summary: sum,
-      available: {for (final k in metricKeys) k: av is Map ? av[k] == true : sum.containsKey(k)},
-      current: {for (final k in metricKeys) k: cur is Map ? _num(cur[k]) : null},
+      available: {for (final k in dataKeys) k: av is Map ? av[k] == true : sum.containsKey(k)},
+      current: {for (final k in dataKeys) k: cur is Map ? _num(cur[k]) : null},
       sampleAt: cur is Map && cur['sample_at'] is num ? _int(cur['sample_at']) : null,
       currentAge: cur is Map && cur['age_seconds'] is num ? _int(cur['age_seconds']) : null,
       cores: host['cores'] is num ? _int(host['cores']) : null,
@@ -172,9 +178,24 @@ class MetricsHistory {
   int? clockSkew(int phoneEpoch) => serverNow > 0 ? serverNow - phoneEpoch : null;
 }
 
+/// Bytes a second, as people read them: 820 B/s, 14 KB/s, 3.2 MB/s.
+String fmtRate(double? v) {
+  if (v == null) return 'n/a';
+  const units = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
+  var x = v.abs(), i = 0;
+  while (x >= 1000 && i < units.length - 1) { x /= 1000; i++; }
+  return '${x.toStringAsFixed(x < 10 && i > 0 ? 1 : 0)} ${units[i]}';
+}
+
 String fmtMetric(String k, double? v) {
   if (v == null) return 'n/a';
   switch (k) {
+    case 'rx':
+    case 'tx':
+    case 'net':
+      return fmtRate(v);
+    case 'ms':
+      return v >= 1000 ? '${(v / 1000).toStringAsFixed(1)} s' : '${v.round()} ms';
     case 'load':
       return v.toStringAsFixed(2);
     case 'temp':
@@ -192,10 +213,82 @@ String metricFromLink(String? name) {
 
 const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/// The label under a chart: a clock time for ranges up to a day, a weekday and date for a week.
-String axisLabel(String range, DateTime t) => range == '7d'
-    ? '${_wd[t.weekday - 1]} ${t.day}'
-    : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+const _mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// The label under a chart: a clock time for ranges up to a day, a weekday and date for a week, a date for a month.
+String axisLabel(String range, DateTime t) => range == '30d'
+    ? '${t.day} ${_mo[t.month - 1]}'
+    : range == '7d'
+        ? '${_wd[t.weekday - 1]} ${t.day}'
+        : _hm(t);
+
+/// The same for any span of seconds (a zoomed window).
+String axisLabelSpan(int span, DateTime t) => axisLabel(span > 10 * 86400 ? '30d' : span > 2 * 86400 ? '7d' : '24h', t);
+
+/// One moment, for the value under a finger: the time, and the day too when the span is longer than a day.
+String momentLabel(int span, DateTime t) => span > 86400 ? '${_wd[t.weekday - 1]} ${t.day} ${_hm(t)}' : _hm(t);
+
+/// The response time of one Uptime monitor over a range or window (panel 7.9.45, contract section 43).
+class MonitorSeries {
+  final String id, name, kind, status;
+  final List<MetricPoint> points; // values: 'ms' (null when no check passed), 'ok' (share of checks that passed, 0 to 1)
+  const MonitorSeries(this.id, this.name, this.kind, this.status, this.points);
+
+  List<List<MetricPoint>> segments(int step) {
+    final out = <List<MetricPoint>>[];
+    var cur = <MetricPoint>[];
+    MetricPoint? prev;
+    for (final p in points) {
+      if (p['ms'] == null || (prev != null && p.t - prev.t > 2 * step)) { if (cur.isNotEmpty) out.add(cur); cur = <MetricPoint>[]; }
+      if (p['ms'] != null) cur.add(p);
+      prev = p;
+    }
+    if (cur.isNotEmpty) out.add(cur);
+    return out;
+  }
+
+  /// Buckets in which a check failed: (start, share failed).
+  List<(int, double)> failures() => [for (final p in points) if ((p['ok'] ?? 1) < 1) (p.t, 1 - (p['ok'] ?? 1))];
+
+  MetricStat? get stat {
+    final v = [for (final p in points) if (p['ms'] != null) p['ms']!];
+    if (v.isEmpty) return null;
+    return MetricStat(v.reduce(math.min), v.reduce((a, b) => a + b) / v.length, v.reduce(math.max), v.length);
+  }
+
+  double? get uptime {
+    if (points.isEmpty) return null;
+    return points.map((p) => p['ok'] ?? 0).reduce((a, b) => a + b) / points.length * 100;
+  }
+}
+
+class MonitorSeriesList {
+  final int from, to, step;
+  final List<MonitorSeries> monitors;
+  const MonitorSeriesList(this.from, this.to, this.step, this.monitors);
+
+  static MonitorSeriesList? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['monitors'] is! List) return null;
+    final out = <MonitorSeries>[];
+    for (final m in d['monitors'] as List) {
+      if (m is! Map || m['id'] is! String) continue;
+      final pts = <MetricPoint>[];
+      if (m['points'] is List) {
+        for (final p in m['points'] as List) {
+          if (p is! List || p.length < 3 || p[0] is! num) continue;
+          if (pts.length >= maxHistoryPoints) break;
+          pts.add(MetricPoint(_int(p[0]), {'ok': _num(p[1]), 'ms': _num(p[2])}));
+        }
+      }
+      pts.sort((a, b) => a.t.compareTo(b.t));
+      out.add(MonitorSeries(m['id'] as String, m['name'] is String ? m['name'] as String : '', m['kind'] is String ? m['kind'] as String : '',
+          m['status'] is String ? m['status'] as String : '', pts));
+    }
+    return MonitorSeriesList(_int(d['from']), _int(d['to']), math.max(60, _int(d['step_seconds'])), out);
+  }
+}
 
 class CachedHistory {
   final MetricsHistory history;

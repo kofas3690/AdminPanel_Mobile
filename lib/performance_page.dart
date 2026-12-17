@@ -9,6 +9,8 @@ import 'ui.dart';
 int _nowSec() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
 /// CPU, memory, disk, load and temperature over 1 h, 6 h, 24 h or 7 d, drawn from what the panel recorded.
+/// With panel 7.9.45 (features.metrics_dashboard) it is the web Dashboard on the phone: also 30 d, network down and
+/// up, the Uptime monitors' response times, and double-tap to zoom into a stretch (fetched as a window, not cached).
 /// Rules this screen keeps: it never implies fresh data when the panel is unreachable (saved data is labelled with
 /// its age and the chart greys out after the last real reading), a missing reading is "unavailable" rather than 0,
 /// and gaps in the recording stay gaps.
@@ -18,7 +20,8 @@ class PerformancePage extends StatefulWidget {
   final HistoryCache cache;
   final Future<void> Function() onRevoked; // the panel said 401
   final String? initialMetric; // from an alert such as "Disk 91%"
-  const PerformancePage({super.key, required this.client, required this.serverId, required this.serverName, required this.cache, required this.onRevoked, this.initialMetric});
+  final bool dashboard; // panel 7.9.45: 30 d, zoom, network, monitors
+  const PerformancePage({super.key, required this.client, required this.serverId, required this.serverName, required this.cache, required this.onRevoked, this.initialMetric, this.dashboard = false});
   @override
   State<PerformancePage> createState() => _PerformancePageState();
 }
@@ -34,30 +37,34 @@ class _PerformancePageState extends State<PerformancePage> {
   int? selected; // chosen time (panel clock), shared by all charts
   Timer? timer;
   int seq = 0; // only the newest request may change the screen
+  List<int>? zoom; // [start, end] on the panel clock while zoomed (panel 7.9.45)
+  MonitorSeriesList? mons; // the monitors' response times (panel 7.9.45)
+  int _tapT = 0; // where the first tap of a double-tap landed (panel clock)
 
   @override
   void initState() {
     super.initState();
     _load();
-    timer = Timer.periodic(const Duration(seconds: 60), (_) => _load(quiet: true));
+    timer = Timer.periodic(const Duration(seconds: 60), (_) { if (zoom == null) _load(quiet: true); });
   }
 
   @override
   void dispose() { timer?.cancel(); seq++; super.dispose(); }
 
   Future<void> _load({bool quiet = false}) async {
-    final my = ++seq, r = range;
+    final my = ++seq, r = range, z = zoom;
     if (!quiet && mounted) setState(() => loading = true);
-    if (h == null) {
+    if (widget.dashboard) _loadMonitors(my, r, z);
+    if (h == null && z == null) {
       final c = await widget.cache.load(widget.serverId, r); // something to look at while the panel answers, labelled as saved
       if (!mounted || my != seq) return;
       if (c != null && h == null) setState(() { h = c.history; savedAt = c.savedAt; });
     }
     try {
-      final raw = await widget.client.metricsHistory(r);
+      final raw = await widget.client.metricsHistory(r, start: z?[0], end: z?[1]);
       final parsed = MetricsHistory.tryParse(raw);
       if (parsed == null) throw const ApiError(0, 'The panel sent a history this app does not understand.');
-      await widget.cache.save(widget.serverId, r, raw);
+      if (z == null) await widget.cache.save(widget.serverId, r, raw);
       if (!mounted || my != seq) return;
       setState(() { h = parsed; savedAt = null; fetchedAt = _nowSec(); error = null; loading = false; });
     } on ApiError catch (e) {
@@ -70,11 +77,70 @@ class _PerformancePageState extends State<PerformancePage> {
     }
   }
 
+  Future<void> _loadMonitors(int my, String r, List<int>? z) async {
+    try {
+      final m = MonitorSeriesList.tryParse(await widget.client.metricsMonitors(r, start: z?[0], end: z?[1]));
+      if (!mounted || my != seq || m == null) return;
+      setState(() => mons = m);
+    } catch (_) {} // the monitors are extra: the metrics say what went wrong
+  }
+
   void _setRange(String r) {
-    if (r == range) return;
+    if (r == range && zoom == null) return;
     seq++;
-    setState(() { range = r; h = null; savedAt = null; fetchedAt = null; error = null; selected = null; loading = true; });
+    setState(() { range = r; zoom = null; mons = null; h = null; savedAt = null; fetchedAt = null; error = null; selected = null; loading = true; });
     _load();
+  }
+
+  /// The time the charts span: the zoomed window, or the range ending now.
+  (int, int) _span(MetricsHistory d) {
+    final z = zoom;
+    if (z != null) return (z[0], z[1]);
+    final end = d.to + _behind;
+    return (end - (rangeSeconds[range] ?? (d.to - d.from)), end);
+  }
+
+  int get _panelNow => (h?.serverNow ?? 0) > 0 ? h!.serverNow + (_nowSec() - (fetchedAt ?? _nowSec())) : _nowSec();
+
+  void _setZoom(List<int>? z) {
+    seq++;
+    setState(() { zoom = z; selected = null; error = null; loading = true; if (z != null) savedAt = null; });
+    _load();
+  }
+
+  /// Double-tap: a quarter of what is shown, centred on that moment, 10 minutes at least.
+  void _zoomAt(int t) {
+    final d = h;
+    if (d == null || !widget.dashboard || savedAt != null) return;
+    final (a, b) = _span(d);
+    final span = math.max(minZoomSeconds, (b - a) ~/ 4);
+    if (span >= b - a && zoom != null) return; // already as close as it goes
+    var s = t - span ~/ 2, e = s + span;
+    final now = _panelNow;
+    if (e > now) { s -= e - now; e = now; }
+    _setZoom([s, e]);
+  }
+
+  void _zoomOut() {
+    final z = zoom, d = h;
+    if (z == null || d == null) return;
+    final span = (z[1] - z[0]) * 2, full = rangeSeconds[range] ?? span;
+    if (span >= full) { _setZoom(null); return; }
+    final now = _panelNow;
+    var s = (z[0] + z[1]) ~/ 2 - span ~/ 2, e = s + span;
+    if (e > now) { s -= e - now; e = now; }
+    _setZoom([s, e]);
+  }
+
+  /// The point nearest [t] that has [k], if one is close enough to be the same moment.
+  static MetricPoint? _near(List<MetricPoint> pts, String k, int? t, int step) {
+    if (t == null) return null;
+    MetricPoint? best;
+    for (final p in pts) {
+      if (p[k] == null) continue;
+      if (best == null || (p.t - t).abs() < (best.t - t).abs()) best = p;
+    }
+    return best != null && (best.t - t).abs() <= step ? best : null;
   }
 
   Color _color(String k) => switch (k) {
@@ -125,19 +191,18 @@ class _PerformancePageState extends State<PerformancePage> {
       ])));
     }
     final th = d.thresholds[k];
-    final sel = selected == null ? null : d.points.where((p) => p.t == selected).cast<MetricPoint?>().firstWhere((_) => true, orElse: () => null);
+    final sel = _near(d.points, k, selected, d.step);
     final selV = sel?[k];
     final growth = k == 'disk' ? d.perDay('disk') : null;
     final peakLv = d.level(k, stat.max);
-    final end = d.to + _behind;
-    final start = end - (rangeSeconds[range] ?? (d.to - d.from));
+    final (start, end) = _span(d);
     final last = d.lastTime(k);
-    final summary = '$title, $range. Average ${fmtMetric(k, stat.avg)}, lowest ${fmtMetric(k, stat.min)}, highest ${fmtMetric(k, stat.max)}.';
+    final summary = '$title, ${_whenWords()}. Average ${fmtMetric(k, stat.avg)}, lowest ${fmtMetric(k, stat.min)}, highest ${fmtMetric(k, stat.max)}.';
     return Padding(padding: const EdgeInsets.only(bottom: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(child: Text(title, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15.5))),
         if (selV != null)
-          Pill('${axisLabel(range == '7d' ? '24h' : range, DateTime.fromMillisecondsSinceEpoch(sel!.t * 1000))}  ${fmtMetric(k, selV)}', context.c.brand)
+          Pill('${momentLabel(end - start, DateTime.fromMillisecondsSinceEpoch(sel!.t * 1000))}  ${fmtMetric(k, selV)}', context.c.brand)
         else ...[
           Pill('avg ${fmtMetric(k, stat.avg)}', context.c.brand),
           const SizedBox(width: 6),
@@ -159,43 +224,142 @@ class _PerformancePageState extends State<PerformancePage> {
             warn: th?.warning, crit: th?.critical, grid: context.c.border, text: context.c.muted, warnColor: context.c.warn, critColor: context.c.bad,
             tailFrom: last, selected: selected, maxLoad: stat.max, minTemp: stat.min, maxTemp: stat.max,
           );
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (t) => _pick(d, k, t.localPosition.dx, box.maxWidth, start, end),
-            onHorizontalDragUpdate: (t) => _pick(d, k, t.localPosition.dx, box.maxWidth, start, end),
-            child: CustomPaint(size: Size(box.maxWidth, box.maxHeight), painter: painter),
-          );
+          return _touch(d.points, k, d.step, box.maxWidth, start, end, CustomPaint(size: Size(box.maxWidth, box.maxHeight), painter: painter));
         })),
       ),
-      Padding(padding: const EdgeInsets.only(top: 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        for (var i = 0; i < 4; i++)
-          Text(axisLabel(range, DateTime.fromMillisecondsSinceEpoch((start + (end - start) * i ~/ 3) * 1000)), style: TextStyle(color: context.c.muted, fontSize: 11)),
-      ])),
+      _axis(start, end),
     ])));
   }
 
-  void _pick(MetricsHistory d, String k, double dx, double width, int start, int end) {
-    const left = _ChartPainter.leftPad;
-    final w = math.max(1.0, width - left);
-    final t = start + ((dx - left) / w).clamp(0.0, 1.0) * (end - start);
-    MetricPoint? best;
-    for (final p in d.points) {
-      if (p[k] == null) continue;
-      if (best == null || (p.t - t).abs() < (best.t - t).abs()) best = p;
+  /// Touch a chart to read it (every chart shows that moment); double-tap to zoom in there (panel 7.9.45).
+  Widget _touch(List<MetricPoint> pts, String k, int step, double width, int start, int end, Widget child) {
+    int at(double dx) {
+      const left = _ChartPainter.leftPad;
+      final w = math.max(1.0, width - left);
+      return (start + ((dx - left) / w).clamp(0.0, 1.0) * (end - start)).round();
     }
-    if (best != null && (best.t - t).abs() <= 3 * d.step) setState(() => selected = best!.t);
+    void pick(double dx) {
+      final t = at(dx);
+      MetricPoint? best;
+      for (final p in pts) {
+        if (p[k] == null) continue;
+        if (best == null || (p.t - t).abs() < (best.t - t).abs()) best = p;
+      }
+      if (best != null && (best.t - t).abs() <= 3 * step) setState(() => selected = best!.t);
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (t) => pick(t.localPosition.dx),
+      onHorizontalDragUpdate: (t) => pick(t.localPosition.dx),
+      onDoubleTapDown: widget.dashboard ? (t) => _tapT = at(t.localPosition.dx) : null,
+      onDoubleTap: widget.dashboard ? () => _zoomAt(_tapT) : null,
+      child: child,
+    );
   }
+
+  Widget _axis(int start, int end) => Padding(padding: const EdgeInsets.only(top: 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        for (var i = 0; i < 4; i++)
+          Text(zoom == null ? axisLabel(range, DateTime.fromMillisecondsSinceEpoch((start + (end - start) * i ~/ 3) * 1000))
+              : axisLabelSpan(end - start, DateTime.fromMillisecondsSinceEpoch((start + (end - start) * i ~/ 3) * 1000)),
+              style: TextStyle(color: context.c.muted, fontSize: 11)),
+      ]));
+
+  String _whenWords() {
+    final z = zoom;
+    if (z == null) return 'last ${rangeLabels[range]}';
+    final a = DateTime.fromMillisecondsSinceEpoch(z[0] * 1000), b = DateTime.fromMillisecondsSinceEpoch(z[1] * 1000);
+    return '${momentLabel(z[1] - z[0] > 3600 ? 90000 : 0, a)} to ${momentLabel(z[1] - z[0] > 3600 ? 90000 : 0, b)}';
+  }
+
+  /// Network down and up on one chart (panel 7.9.45).
+  Widget _netCard(MetricsHistory d) {
+    final (start, end) = _span(d);
+    final rx = d.summary['rx'], tx = d.summary['tx'];
+    final sel = _near(d.points, 'rx', selected, d.step) ?? _near(d.points, 'tx', selected, d.step);
+    final top = math.max(rx?.max ?? 0, tx?.max ?? 0);
+    final down = context.c.brand, up = const Color(0xFF7C3AED);
+    final last = [d.lastTime('rx'), d.lastTime('tx')].whereType<int>().fold<int?>(null, (a, b) => a == null || b > a ? b : a);
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text('Network', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15.5))),
+        if (sel != null)
+          Pill('${momentLabel(end - start, DateTime.fromMillisecondsSinceEpoch(sel.t * 1000))}  ↓${fmtRate(sel['rx'])} ↑${fmtRate(sel['tx'])}', context.c.brand)
+        else
+          Pill('peak ↓${fmtRate(rx?.max)}', context.c.muted),
+      ]),
+      Padding(padding: const EdgeInsets.only(top: 4), child: Text.rich(TextSpan(style: TextStyle(color: context.c.muted, fontSize: 12), children: [
+        TextSpan(text: '● ', style: TextStyle(color: down)), TextSpan(text: 'down, average ${fmtRate(rx?.avg)}    '),
+        TextSpan(text: '● ', style: TextStyle(color: up)), TextSpan(text: 'up, average ${fmtRate(tx?.avg)}'),
+      ]))),
+      const SizedBox(height: 8),
+      Semantics(
+        label: 'Network, ${_whenWords()}. Down: average ${fmtRate(rx?.avg)}, highest ${fmtRate(rx?.max)}. Up: average ${fmtRate(tx?.avg)}, highest ${fmtRate(tx?.max)}.',
+        container: true, excludeSemantics: true,
+        child: SizedBox(height: 92, child: LayoutBuilder(builder: (context, box) => _touch(d.points, 'rx', d.step, box.maxWidth, start, end, CustomPaint(
+          size: Size(box.maxWidth, box.maxHeight),
+          painter: _ChartPainter(segments: d.segments('rx'), segments2: d.segments('tx'), color2: up, tMin: start, tMax: end, kind: 'net', color: down, step: d.step,
+              grid: context.c.border, text: context.c.muted, warnColor: context.c.warn, critColor: context.c.bad, tailFrom: last, selected: selected, maxLoad: top),
+        )))),
+      ),
+      _axis(start, end),
+    ])));
+  }
+
+  /// One Uptime monitor's response time, failed checks in red (panel 7.9.45).
+  Widget _monCard(MonitorSeries m, int step, int start, int end) {
+    final st = m.stat, up = m.uptime;
+    final sel = _near(m.points, 'ms', selected, step);
+    final down = m.status == 'down';
+    final last = m.points.isEmpty ? null : m.points.last.t;
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text(m.name, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15.5))),
+        if (sel != null)
+          Pill('${momentLabel(end - start, DateTime.fromMillisecondsSinceEpoch(sel.t * 1000))}  ${fmtMetric('ms', sel['ms'])}', context.c.brand)
+        else ...[
+          if (st != null) Pill('avg ${fmtMetric('ms', st.avg)}', context.c.brand),
+          const SizedBox(width: 6),
+          Pill(down ? 'down' : m.status == 'paused' ? 'paused' : up == null ? 'no checks' : '${up >= 99.95 ? '100' : up.toStringAsFixed(up >= 99 ? 2 : 1)}% up', down ? context.c.bad : context.c.muted),
+        ],
+      ]),
+      Padding(padding: const EdgeInsets.only(top: 4), child: Text('${m.kind == 'http' ? 'Website' : m.kind == 'tcp' ? 'TCP port' : 'Ping'} response time. Red: checks that failed.',
+          style: TextStyle(color: context.c.muted, fontSize: 12))),
+      const SizedBox(height: 8),
+      if (st == null && m.failures().isEmpty)
+        Text('No checks in this time.', style: TextStyle(color: context.c.muted, fontSize: 12.5))
+      else
+        Semantics(
+          label: '${m.name} response time, ${_whenWords()}. ${st == null ? 'No check passed.' : 'Average ${fmtMetric('ms', st.avg)}, highest ${fmtMetric('ms', st.max)}.'} ${m.failures().length} stretches with failed checks.',
+          container: true, excludeSemantics: true,
+          child: SizedBox(height: 80, child: LayoutBuilder(builder: (context, box) => _touch(m.points, 'ms', step, box.maxWidth, start, end, CustomPaint(
+            size: Size(box.maxWidth, box.maxHeight),
+            painter: _ChartPainter(segments: m.segments(step), tMin: start, tMax: end, kind: 'ms', color: const Color(0xFF0891B2), step: step,
+                grid: context.c.border, text: context.c.muted, warnColor: context.c.warn, critColor: context.c.bad, tailFrom: last, selected: selected,
+                maxLoad: st?.max ?? 100, downs: m.failures()),
+          )))),
+        ),
+      _axis(start, end),
+    ])));
+  }
+
+  Widget _zoomBar() => Padding(padding: const EdgeInsets.only(bottom: 10), child: Panel(padding: const EdgeInsets.fromLTRB(14, 10, 10, 10), child: Row(children: [
+        Icon(Icons.zoom_in_rounded, color: context.c.brand, size: 20),
+        const SizedBox(width: 8),
+        Expanded(child: Text(_whenWords(), style: TextStyle(color: context.c.ink, fontSize: 13.5, fontWeight: FontWeight.w600))),
+        TextButton(onPressed: _zoomOut, child: const Text('Zoom out')),
+        TextButton(onPressed: () => _setZoom(null), child: const Text('Back')),
+      ])));
 
   Widget _table(MetricsHistory d) => Panel(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Summary for the last ${rangeLabels[range]}', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700)),
+          Text(zoom == null ? 'Summary for the last ${rangeLabels[range]}' : 'Summary, ${_whenWords()}', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Table(columnWidths: const {0: FlexColumnWidth(1.6)}, children: [
             TableRow(children: [for (final x in ['', 'Lowest', 'Average', 'Highest']) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(x, textAlign: x.isEmpty ? TextAlign.start : TextAlign.end, style: TextStyle(color: context.c.muted, fontSize: 12, fontWeight: FontWeight.w600)))]),
-            for (final k in metricKeys)
+            for (final k in [...metricKeys, if (d.hasNet) ...netKeys])
               TableRow(children: [
-                Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(metricChipTitles[k]!, style: TextStyle(color: context.c.ink, fontSize: 13.5))),
+                Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(k == 'rx' ? 'Network down' : k == 'tx' ? 'Network up' : metricChipTitles[k]!, style: TextStyle(color: context.c.ink, fontSize: 13.5))),
                 for (final v in [d.summary[k]?.min, d.summary[k]?.avg, d.summary[k]?.max])
                   Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(d.summary[k] == null ? 'unavailable' : fmtMetric(k, v), textAlign: TextAlign.end, style: TextStyle(color: d.summary[k] == null ? context.c.muted : context.c.ink, fontSize: 13.5))),
               ]),
@@ -218,7 +382,10 @@ class _PerformancePageState extends State<PerformancePage> {
   @override
   Widget build(BuildContext context) {
     final d = h;
-    final shown = metric == 'all' ? metricKeys : [metric];
+    final shown = metric == 'all' ? metricKeys : metricKeys.contains(metric) ? [metric] : const <String>[];
+    final ms = mons?.monitors ?? const <MonitorSeries>[];
+    final showNet = d != null && d.hasNet && (metric == 'all' || metric == 'net');
+    final showMons = d != null && ms.isNotEmpty && (metric == 'all' || metric == 'mon');
     return Scaffold(
       appBar: plainBar(),
       body: RefreshIndicator(
@@ -227,16 +394,21 @@ class _PerformancePageState extends State<PerformancePage> {
           PageHeading('Performance', subtitle: widget.serverName),
           SegmentedButton<String>(
             showSelectedIcon: false,
-            segments: [for (final r in historyRanges) ButtonSegment(value: r, label: Text(rangeLabels[r]!))],
-            selected: {range},
-            onSelectionChanged: (s) => _setRange(s.first),
+            segments: [for (final r in widget.dashboard ? dashboardRanges : historyRanges) ButtonSegment(value: r, label: Text(rangeLabels[r]!))],
+            selected: zoom == null ? {range} : const <String>{},
+            emptySelectionAllowed: true,
+            onSelectionChanged: (s) => _setRange(s.isEmpty ? range : s.first),
           ),
+          if (widget.dashboard && zoom == null)
+            Padding(padding: const EdgeInsets.only(top: 6), child: Text('Touch a chart to read every chart at that moment; double-tap to zoom in.',
+                style: TextStyle(color: context.c.muted, fontSize: 12))),
           const SizedBox(height: 12),
+          if (zoom != null) _zoomBar(),
           _banner(),
           SizedBox(height: 40, child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final k in ['all', ...metricKeys])
+            for (final k in ['all', ...metricKeys, if (d != null && d.hasNet) 'net', if (ms.isNotEmpty) 'mon'])
               Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-                label: Text(k == 'all' ? 'All' : metricChipTitles[k]!), selected: metric == k, onSelected: (_) => setState(() => metric = k))),
+                label: Text(k == 'all' ? 'All' : k == 'net' ? 'Network' : k == 'mon' ? 'Monitors' : metricChipTitles[k]!), selected: metric == k, onSelected: (_) => setState(() => metric = k))),
           ])),
           const SizedBox(height: 8),
           if (d == null && loading) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
@@ -253,6 +425,10 @@ class _PerformancePageState extends State<PerformancePage> {
             ])),
           if (d != null && !d.isEmpty) ...[
             for (final k in shown) _card(k, d),
+            if (showNet) _netCard(d),
+            if (showMons) ...[
+              for (final m in ms) _monCard(m, mons!.step, _span(d).$1, _span(d).$2),
+            ],
             if (metric == 'all') _table(d),
             _notes(d),
           ],
@@ -268,19 +444,26 @@ class _ChartPainter extends CustomPainter {
   final int tMin, tMax, step;
   final String kind;
   final Color color, grid, text, warnColor, critColor;
-  final double? warn, crit, maxLoad, minTemp, maxTemp;
+  final double? warn, crit, maxLoad, minTemp, maxTemp; // maxLoad: the top for load, network and response time
   final int? tailFrom, selected;
+  final List<List<MetricPoint>> segments2; // a second line (network up), drawn in color2
+  final Color? color2;
+  final List<(int, double)> downs; // buckets with failed checks: (start, share failed), drawn red behind the line
 
   _ChartPainter({
     required this.segments, required this.tMin, required this.tMax, required this.kind, required this.color, required this.step,
     required this.grid, required this.text, required this.warnColor, required this.critColor, this.warn, this.crit,
-    this.tailFrom, this.selected, this.maxLoad, this.minTemp, this.maxTemp,
+    this.tailFrom, this.selected, this.maxLoad, this.minTemp, this.maxTemp, this.segments2 = const [], this.color2, this.downs = const [],
   });
 
   (double, double) get _y {
     switch (kind) {
       case 'load':
         return (0, math.max(1.0, (maxLoad ?? 1) * 1.15));
+      case 'net':
+        return (0, math.max(1000.0, (maxLoad ?? 1000) * 1.15));
+      case 'ms':
+        return (0, math.max(10.0, (maxLoad ?? 10) * 1.15));
       case 'temp':
         final lo = ((minTemp ?? 30) - 5).floorToDouble(), hi = ((maxTemp ?? 60) + 5).ceilToDouble();
         return (lo, hi <= lo ? lo + 10 : hi);
@@ -306,6 +489,10 @@ class _ChartPainter extends CustomPainter {
       tp.paint(canvas, Offset(0, (yy - tp.height / 2).clamp(0.0, size.height - tp.height)));
     }
 
+    for (final (t, share) in downs) {
+      canvas.drawRect(Rect.fromLTRB(x(t), top, math.max(x(t) + 2, x(t + step)), top + h), Paint()..color = critColor.withAlpha((60 + 140 * share).round()));
+    }
+
     // After the last real reading nothing is known: grey it out so old data never looks current.
     final from = tailFrom;
     if (from != null && tMax - from > 3 * step) {
@@ -323,33 +510,48 @@ class _ChartPainter extends CustomPainter {
     if (warn != null) dashed(warn!, warnColor);
     if (crit != null) dashed(crit!, critColor);
 
-    final line = Paint()..color = color..strokeWidth = 2..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round;
-    final fill = Paint()..color = color.withAlpha(36)..style = PaintingStyle.fill;
-    for (final seg in segments) {
-      if (seg.length == 1) {
-        canvas.drawCircle(Offset(x(seg.first.t), y(seg.first[kind]!)), 2.6, Paint()..color = color);
-        continue;
+    // the value each line draws: network is rx then tx, everything else its own key
+    final k1 = kind == 'net' ? 'rx' : kind;
+    void lines(List<List<MetricPoint>> segs, String k, Color c, bool area) {
+      final line = Paint()..color = c..strokeWidth = 2..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round;
+      final fill = Paint()..color = c.withAlpha(36)..style = PaintingStyle.fill;
+      for (final seg in segs) {
+        if (seg.length == 1) {
+          canvas.drawCircle(Offset(x(seg.first.t), y(seg.first[k]!)), 2.6, Paint()..color = c);
+          continue;
+        }
+        final path = Path()..moveTo(x(seg.first.t), y(seg.first[k]!));
+        for (final p in seg.skip(1)) { path.lineTo(x(p.t), y(p[k]!)); }
+        if (area) {
+          final a = Path.from(path)..lineTo(x(seg.last.t), top + h)..lineTo(x(seg.first.t), top + h)..close();
+          canvas.drawPath(a, fill);
+        }
+        canvas.drawPath(path, line);
       }
-      final path = Path()..moveTo(x(seg.first.t), y(seg.first[kind]!));
-      for (final p in seg.skip(1)) { path.lineTo(x(p.t), y(p[kind]!)); }
-      final area = Path.from(path)..lineTo(x(seg.last.t), top + h)..lineTo(x(seg.first.t), top + h)..close();
-      canvas.drawPath(area, fill);
-      canvas.drawPath(path, line);
     }
+    lines(segments, k1, color, true);
+    if (segments2.isNotEmpty) lines(segments2, 'tx', color2 ?? color, false);
 
+    // the shared crosshair: at the chosen moment on every chart, with a dot on this chart's nearest reading
     final s = selected;
-    if (s != null) {
+    if (s != null && s >= tMin - step && s <= tMax + step) {
       final sx = x(s);
       canvas.drawLine(Offset(sx, top), Offset(sx, top + h), Paint()..color = text..strokeWidth = 1);
-      for (final seg in segments) {
-        for (final p in seg) {
-          if (p.t == s) canvas.drawCircle(Offset(sx, y(p[kind]!)), 4, Paint()..color = color);
+      void dot(List<List<MetricPoint>> segs, String k, Color c) {
+        MetricPoint? best;
+        for (final seg in segs) {
+          for (final p in seg) {
+            if (best == null || (p.t - s).abs() < (best.t - s).abs()) best = p;
+          }
         }
+        if (best != null && (best.t - s).abs() <= step) canvas.drawCircle(Offset(x(best.t), y(best[k]!)), 4, Paint()..color = c);
       }
+      dot(segments, k1, color);
+      if (segments2.isNotEmpty) dot(segments2, 'tx', color2 ?? color);
     }
   }
 
   @override
   bool shouldRepaint(_ChartPainter o) =>
-      o.segments != segments || o.tMin != tMin || o.tMax != tMax || o.selected != selected || o.color != color || o.tailFrom != tailFrom || o.warn != warn || o.crit != crit;
+      o.segments != segments || o.segments2 != segments2 || o.downs != downs || o.tMin != tMin || o.tMax != tMax || o.selected != selected || o.color != color || o.tailFrom != tailFrom || o.warn != warn || o.crit != crit;
 }

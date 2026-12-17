@@ -69,3 +69,5 @@ Time limit and retries (panel 7.9.37): `containers_joblimits_7937` (a job with a
 Recreate blocked (panel 7.9.38): `container_recreate_blocked_7938` (a container whose devices and use of the host's processes Recreate cannot carry over). From `mobilecontainers.py` with a stand-in for the Docker helper (`tests/test_recreate_blocked.py`).
 
 Uptime (panel 7.9.42): `uptime_list_7942` (a website up for 55 checks, a TCP port down after 3, one paused and never checked), `uptime_one_7942`, `uptime_history_7942` (24 hours in 6-minute buckets), `uptime_pause_7942` and `uptime_check_7942` (the port checked again, now open). From `mobileuptime.py` with real checks against a small web server (`tests/test_mobile_uptime.py`).
+
+The phone's Dashboard (panel 7.9.45): `metrics_30d_7945` (30 days in 3-hour points, with network `rx` and `tx`), `metrics_window_7945` (a zoomed window of one hour) and `metrics_monitors_7945` (a website monitor over 6 hours, one failed check). From `mobilemetrics.py` (`tests/test_mobile_dashboard.py`).
