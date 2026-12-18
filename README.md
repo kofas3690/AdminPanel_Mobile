@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Logs (0.67.0, needs panel 7.9.46)
+**More, Logs** shows the server's system journal: a chart of errors, warnings and the rest over time (tap a bar to zoom in), filters by priority, source and text, live updates, and each entry's details with **Everything around this time**. A monitor's screen opens the logs around its last failure. Details: `docs/release-v0.67.0.md`.
+
 ## The Dashboard on the phone (0.66.0, needs panel 7.9.45)
 **Performance** gains 30 days, network down and up, and the Uptime monitors' response times with failed checks in red. Touch a chart to read every chart at that moment; double-tap to zoom all of them in, then Zoom out or Back. Details: `docs/release-v0.66.0.md`.
 

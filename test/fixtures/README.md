@@ -71,3 +71,5 @@ Recreate blocked (panel 7.9.38): `container_recreate_blocked_7938` (a container 
 Uptime (panel 7.9.42): `uptime_list_7942` (a website up for 55 checks, a TCP port down after 3, one paused and never checked), `uptime_one_7942`, `uptime_history_7942` (24 hours in 6-minute buckets), `uptime_pause_7942` and `uptime_check_7942` (the port checked again, now open). From `mobileuptime.py` with real checks against a small web server (`tests/test_mobile_uptime.py`).
 
 The phone's Dashboard (panel 7.9.45): `metrics_30d_7945` (30 days in 3-hour points, with network `rx` and `tx`), `metrics_window_7945` (a zoomed window of one hour) and `metrics_monitors_7945` (a website monitor over 6 hours, one failed check). From `mobilemetrics.py` (`tests/test_mobile_dashboard.py`).
+
+The journal (panel 7.9.46): `journal_list_7946` (the newest 50 over 6 hours, more), `journal_volume_7946` (5-minute bars), `journal_entry_7946` (one entry's fields) and `journal_sources_7946`, from `mobilejournal.py` with a stand-in journalctl (`tests/test_mobile_journal.py`).

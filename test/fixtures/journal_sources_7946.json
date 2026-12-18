@@ -1,0 +1,18 @@
+{
+ "body": {
+  "data": {
+   "sources": [
+    "nginx",
+    "sshd"
+   ]
+  },
+  "ok": true,
+  "request_id": "2e0150a99be142ddbe4c98e73e2eeab5",
+  "server_time": {
+   "epoch": 1797621134,
+   "iso": "2026-12-18T19:12:14Z"
+  }
+ },
+ "request_id_header": "2e0150a99be142ddbe4c98e73e2eeab5",
+ "status": 200
+}

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
+import 'journal_page.dart';
 import 'safety.dart';
 import 'ui.dart';
 import 'uptime.dart';
@@ -35,7 +36,8 @@ class UptimePage extends StatefulWidget {
   final Guard guard;
   final Future<void> Function() onRevoked;
   final String? openId; // a notification about this monitor
-  const UptimePage({super.key, required this.client, required this.serverName, required this.canManage, required this.guard, required this.onRevoked, this.openId});
+  final bool hasJournal; // panel 7.9.46: a monitor's screen opens the logs around its last failure
+  const UptimePage({super.key, required this.client, required this.serverName, required this.canManage, required this.guard, required this.onRevoked, this.openId, this.hasJournal = false});
   @override
   State<UptimePage> createState() => _UptimePageState();
 }
@@ -68,7 +70,7 @@ class _UptimePageState extends State<UptimePage> {
 
   Future<void> _open(Monitor m) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => MonitorPage(client: widget.client, serverName: widget.serverName, monitor: m,
-        canManage: widget.canManage, guard: widget.guard, onRevoked: widget.onRevoked)));
+        canManage: widget.canManage, guard: widget.guard, onRevoked: widget.onRevoked, hasJournal: widget.hasJournal)));
     if (mounted) await _load();
   }
 
@@ -163,12 +165,21 @@ class MonitorPage extends StatefulWidget {
   final bool canManage;
   final Guard guard;
   final Future<void> Function() onRevoked;
-  const MonitorPage({super.key, required this.client, required this.serverName, required this.monitor, required this.canManage, required this.guard, required this.onRevoked});
+  final bool hasJournal; // panel 7.9.46
+  const MonitorPage({super.key, required this.client, required this.serverName, required this.monitor, required this.canManage, required this.guard, required this.onRevoked, this.hasJournal = false});
   @override
   State<MonitorPage> createState() => _MonitorPageState();
 }
 
 class _MonitorPageState extends State<MonitorPage> {
+  /// The newest failed check (panel clock), or when a monitor that is down started failing.
+  static int? _lastFailure(Monitor m) {
+    for (final b in m.beats.reversed) {
+      if (!b.ok) return b.t;
+    }
+    return m.status == 'down' ? m.since : null;
+  }
+
   late Monitor m = widget.monitor;
   UptimeHistory? h;
   String range = '24h';
@@ -297,6 +308,16 @@ class _MonitorPageState extends State<MonitorPage> {
           ),
           const SectionTitle('Last checks'),
           Panel(padding: const EdgeInsets.all(12), child: BeatsBar(beats: m.beats, slots: 60)),
+          if (widget.hasJournal && _lastFailure(m) != null)
+            Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton.icon(
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: Text('Logs around the last failure (${_when(_lastFailure(m)!)})'),
+              onPressed: () {
+                final t = _lastFailure(m)!;
+                Navigator.push(context, MaterialPageRoute(builder: (_) => JournalPage(client: widget.client, serverName: widget.serverName,
+                    onRevoked: widget.onRevoked, window: [t - 300, t + 300], title: 'Logs: ${m.name}')));
+              },
+            )),
           SectionTitle(m.hasTimes ? 'Response time' : 'History'),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final r in uptimeRanges) ChoiceChip(label: Text(uptimeRangeWords[r]!), selected: range == r, onSelected: (_) {

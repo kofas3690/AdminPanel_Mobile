@@ -17,6 +17,7 @@ import 'release_notes.dart';
 import 'fleet_schedule.dart';
 import 'clock.dart';
 import 'uptime.dart';
+import 'journal.dart';
 import 'containers.dart';
 import 'stacks.dart';
 import 'templates.dart';
@@ -238,6 +239,39 @@ class PanelClient {
   }
 
   /// The server's clock (panel 6.66.0). Looking only; an older panel answers 404.
+  /// The system journal (panel 7.9.46, contract section 44). [start] and [end] (panel clock) zoom in place of [range].
+  static String _jq(String range, int priority, String source, String q, int? start, int? end) => [
+        if (start != null && end != null) ...['start=$start', 'end=$end'] else 'range=${Uri.encodeQueryComponent(range)}',
+        'priority=$priority',
+        if (source.isNotEmpty) 'ident=${Uri.encodeQueryComponent(source)}',
+        if (q.isNotEmpty) 'q=${Uri.encodeQueryComponent(q)}',
+      ].join('&');
+
+  Future<JournalList> journal(String range, {int priority = 6, String source = '', String q = '', int? start, int? end, int lines = 200, String after = ''}) async {
+    final o = JournalList.tryParse(await _send('GET', '$_v1/journal?${_jq(range, priority, source, q, start, end)}&lines=$lines'
+        '${after.isEmpty ? '' : '&after=${Uri.encodeQueryComponent(after)}'}'));
+    if (o == null) throw const ApiError(0, 'The panel sent a journal this app does not understand.');
+    return o;
+  }
+
+  Future<JournalVolume> journalVolume(String range, {int priority = 6, String source = '', String q = '', int? start, int? end}) async {
+    final o = JournalVolume.tryParse(await _send('GET', '$_v1/journal/volume?${_jq(range, priority, source, q, start, end)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent a chart this app does not understand.');
+    return o;
+  }
+
+  Future<JournalDetail> journalEntry(String cursor) async {
+    final o = JournalDetail.tryParse(await _send('GET', '$_v1/journal/entry?cursor=${Uri.encodeQueryComponent(cursor)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an entry this app does not understand.');
+    return o;
+  }
+
+  Future<List<String>> journalSources() async {
+    final o = parseSources(await _send('GET', '$_v1/journal/sources'));
+    if (o == null) throw const ApiError(0, 'The panel sent sources this app does not understand.');
+    return o;
+  }
+
   /// Uptime monitors (panel 7.9.42).
   Future<UptimeList> uptime() async {
     final o = UptimeList.tryParse(await _send('GET', '$_v1/uptime'));

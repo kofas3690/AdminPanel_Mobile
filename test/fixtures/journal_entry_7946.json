@@ -1,0 +1,25 @@
+{
+ "body": {
+  "data": {
+   "fields": {
+    "PRIORITY": "3",
+    "SYSLOG_IDENTIFIER": "sshd",
+    "_BOOT_ID": "b1",
+    "_HOSTNAME": "testserver1",
+    "_PID": "1010",
+    "_SYSTEMD_UNIT": "ssh.service"
+   },
+   "m": "line 10",
+   "p": 3,
+   "t": 1797610932000
+  },
+  "ok": true,
+  "request_id": "b05a05e0039b471897b07f40511b4bd4",
+  "server_time": {
+   "epoch": 1797621134,
+   "iso": "2026-12-18T19:12:14Z"
+  }
+ },
+ "request_id_header": "b05a05e0039b471897b07f40511b4bd4",
+ "status": 200
+}
