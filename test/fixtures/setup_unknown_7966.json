@@ -1,0 +1,90 @@
+{
+ "body": {
+  "data": {
+   "done": 1,
+   "items": [
+    {
+     "detail": "Nobody is told when a disk fills up or a service fails, unless they look at the panel.",
+     "done": false,
+     "id": "alerts",
+     "optional": false,
+     "screen": null,
+     "title": "Get alerts by email or chat",
+     "web": "/alerts.html"
+    },
+    {
+     "detail": "This could not be checked just now.",
+     "done": null,
+     "id": "backups",
+     "optional": false,
+     "screen": "backups",
+     "title": "Back up this server",
+     "web": "/backups.html"
+    },
+    {
+     "detail": "Security updates wait until someone installs them.",
+     "done": false,
+     "id": "updates",
+     "optional": false,
+     "screen": "updates",
+     "title": "Install security updates automatically",
+     "web": "/autoupdates.html"
+    },
+    {
+     "detail": "The firewall is on.",
+     "done": true,
+     "id": "firewall",
+     "optional": false,
+     "screen": null,
+     "title": "Turn on the firewall",
+     "web": "/firewall.html"
+    },
+    {
+     "detail": "Not on yet: free memory before the server freezes.",
+     "done": false,
+     "id": "hangguard",
+     "optional": false,
+     "screen": "hangguard",
+     "title": "Keep the server from freezing",
+     "web": "/hangguard.html"
+    },
+    {
+     "detail": "This phone is paired.",
+     "done": true,
+     "id": "phone",
+     "optional": true,
+     "screen": null,
+     "title": "Pair the phone app",
+     "web": "/panel.html#phones"
+    },
+    {
+     "detail": "Nothing checks that your websites and services answer, from this server's side.",
+     "done": false,
+     "id": "uptime",
+     "optional": true,
+     "screen": "uptime",
+     "title": "Watch your websites and services",
+     "web": "/uptime.html"
+    },
+    {
+     "detail": "Optional: reach the panel and your other servers privately, without opening them to the internet.",
+     "done": false,
+     "id": "vpn",
+     "optional": true,
+     "screen": "vpn",
+     "title": "Set up the Quick VPN",
+     "web": "/vpn.html"
+    }
+   ],
+   "total": 5
+  },
+  "ok": true,
+  "request_id": "5f2fc3e939e24919afbc3765ec7986cc",
+  "server_time": {
+   "epoch": 1797893167,
+   "iso": "2026-12-21T22:46:07Z"
+  }
+ },
+ "request_id_header": "5f2fc3e939e24919afbc3765ec7986cc",
+ "status": 200
+}

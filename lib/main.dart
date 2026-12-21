@@ -10,6 +10,7 @@ import 'servers.dart';
 import 'servers_page.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'tips.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -84,6 +85,12 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
       if (_open && mgr.servers.isNotEmpty) unawaited(syncWidgets(List.of(mgr.servers), activeId: mgr.active?.id));
     });
     unawaited(safety.load()); // never throws; until it answers the check counts as ON
+    Tips.instance.addListener(_tipsChanged); // 0.72.0: the welcome slides, then tips
+    unawaited(Tips.instance.load(widget.store)); // never throws
+  }
+
+  void _tipsChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -91,6 +98,7 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
     _widgetTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     mgr.removeListener(_changed);
+    Tips.instance.removeListener(_tipsChanged);
     mgr.dispose();
     safety.dispose();
     super.dispose();
@@ -121,6 +129,8 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     if (!mgr.loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final p = mgr.active;
+    final t = Tips.instance;   // 0.72.0: three welcome slides the very first time, before the first pairing
+    if (p == null && mgr.servers.isEmpty && t.loaded && t.on && !t.welcomed) return WelcomePage(onDone: () => t.markWelcomed());
     if (p == null) return PairPage(onPaired: (x) => mgr.tryAdd(x), check: (x) => mgr.plan(x.host, x.fingerprint).error, notice: mgr.loadError, onReset: mgr.loadError == null || mgr.loadError!.contains('newer version') ? null : mgr.resetStorage);
     if (p.revoked) return RevokedPage(manager: mgr, profile: p);
     return DashboardPage(

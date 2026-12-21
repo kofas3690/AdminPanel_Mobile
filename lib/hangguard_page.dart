@@ -6,6 +6,7 @@ import 'hangguard.dart';
 import 'journal_page.dart';
 import 'safety.dart';
 import 'ui.dart';
+import 'tips.dart';
 
 /// The Hang guard (panel 7.9.57, the web's Hang guard page; app 0.70.0). How the last boot ended (after one that stopped
 /// without shutting down: when, what the log shows, and the logs of its last minutes), and the three protections that keep
@@ -198,6 +199,7 @@ class _HangGuardPageState extends State<HangGuardPage> {
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
           PageHeading('Hang guard', subtitle: widget.serverName),
+          const ScreenTip('hangguard'),   // 0.72.0
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (done != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(done!, color: c.ok)),
           if (loading && x == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),

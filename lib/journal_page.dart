@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'journal.dart';
 import 'ui.dart';
+import 'tips.dart';
 
 /// The system journal (panel 7.9.46, the web's Logs explorer of 7.9.44; app 0.67.0). Read only.
 /// A chart of how many entries match over time (errors, warnings and the rest stacked): tap a bar to see just that
@@ -233,6 +234,7 @@ class _JournalPageState extends State<JournalPage> {
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
           PageHeading(widget.title ?? 'Logs', subtitle: widget.serverName),
+          if (widget.window == null) const ScreenTip('logs'),   // 0.72.0
           SegmentedButton<String>(
             showSelectedIcon: false,
             segments: [for (final r in journalRanges) ButtonSegment(value: r, label: Text(journalRangeLabels[r]!))],

@@ -7,6 +7,7 @@ import 'journal_page.dart';
 import 'safety.dart';
 import 'ui.dart';
 import 'uptime.dart';
+import 'tips.dart';
 
 /// Uptime monitors (panel 7.9.42, the web's Uptime page; app 0.65.0): the list with each monitor's heartbeat bar, and a
 /// monitor's own screen with its uptime and response-time chart. Administrators on a full phone check now, pause and
@@ -260,6 +261,7 @@ class _UptimePageState extends State<UptimePage> {
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
           PageHeading('Uptime', subtitle: widget.serverName),
+          const ScreenTip('uptime'),   // 0.72.0
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (done != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(done!, color: c.ok)),
           if (loading && x == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),

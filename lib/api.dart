@@ -18,6 +18,7 @@ import 'fleet_schedule.dart';
 import 'clock.dart';
 import 'uptime.dart';
 import 'hangguard.dart';
+import 'setup.dart';
 import 'journal.dart';
 import 'containers.dart';
 import 'stacks.dart';
@@ -336,6 +337,13 @@ class PanelClient {
   Future<Monitor> uptimeCheck(String id, String key) async {
     final o = Monitor.tryParse(envelopeData(await _send('POST', '$_v1/uptime/${Uri.encodeComponent(id)}/check', headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 60))));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// The setup checklist (panel 7.9.66, contract section 49). fresh: check again instead of a reading up to a minute old.
+  Future<SetupList> setup({bool fresh = false}) async {
+    final o = SetupList.tryParse(await _send('GET', '$_v1/setup${fresh ? '?fresh=1' : ''}'));
+    if (o == null) throw const ApiError(0, 'The panel sent a setup list this app does not understand.');
     return o;
   }
 

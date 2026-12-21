@@ -7,6 +7,7 @@ import 'maintenance.dart';
 import 'models.dart';
 import 'safety.dart';
 import 'ui.dart';
+import 'tips.dart';
 
 /// Planned work: while a window with muting is open the panel holds new alerts (still recorded and listed, marked "Held",
 /// but no badge and no notification). Admins start, plan and end windows; everyone with view access can look.
@@ -334,6 +335,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
         onRefresh: () => _load(),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
           PageHeading('Maintenance', subtitle: widget.serverName),
+          const ScreenTip('maintenance'),   // 0.72.0
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(v == null ? error! : 'Could not refresh: $error\nWhat you see may be out of date.')),
           if (note != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(note!, color: context.c.brand)),
           if (v == null && loading) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),

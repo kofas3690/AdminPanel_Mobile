@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'ui.dart';
 import 'version.dart';
+import 'tips.dart';
 
 /// One row on the More screen.
 class MoreItem {
@@ -36,6 +37,7 @@ class MorePage extends StatelessWidget {
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
         Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 0), child: Text('More', style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800))),
         Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 4), child: Text('Settings for this phone and $serverName', style: TextStyle(color: c.muted, fontSize: 13.5))),
+        const Padding(padding: EdgeInsets.only(top: 8), child: ScreenTip('more')),   // 0.72.0
         for (final s in sections) if (s.items.isNotEmpty) ...[
           SectionTitle(s.title.toUpperCase()),
           Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [

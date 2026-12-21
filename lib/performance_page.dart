@@ -5,6 +5,7 @@ import 'api.dart';
 import 'history.dart';
 import 'models.dart';
 import 'ui.dart';
+import 'tips.dart';
 
 int _nowSec() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
@@ -461,6 +462,7 @@ class _PerformancePageState extends State<PerformancePage> {
         onRefresh: () => _load(),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
           PageHeading('Performance', subtitle: widget.serverName),
+          const ScreenTip('performance'),   // 0.72.0
           SegmentedButton<String>(
             showSelectedIcon: false,
             segments: [for (final r in widget.dashboard ? dashboardRanges : historyRanges) ButtonSegment(value: r, label: Text(rangeLabels[r]!))],

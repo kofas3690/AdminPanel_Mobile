@@ -154,6 +154,11 @@ class PairingStore {
 
   /// The "ask for fingerprint or screen lock" choice. false = never set (off); null = could not be read, which callers
   /// treat as ON. Never throws, never waits long.
+  /// A plain setting of this app (0.72.0: the tips). Throws when the phone's storage cannot be read.
+  Future<String?> readSetting(String key) => _s.read('app_$key').timeout(const Duration(seconds: 5));
+
+  Future<void> writeSetting(String key, String value) => _s.write('app_$key', value).timeout(const Duration(seconds: 5));
+
   Future<bool?> loadRequireAuth() async {
     try {
       final v = await _s.read('safety_auth').timeout(const Duration(seconds: 5));

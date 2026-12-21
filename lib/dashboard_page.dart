@@ -19,6 +19,8 @@ import 'clock.dart' show isClockEvent;
 import 'clock_page.dart';
 import 'uptime_page.dart';
 import 'hangguard_page.dart';
+import 'setup.dart';
+import 'tips.dart';
 import 'journal_page.dart';
 import 'health.dart';
 import 'health_page.dart';
@@ -250,6 +252,29 @@ class _DashboardPageState extends State<DashboardPage> {
         onRevoked: _revoked, initialMetric: metric == null || metric.isEmpty ? null : metric,
         dashboard: caps?.feature('metrics_dashboard') ?? false, containers: caps?.feature('metrics_containers') ?? false)));
 
+  /// A setup item's screen (panel 7.9.66). Returns false when the app has no screen for it here, or this account may not open it.
+  bool _openSetupScreen(String screen) {
+    switch (screen) {
+      case 'backups':
+        if (!_canBackups) return false;
+        _openBackups();
+      case 'hangguard':
+        if (!_canHangGuard) return false;
+        _openHangGuard();
+      case 'uptime':
+        if (!_canUptime) return false;
+        _openUptime();
+      case 'vpn':
+        if (!_canVpn) return false;
+        _openVpn();
+      case 'updates':
+        Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
+      default:
+        return false;
+    }
+    return true;
+  }
+
   /// An alert opened from the list: go to the screen it is about (the panel checks the rights again on every action).
   void _openEvent(AppEvent e) {
     if (e.type == 'disk_high' && _canFreeSpace) { _openFreeSpace(); return; } // a full disk: what could give space back, with the history one tap away
@@ -404,6 +429,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canHistory) MoreItem(Icons.show_chart_rounded, 'Performance', 'CPU, memory, disk and load over time', _openPerformance, color: const Color(0xFF7C3AED)),
       ]),
       MoreSection('Safety', [
+        MoreItem(Icons.lightbulb_outline_rounded, 'Tips and setup list', Tips.instance.on ? 'On' : 'Off', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TipsPage())), color: context.c.brand),
         MoreItem(Icons.fingerprint_rounded, 'Ask for fingerprint or PIN', 'Before updates, restarts, backups and reboots', () => Navigator.push(context, MaterialPageRoute(builder: (_) => SafetyPage(safety: widget.safety))), color: context.c.ok),
         if (_canMaintenance) MoreItem(Icons.construction_rounded, 'Maintenance mode', maint?.active != null ? 'In progress' : 'Plan work, hold alerts', _openMaintenance, color: context.c.warn),
         if (_canApprovals) MoreItem(Icons.how_to_reg_rounded, 'Approvals', (approvalsWaiting ?? 0) > 0 ? '$approvalsWaiting waiting' : 'Two people must agree', _openApprovals, color: (approvalsWaiting ?? 0) > 0 ? context.c.warn : context.c.brand),
@@ -490,6 +516,8 @@ class _DashboardPageState extends State<DashboardPage> {
             Expanded(child: Text(error != null ? 'Offline - trying again every 5 s' : paused ? 'Paused' : 'Live - refreshing every 5 s', style: TextStyle(color: c.muted, fontSize: 12.5))),
             TextButton(onPressed: () => setState(() => paused = !paused), style: TextButton.styleFrom(minimumSize: const Size(0, 30), padding: const EdgeInsets.symmetric(horizontal: 10)), child: Text(paused ? 'Resume' : 'Pause')),
           ])),
+          const ScreenTip('home'),                                           // 0.72.0
+          if (caps?.feature('setup') ?? false) SetupCard(client: client, onOpen: _openSetupScreen),   // panel 7.9.66
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (d == null && error == null) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
           if (d != null) ..._overviewBody(d, wide),
