@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## 0.71.1
+Fixes the build: 0.69.0's disk and container graphs had two Dart syntax errors (`lib/performance_page.dart`). Details: `docs/release-v0.71.1.md`.
+
 ## Maintenance during updates (0.71.0, needs panel 7.9.59)
 **Maintenance** gains **During updates**: switches for which updates start a maintenance window by themselves (the daily container updates, the automatic system updates, and updates an administrator starts). A window started by an update says so. Details: `docs/release-v0.71.0.md`.
 

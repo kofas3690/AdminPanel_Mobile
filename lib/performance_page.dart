@@ -290,7 +290,8 @@ class _PerformancePageState extends State<PerformancePage> {
 
   /// Two rates in bytes a second on one chart: network down and up, or disk reads and writes.
   Widget _pairCard(MetricsHistory d, String title, String kind, (String, String, String) a, (String, String, String) b) {
-    final (k1, w1, m1) = a, (k2, w2, m2) = b;
+    final (k1, w1, m1) = a;
+    final (k2, w2, m2) = b;
     final (start, end) = _span(d);
     final s1 = d.summary[k1], s2 = d.summary[k2];
     final sel = _near(d.points, k1, selected, d.step) ?? _near(d.points, k2, selected, d.step);
@@ -327,6 +328,13 @@ class _PerformancePageState extends State<PerformancePage> {
   /// Each container's CPU or memory, a line each, with a legend (panel 7.9.54).
   static const _ctrColors = [Color(0xFF3B82F6), Color(0xFFF59E0B), Color(0xFF10B981), Color(0xFFEF4444), Color(0xFF8B5CF6), Color(0xFF06B6D4), Color(0xFFEC4899), Color(0xFF84CC16)];
 
+  /// A container's value at the touched moment, or its latest.
+  String _ctrNow(ContainerSeries c, String k, String kind, int step) {
+    if (selected == null) return fmtMetric(kind, c.last(k));
+    final p = _near(c.points, k, selected, step);
+    return fmtMetric(kind, p == null ? null : p[k]);
+  }
+
   Widget _ctrCard(ContainerSeriesList cl, String k, int start, int end) {
     final kind = k == 'cpu' ? 'ctrcpu' : 'ctrmem';
     final cs = [for (final c in cl.containers) if (c.max(k) != null) c];
@@ -355,7 +363,7 @@ class _PerformancePageState extends State<PerformancePage> {
           for (var i = 0; i < cs.length; i++)
             Text.rich(TextSpan(style: TextStyle(color: context.c.muted, fontSize: 12), children: [
               TextSpan(text: '● ', style: TextStyle(color: _ctrColors[i % _ctrColors.length])),
-              TextSpan(text: '${cs[i].name} ${fmtMetric(kind, selected != null ? _near(cs[i].points, k, selected, cl.step)?[k] : cs[i].last(k))}'),
+              TextSpan(text: '${cs[i].name} ${_ctrNow(cs[i], k, kind, cl.step)}'),
             ])),
         ]),
       ],
@@ -488,9 +496,9 @@ class _PerformancePageState extends State<PerformancePage> {
             for (final k in shown) _card(k, d),
             if (showNet) _netCard(d),
             if (showDisk) _diskCard(d),
-            if (showCtr && cl != null) ...[
-              _ctrCard(cl, 'cpu', _span(d).$1, _span(d).$2),
-              _ctrCard(cl, 'mem', _span(d).$1, _span(d).$2),
+            if (showCtr) ...[
+              _ctrCard(ctrs!, 'cpu', _span(d).$1, _span(d).$2),
+              _ctrCard(ctrs!, 'mem', _span(d).$1, _span(d).$2),
             ],
             if (showMons) ...[
               for (final m in ms) _monCard(m, mons!.step, _span(d).$1, _span(d).$2),
