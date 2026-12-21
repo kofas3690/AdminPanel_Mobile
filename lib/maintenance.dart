@@ -41,7 +41,8 @@ class MaintOverview {
   final bool muting;
   final List<MaintWindow> upcoming, past;
   final int serverNow; // the panel's clock when it answered, 0 if the answer did not say
-  const MaintOverview({this.active, this.muting = false, this.upcoming = const [], this.past = const [], this.serverNow = 0});
+  final List<String> auto; // panel 7.9.58: the updates that start a window by themselves (containers, system, manual)
+  const MaintOverview({this.active, this.muting = false, this.upcoming = const [], this.past = const [], this.serverNow = 0, this.auto = const []});
 
   static List<MaintWindow> _list(Object? v) {
     final out = <MaintWindow>[];
@@ -64,8 +65,46 @@ class MaintOverview {
       active: a != null && a.active ? a : null,
       muting: d['muting'] == true && a != null && a.active,
       upcoming: _list(d['upcoming']), past: _list(d['past']), serverNow: _i(st['epoch']) ?? 0,
+      auto: d['auto'] is List ? [for (final a in d['auto'] as List) if (a is String && maintSources.contains(a)) a] : const [],
     );
   }
+}
+
+/// The updates that start a window by themselves (panel 7.9.58; on the phone 7.9.59, contract section 48).
+const maintSources = ['containers', 'system', 'manual'];
+
+/// Windows started by an update are by "system" (panel 7.9.58).
+bool startedByUpdate(MaintWindow w) => w.by == 'system';
+
+class MaintSource {
+  final String id, title;
+  final bool on;
+  final MaintWindow? window; // the window this source has on now
+  const MaintSource(this.id, this.title, this.on, this.window);
+}
+
+class MaintAuto {
+  final List<MaintSource> sources;
+  const MaintAuto(this.sources);
+
+  static MaintAuto? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['sources'] is! List) return null;
+    final out = <MaintSource>[];
+    for (final e in d['sources'] as List) {
+      if (e is! Map || e['on'] is! bool) continue;
+      final id = e['id'];
+      if (id is! String || !maintSources.contains(id) || out.any((s) => s.id == id)) continue;
+      final w = MaintWindow.tryParse(e['window']);
+      out.add(MaintSource(id, _s(e['title']) ?? id, e['on'] as bool, w != null && w.active ? w : null));
+    }
+    return out.isEmpty ? null : MaintAuto(out);
+  }
+
+  bool on(String id) => sources.any((s) => s.id == id && s.on);
+
+  /// The body for POST /maintenance/auto with [id] set to [value] and the others as they are.
+  Map<String, bool> withOne(String id, bool value) => {for (final k in maintSources) k: k == id ? value : on(k)};
 }
 
 class Dependent {

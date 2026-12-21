@@ -168,6 +168,19 @@ class PanelClient {
   /// Ends the window in progress, or cancels a planned one.
   Future<void> endMaintenance(int id, String key) => _send('POST', '$_m/$id/end', headers: {'Idempotency-Key': key});
 
+  /// Which updates start a window by themselves (panel 7.9.59, contract section 48).
+  Future<MaintAuto> maintenanceAuto() async {
+    final o = MaintAuto.tryParse(await _send('GET', '$_m/auto'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about updates and maintenance this app does not understand.');
+    return o;
+  }
+
+  Future<MaintAuto> setMaintenanceAuto(Map<String, bool> body, String key) async {
+    final o = MaintAuto.tryParse(await _send('POST', '$_m/auto', headers: {'Idempotency-Key': key}, body: body));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about updates and maintenance this app does not understand.');
+    return o;
+  }
+
   static const _a = '/api/mobile/v1/approvals';
 
   Future<ApprovalsOverview> approvals() async {

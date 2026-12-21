@@ -16,10 +16,11 @@ class MaintenancePage extends StatefulWidget {
   final PanelClient client;
   final String serverName;
   final bool canManage; // the `maintenance` capability
+  final bool canAuto; // panel 7.9.59 (features.maintenance_auto): which updates start a window by themselves
   final Guard guard;
   final Future<void> Function() onRevoked;
   final VoidCallback? onChanged; // lets the dashboard refresh its banner
-  const MaintenancePage({super.key, required this.client, required this.serverName, required this.canManage, required this.guard, required this.onRevoked, this.onChanged});
+  const MaintenancePage({super.key, required this.client, required this.serverName, required this.canManage, this.canAuto = false, required this.guard, required this.onRevoked, this.onChanged});
   @override
   State<MaintenancePage> createState() => _MaintenancePageState();
 }
@@ -36,6 +37,9 @@ class _MaintenancePageState extends State<MaintenancePage> {
   String? _startKey; // kept until the panel gave a definite answer
   final Map<int, String> _endKeys = {};
   int _loadedAt = 0; // phone clock (seconds) when the panel last answered, for the countdown
+  MaintAuto? auto; // panel 7.9.59
+  String? autoBusy; // the source being switched
+  final Map<String, String> _autoKeys = {};
 
   @override
   void initState() {
@@ -64,8 +68,16 @@ class _MaintenancePageState extends State<MaintenancePage> {
     if (!quiet && mounted) setState(() => loading = true);
     try {
       final ov = await widget.client.maintenance();
+      MaintAuto? au = auto;
+      if (widget.canAuto) {
+        try {
+          au = await widget.client.maintenanceAuto();
+        } on ApiError catch (e) {
+          if (e.unauthorised) rethrow;            // the switches are extra: the windows still show without them
+        }
+      }
       if (!mounted) return;
-      setState(() { o = ov; error = null; loading = false; _loadedAt = _nowMs ~/ 1000; });
+      setState(() { o = ov; auto = au; error = null; loading = false; _loadedAt = _nowMs ~/ 1000; });
     } on ApiError catch (e) {
       if (e.unauthorised) { await widget.onRevoked(); return; }
       if (!mounted) return;
@@ -186,6 +198,61 @@ class _MaintenancePageState extends State<MaintenancePage> {
     await _load(quiet: true);
   }
 
+  static const _autoWords = {
+    'containers': 'While the daily container and stack updates recreate them, so a restart does not page anyone.',
+    'system': 'While the server installs its automatic system updates (unattended-upgrades, or dnf on Fedora and RHEL).',
+    'manual': 'When an administrator starts updates: Update all on this phone, or Upgrade on the web panel.',
+  };
+
+  Future<void> _setAuto(MaintSource s, bool value) async {
+    final a = auto;
+    if (a == null || autoBusy != null) return;
+    final go = await confirmAction(context, widget.guard, ConfirmSpec(
+      title: value ? 'Hold alerts during: ${s.title.toLowerCase()}?' : 'Stop holding alerts during: ${s.title.toLowerCase()}?',
+      action: value ? 'Turn on' : 'Turn off',
+      authReason: 'Maintenance during updates on ${widget.serverName}',
+      needs: (c) => c.maintenance,
+      impacts: value
+          ? ['The panel starts a maintenance window by itself while these run, and ends it 2 minutes after.',
+              'Alerts are held and uptime monitors paused meanwhile. Anything still wrong when it ends is sent then.']
+          : ['Alerts during these updates are sent as they happen.'],
+    ));
+    if (!go || !mounted) return;
+    final body = a.withOne(s.id, value);
+    final k = '${s.id} $value';
+    final key = _autoKeys[k] ??= newIdempotencyKey();
+    setState(() { autoBusy = s.id; note = null; });
+    String? msg;
+    try {
+      final r = await widget.client.setMaintenanceAuto(body, key);
+      _autoKeys.remove(k);
+      if (mounted) setState(() => auto = r);
+      msg = value ? 'Saved: a window opens during ${s.title.toLowerCase()}.' : 'Saved.';
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (e.status != 0) _autoKeys.remove(k);
+      msg = e.status == 0 ? '${e.message} Tap again to retry.' : e.message;
+    } catch (_) {
+      msg = 'Something unexpected went wrong.';
+    }
+    if (mounted) setState(() { autoBusy = null; note = msg; });
+  }
+
+  Widget _autoCard(MaintAuto a) => Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
+        for (var i = 0; i < a.sources.length; i++) ...[
+          if (i > 0) const Divider(),
+          SwitchListTile(
+            value: a.sources[i].on,
+            onChanged: !widget.canManage || autoBusy != null ? null : (v) => _setAuto(a.sources[i], v),
+            title: Text(a.sources[i].title, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w600, fontSize: 14.5)),
+            subtitle: Text(
+              (_autoWords[a.sources[i].id] ?? '') + (a.sources[i].window != null ? '\nA window is on now, until ${_clock(a.sources[i].window!.end)}.' : ''),
+              style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+            secondary: autoBusy == a.sources[i].id ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : null,
+          ),
+        ],
+      ]));
+
   String _clock(int epoch) => formatWhen(DateTime.fromMillisecondsSinceEpoch(epoch * 1000));
 
   int? _left(MaintWindow w) {
@@ -204,6 +271,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Maintenance in progress', style: TextStyle(color: context.c.ink, fontSize: 16.5, fontWeight: FontWeight.w800)),
           if (w.reason.isNotEmpty) Text(w.reason, style: TextStyle(color: context.c.muted, fontSize: 13.5)),
+          if (startedByUpdate(w)) Text('Started by the panel for an update. It ends 2 minutes after the update.', style: TextStyle(color: context.c.muted, fontSize: 12.5)),
         ])),
       ]),
       const SizedBox(height: 12),
@@ -221,7 +289,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
         leading: Icon(w.cancelled ? Icons.cancel_outlined : w.scheduled ? Icons.schedule_rounded : Icons.check_circle_outline_rounded, color: context.c.muted),
         title: Text(w.reason.isEmpty ? 'Maintenance window' : w.reason, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w600)),
         subtitle: Text(
-          '${_clock(w.start)}  -  ${minutesText(w.minutes)}${w.cancelled ? '  -  cancelled' : w.scheduled ? '' : '  -  ${w.held} held'}',
+          '${_clock(w.start)}  -  ${minutesText(w.minutes)}${w.cancelled ? '  -  cancelled' : w.scheduled ? '' : '  -  ${w.held} held'}${startedByUpdate(w) ? '  -  by the panel' : ''}',
           style: TextStyle(color: context.c.muted),
         ),
         trailing: cancellable && widget.canManage ? TextButton(onPressed: acting ? null : () => _end(w), child: const Text('Cancel')) : null,
@@ -279,6 +347,11 @@ class _MaintenancePageState extends State<MaintenancePage> {
             if (widget.canManage && v.active == null) _form()
             else if (!widget.canManage) Text('Only admins can start or plan maintenance.', style: TextStyle(color: context.c.muted, fontSize: 13))
             else Text('End the current window before planning another.', style: TextStyle(color: context.c.muted, fontSize: 13)),
+            if (auto != null) ...[
+              const SectionTitle('During updates'),
+              _autoCard(auto!),
+              if (!widget.canManage) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Only admins can change these.', style: TextStyle(color: context.c.muted, fontSize: 12.5))),
+            ],
             if (v.upcoming.isNotEmpty) ...[
               const SectionTitle('Planned'),
               Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [

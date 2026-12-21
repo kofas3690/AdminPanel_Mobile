@@ -135,8 +135,8 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _openMaintenance() => Navigator.push(context, MaterialPageRoute(builder: (_) => MaintenancePage(
-        client: client, serverName: widget.profile.name, canManage: caps?.maintenance ?? false, guard: _guard,
-        onRevoked: _revoked, onChanged: _loadMaint)));
+        client: client, serverName: widget.profile.name, canManage: caps?.maintenance ?? false,
+        canAuto: caps?.feature('maintenance_auto') ?? false, guard: _guard, onRevoked: _revoked, onChanged: _loadMaint)));
 
   bool get _canApprovals => (caps?.feature('approvals') ?? false) && ((caps?.approvalRequest ?? false) || (caps?.approvalDecide ?? false));
   int? approvalsWaiting; // pending requests this phone could act on (the tile only; a failure just hides the number)

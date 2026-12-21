@@ -1,0 +1,47 @@
+{
+ "body": {
+  "data": {
+   "sources": [
+    {
+     "id": "containers",
+     "on": true,
+     "title": "Container and stack automatic updates",
+     "window": null
+    },
+    {
+     "id": "system",
+     "on": true,
+     "title": "Automatic system updates",
+     "window": {
+      "by": "system",
+      "created": 1797874889,
+      "end": 1797882089,
+      "held": 2,
+      "id": 1,
+      "minutes": 120,
+      "mute": true,
+      "planned_end": 1797882089,
+      "reason": "Automatic system updates (started by the panel)",
+      "seconds_left": 7199,
+      "start": 1797874889,
+      "state": "active"
+     }
+    },
+    {
+     "id": "manual",
+     "on": false,
+     "title": "Updates started by an administrator",
+     "window": null
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "a483d2cf12364c199f8211452160e7cc",
+  "server_time": {
+   "epoch": 1797874890,
+   "iso": "2026-12-21T17:41:30Z"
+  }
+ },
+ "request_id_header": "a483d2cf12364c199f8211452160e7cc",
+ "status": 200
+}
