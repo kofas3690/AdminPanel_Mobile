@@ -155,7 +155,7 @@ class GaugeTile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
           child: Column(children: [
             SizedBox(
-              width: 60, height: 60,
+              width: 64, height: 64,
               child: CustomPaint(
                 painter: _SmallRing(p == null ? 0 : (p / 100).clamp(0.0, 1.0), col, dark ? const Color(0x14FFFFFF) : const Color(0x146D3DF2), dark),
                 child: Center(child: Text(p == null ? '-' : '${p.round()}%', style: TextStyle(color: c.ink, fontSize: 13, fontWeight: FontWeight.w700))),
@@ -182,13 +182,13 @@ class _SmallRing extends CustomPainter {
     final centre = size.center(Offset.zero);
     final r = size.width / 2 - 5;
     final rect = Rect.fromCircle(center: centre, radius: r);
-    canvas.drawCircle(centre, r, Paint()..style = PaintingStyle.stroke..strokeWidth = 7..color = track);
+    canvas.drawCircle(centre, r, Paint()..style = PaintingStyle.stroke..strokeWidth = 6..color = track);
     if (fraction <= 0) return;
-    if (glow) {
+    if (glow) {   // 0.73.1: a faint glow only; a strong one covered the number when the ring was nearly full
       canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * fraction, false,
-          Paint()..style = PaintingStyle.stroke..strokeWidth = 8..strokeCap = StrokeCap.round..color = color.withAlpha(110)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+          Paint()..style = PaintingStyle.stroke..strokeWidth = 6..strokeCap = StrokeCap.round..color = color.withAlpha(70)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
     }
-    canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * fraction, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 7..strokeCap = StrokeCap.round..color = color);
+    canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * fraction, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 6..strokeCap = StrokeCap.round..color = color);
   }
 
   @override

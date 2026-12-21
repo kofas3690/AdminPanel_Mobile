@@ -34,7 +34,7 @@ class MorePage extends StatelessWidget {
     final c = context.c;
     return SafeArea(
       bottom: false,
-      child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
+      child: ListView(padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + navRoom(context)), children: [
         Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 0), child: Text('More', style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800))),
         Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 4), child: Text('Settings for this phone and $serverName', style: TextStyle(color: c.muted, fontSize: 13.5))),
         const Padding(padding: EdgeInsets.only(top: 8), child: ScreenTip('more')),   // 0.72.0

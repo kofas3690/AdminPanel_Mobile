@@ -161,6 +161,10 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
   );
 }
 
+/// Room to leave at the end of a tab's list (0.73.1): the pages of the main tabs run on under the floating bottom bar,
+/// so their last item can scroll up above it. It is the bar's height there, and the phone's own bottom edge elsewhere.
+double navRoom(BuildContext context) => MediaQuery.paddingOf(context).bottom;
+
 /// The see-through fill of a glass card.
 Color glassFill(Brightness b) => b == Brightness.dark ? const Color(0x10FFFFFF) : const Color(0x99FFFFFF);
 
@@ -185,12 +189,15 @@ class FloatingNavBar extends StatelessWidget {
           child: ClipRRect(
             borderRadius: radius,
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0x9E1E1E22) : const Color(0xD618181B),
+                  // 0.73.1: more see-through, so the page scrolling under it shows as frosted glass
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark
+                      ? const [Color(0x7A2A2A30), Color(0x8C16161A)]
+                      : const [Color(0x9E2A2A30), Color(0xB318181B)]),
                   borderRadius: radius,
-                  border: Border.all(color: const Color(0x24FFFFFF)),
+                  border: Border.all(color: const Color(0x33FFFFFF)),
                 ),
                 child: MediaQuery.removePadding(context: context, removeBottom: true, child: bar),
               ),

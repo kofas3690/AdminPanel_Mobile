@@ -398,7 +398,7 @@ class _BackupsPageState extends State<BackupsPage> {
       appBar: embedded ? null : AppBar(title: Text('Backups - ${widget.serverName}', overflow: TextOverflow.ellipsis)),
       body: RefreshIndicator(
         onRefresh: () => _load(),
-        child: ListView(padding: EdgeInsets.fromLTRB(embedded ? 0 : 16, embedded ? 0 : 8, embedded ? 0 : 16, 28), children: [
+        child: ListView(padding: EdgeInsets.fromLTRB(embedded ? 0 : 16, embedded ? 0 : 8, embedded ? 0 : 16, 28 + navRoom(context)), children: [
           if (embedded) TabHeader(topBar: widget.topBar!, title: 'Backups', subtitle: widget.serverName),
           Padding(padding: EdgeInsets.symmetric(horizontal: embedded ? 16 : 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(v == null ? error! : 'Could not refresh: $error\nWhat you see may be out of date.')),

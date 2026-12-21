@@ -497,7 +497,7 @@ class _DashboardPageState extends State<DashboardPage> {
       bottom: false,
       child: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+        child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + navRoom(context)), children: [
           _topBar(),
           const SizedBox(height: 14),
           // 0.73.0: the server's logo tile beside its name, as in the new look
@@ -644,6 +644,7 @@ class _DashboardPageState extends State<DashboardPage> {
       canPop: tab == 0,
       onPopInvokedWithResult: (didPop, _) { if (!didPop) setState(() => tab = 0); },
       child: Scaffold(
+        extendBody: true,   // 0.73.1: the page scrolls on under the frosted bar instead of stopping at a hard edge
         body: _tabBody(),
         bottomNavigationBar: FloatingNavBar(bar: NavigationBar(
           selectedIndex: tab,

@@ -89,7 +89,7 @@ class _ServicesPageState extends State<ServicesPage> {
                   child: shown.isEmpty
                       ? ListView(children: [Padding(padding: EdgeInsets.all(40), child: Center(child: Text('Nothing to show.', style: TextStyle(color: context.c.muted))))])
                       : ListView.separated(
-                          padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
+                          padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + navRoom(context)),
                           itemCount: shown.length,
                           separatorBuilder: (_, __) => SizedBox(height: 8),
                           itemBuilder: (_, i) {

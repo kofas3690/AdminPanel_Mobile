@@ -61,6 +61,23 @@ void main() {
     });
   }
 
+  testWidgets('pages run on under the floating bar, with room at the end of their lists (0.73.1)', (t) async {
+    double room = -1;
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(AppColors.dark, Brightness.dark),
+      home: Scaffold(
+        extendBody: true,
+        body: Builder(builder: (context) { room = navRoom(context); return const SizedBox.expand(); }),
+        bottomNavigationBar: FloatingNavBar(bar: NavigationBar(destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'More'),
+        ])),
+      ),
+    ));
+    expect(room, greaterThanOrEqualTo(64));   // the bar's height at least
+    expect(t.takeException(), isNull);
+  });
+
   test('a gauge turns to the danger colour when nearly full, and grey when unknown', () {
     const c = AppColors.light;
     expect(GaugeTile.colorFor(c, Glow.teal, 50), Glow.teal);

@@ -160,7 +160,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           ]),
                         ),
                       ])
-                    : ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+                    : ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + navRoom(context)), children: [
                         for (final e in items)
                           Padding(
                             padding: EdgeInsets.only(bottom: 8),
