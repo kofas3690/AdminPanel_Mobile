@@ -1,0 +1,31 @@
+{
+ "body": {
+  "data": {
+   "active": false,
+   "all": false,
+   "end": 1797719948,
+   "every": null,
+   "id": "692db62c5f3c",
+   "kind": "once",
+   "monitors": [
+    "aaaaaaaaaaa1"
+   ],
+   "names": [
+    "Nextcloud"
+   ],
+   "next": null,
+   "over": true,
+   "start": 1797719948,
+   "title": "Nextcloud upgrade",
+   "until": null
+  },
+  "ok": true,
+  "request_id": "ecd31e4e98a542b88a6217cdcea0e228",
+  "server_time": {
+   "epoch": 1797719948,
+   "iso": "2026-12-19T22:39:08Z"
+  }
+ },
+ "request_id_header": "ecd31e4e98a542b88a6217cdcea0e228",
+ "status": 200
+}

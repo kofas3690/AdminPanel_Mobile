@@ -171,7 +171,7 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canUptime => (caps?.feature('uptime') ?? false) && (caps?.view ?? false); // panel 7.9.42
   void _openUptime([String? id]) => Navigator.push(context, MaterialPageRoute(builder: (_) => UptimePage(
       client: client, serverName: widget.profile.name, canManage: caps?.uptimeManage ?? false, guard: _guard, onRevoked: _revoked, openId: id,
-      hasJournal: _canJournal)));
+      hasJournal: _canJournal, hasMaint: caps?.feature('uptime_maintenance') ?? false)));
   bool get _canJournal => (caps?.feature('journal') ?? false) && (caps?.view ?? false); // panel 7.9.46
   void _openJournal() => Navigator.push(context, MaterialPageRoute(builder: (_) => JournalPage(
       client: client, serverName: widget.profile.name, onRevoked: _revoked)));

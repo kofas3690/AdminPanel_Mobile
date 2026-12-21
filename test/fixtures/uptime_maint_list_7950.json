@@ -1,0 +1,55 @@
+{
+ "body": {
+  "data": {
+   "max": 50,
+   "tz": "GMT",
+   "windows": [
+    {
+     "active": true,
+     "all": false,
+     "end": 1797721748,
+     "every": null,
+     "id": "692db62c5f3c",
+     "kind": "once",
+     "monitors": [
+      "aaaaaaaaaaa1"
+     ],
+     "names": [
+      "Nextcloud"
+     ],
+     "next": null,
+     "over": false,
+     "start": 1797719948,
+     "title": "Nextcloud upgrade",
+     "until": 1797721748
+    },
+    {
+     "active": false,
+     "all": true,
+     "end": null,
+     "every": "Sun at 03:00 for 1 h",
+     "id": "0000000000aa",
+     "kind": "weekly",
+     "monitors": [],
+     "names": [],
+     "next": [
+      1797735600,
+      1797739200
+     ],
+     "over": false,
+     "start": null,
+     "title": "Sunday updates",
+     "until": null
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "b89a724128164a4b96bb704c722361e3",
+  "server_time": {
+   "epoch": 1797719948,
+   "iso": "2026-12-19T22:39:08Z"
+  }
+ },
+ "request_id_header": "b89a724128164a4b96bb704c722361e3",
+ "status": 200
+}

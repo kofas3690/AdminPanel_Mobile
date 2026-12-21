@@ -1,0 +1,68 @@
+{
+ "body": {
+  "data": {
+   "count": {
+    "down": 0,
+    "paused": 1,
+    "pending": 0,
+    "up": 0,
+    "waiting": 1
+   },
+   "keep_days": 30,
+   "monitors": [
+    {
+     "avg24": null,
+     "beats": [],
+     "cert_left": null,
+     "id": "aaaaaaaaaaa1",
+     "interval": 60,
+     "kind": "http",
+     "last": null,
+     "maintenance": {
+      "id": "692db62c5f3c",
+      "title": "Nextcloud upgrade",
+      "until": 1797721748
+     },
+     "ms": null,
+     "msg": "In maintenance (Nextcloud upgrade) until 19 Dec 23:09: not checked, no alerts.",
+     "name": "Nextcloud",
+     "paused": false,
+     "since": null,
+     "status": "paused",
+     "target": "http://127.0.0.1:9/",
+     "up24": null,
+     "up30d": null,
+     "up7d": null
+    },
+    {
+     "avg24": null,
+     "beats": [],
+     "cert_left": null,
+     "id": "bbbbbbbbbbb2",
+     "interval": 60,
+     "kind": "tcp",
+     "last": null,
+     "maintenance": null,
+     "ms": null,
+     "msg": "",
+     "name": "Postgres",
+     "paused": false,
+     "since": null,
+     "status": "waiting",
+     "target": "127.0.0.1:9",
+     "up24": null,
+     "up30d": null,
+     "up7d": null
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "75c483281d504f08b0912c60b64ebc17",
+  "server_time": {
+   "epoch": 1797719948,
+   "iso": "2026-12-19T22:39:08Z"
+  }
+ },
+ "request_id_header": "75c483281d504f08b0912c60b64ebc17",
+ "status": 200
+}

@@ -10,11 +10,161 @@ import 'uptime.dart';
 
 /// Uptime monitors (panel 7.9.42, the web's Uptime page; app 0.65.0): the list with each monitor's heartbeat bar, and a
 /// monitor's own screen with its uptime and response-time chart. Administrators on a full phone check now, pause and
-/// resume; adding, editing and removing stay on the web.
+/// resume; adding, editing and removing stay on the web. Panel 7.9.50 (app 0.68.0): maintenance windows, listed above the
+/// monitors; administrators start one now (for some or all monitors) and end one early.
 
 Color _tone(BuildContext context, String t) {
   final c = context.c;
-  return switch (t) { 'ok' => c.ok, 'bad' => c.bad, 'warn' => c.warn, _ => c.muted };
+  return switch (t) { 'ok' => c.ok, 'bad' => c.bad, 'warn' => c.warn, 'info' => maintBlue, _ => c.muted };
+}
+
+const maintBlue = Color(0xFF3B82F6); // the web's colour for maintenance
+
+String _clock(int t) {
+  final d = DateTime.fromMillisecondsSinceEpoch(t * 1000), now = DateTime.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final hm = '${two(d.hour)}:${two(d.minute)}';
+  if (d.year == now.year && d.month == now.month && d.day == now.day) return hm;
+  const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return '${wd[d.weekday - 1]} ${d.day} $hm';
+}
+
+// ---- maintenance windows (panel 7.9.50) ------------------------------------------------------------
+
+class _MaintSpec {
+  final String title;
+  final int minutes;
+  final List<String> ids; // none: all monitors
+  final String who;
+  const _MaintSpec(this.title, this.minutes, this.ids, this.who);
+}
+
+/// Asks for a name, how long and which monitors, then starts a window now. Returns it, or null.
+Future<UptimeWindow?> startMaintenance(BuildContext context, {required PanelClient client, required Guard guard, required String serverName,
+    required List<Monitor> monitors, String? only, required Future<void> Function() onRevoked, required void Function(String) onError}) async {
+  final spec = await showModalBottomSheet<_MaintSpec>(context: context, isScrollControlled: true, showDragHandle: true,
+      builder: (_) => _MaintSheet(monitors: monitors, only: only));
+  if (spec == null || !context.mounted) return null;
+  final dur = uptimeMaintDurations.firstWhere((d) => d.$1 == spec.minutes, orElse: () => (spec.minutes, '${spec.minutes} min')).$2;
+  final ok = await confirmAction(context, guard, ConfirmSpec(
+    title: 'Start maintenance?',
+    action: 'Start',
+    authReason: 'Start maintenance (${spec.title}) on $serverName',
+    needs: (c) => c.uptimeManage,
+    impacts: ['${spec.who}: not checked for $dur from now, and no alert if they go down.', 'It ends by itself. End now ends it sooner.'],
+  ));
+  if (!ok) return null;
+  try {
+    return await client.uptimeMaintStart(spec.title, spec.minutes, spec.ids, newIdempotencyKey());
+  } on ApiError catch (e) {
+    if (e.unauthorised) { await onRevoked(); return null; }
+    onError(e.message);
+  } catch (_) {
+    onError('Could not reach the server.');
+  }
+  return null;
+}
+
+/// Ends a window now (a weekly one only this time). Returns it, or null.
+Future<UptimeWindow?> endMaintenance(BuildContext context, {required PanelClient client, required Guard guard, required String serverName,
+    required String id, required String title, required Future<void> Function() onRevoked, required void Function(String) onError}) async {
+  final ok = await confirmAction(context, guard, ConfirmSpec(
+    title: 'End $title now?',
+    action: 'End now',
+    authReason: 'End maintenance ($title) on $serverName',
+    needs: (c) => c.uptimeManage,
+    impacts: const ['Its monitors are checked again at once, and alert again if they are down.'],
+  ));
+  if (!ok) return null;
+  try {
+    return await client.uptimeMaintEnd(id, newIdempotencyKey());
+  } on ApiError catch (e) {
+    if (e.unauthorised) { await onRevoked(); return null; }
+    onError(e.message);
+  } catch (_) {
+    onError('Could not reach the server.');
+  }
+  return null;
+}
+
+class _MaintSheet extends StatefulWidget {
+  final List<Monitor> monitors;
+  final String? only;
+  const _MaintSheet({required this.monitors, this.only});
+  @override
+  State<_MaintSheet> createState() => _MaintSheetState();
+}
+
+class _MaintSheetState extends State<_MaintSheet> {
+  final name = TextEditingController(text: 'Maintenance');
+  int minutes = 60;
+  late bool all = widget.only == null;
+  late final Set<String> chosen = {if (widget.only != null) widget.only!};
+
+  @override
+  void dispose() { name.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final ok = name.text.trim().isNotEmpty && (all || chosen.isNotEmpty);
+    return SafeArea(child: Padding(
+      padding: EdgeInsets.fromLTRB(18, 0, 18, 18 + MediaQuery.of(context).viewInsets.bottom),
+      child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85), child: SingleChildScrollView(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text('Start maintenance', style: TextStyle(color: c.ink, fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text('From now. Its monitors are not checked and raise no alert, and the time does not count against their uptime. '
+              'Planned and weekly windows are made on the web panel.', style: TextStyle(color: c.muted, fontSize: 13)),
+          const SizedBox(height: 14),
+          TextField(controller: name, maxLength: 60, onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(labelText: 'Name', counterText: ''), onChanged: (_) => setState(() {})),
+          const SizedBox(height: 12),
+          Text('For', style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (m, w) in uptimeMaintDurations) ChoiceChip(label: Text(w), selected: minutes == m, onSelected: (_) => setState(() => minutes = m)),
+          ]),
+          const SizedBox(height: 8),
+          SwitchListTile(contentPadding: EdgeInsets.zero, value: all, onChanged: (v) => setState(() => all = v),
+              title: const Text('All monitors'), subtitle: const Text('Those added later too')),
+          if (!all)
+            for (final m in widget.monitors)
+              CheckboxListTile(contentPadding: EdgeInsets.zero, value: chosen.contains(m.id), title: Text(m.name), subtitle: Text(m.kindWord),
+                  onChanged: (v) => setState(() => v == true ? chosen.add(m.id) : chosen.remove(m.id))),
+          const SizedBox(height: 12),
+          SizedBox(width: double.infinity, child: FilledButton(
+            onPressed: !ok ? null : () {
+              final ids = all ? <String>[] : [for (final m in widget.monitors) if (chosen.contains(m.id)) m.id];
+              final who = all ? 'All monitors' : ids.length == 1 ? widget.monitors.firstWhere((m) => m.id == ids.first).name : '${ids.length} monitors';
+              Navigator.pop(context, _MaintSpec(name.text.trim(), minutes, ids, who));
+            },
+            child: const Text('Next'),
+          )),
+        ],
+      ))),
+    ));
+  }
+}
+
+class _MaintCard extends StatelessWidget {
+  final UptimeWindow w;
+  final VoidCallback? onEnd;
+  const _MaintCard({required this.w, this.onEnd});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final when = w.active && w.until != null ? 'On now, until ${_clock(w.until!)}' : w.next != null ? 'Next: ${_clock(w.next!.$1)} to ${_clock(w.next!.$2)}' : '';
+    return Card(child: Padding(padding: const EdgeInsets.fromLTRB(12, 10, 8, 10), child: Row(children: [
+      Icon(w.active ? Icons.build_circle_rounded : w.kind == 'weekly' ? Icons.event_repeat_rounded : Icons.event_rounded, color: w.active ? maintBlue : c.muted),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(w.title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700)),
+        Text([when, if (w.every.isNotEmpty) w.every, w.forWhom].where((x) => x.isNotEmpty).join(' · '), style: TextStyle(color: c.muted, fontSize: 12.5)),
+      ])),
+      if (onEnd != null) TextButton(onPressed: onEnd, child: const Text('End now')),
+    ])));
+  }
 }
 
 String _ago(int? t) {
@@ -37,14 +187,16 @@ class UptimePage extends StatefulWidget {
   final Future<void> Function() onRevoked;
   final String? openId; // a notification about this monitor
   final bool hasJournal; // panel 7.9.46: a monitor's screen opens the logs around its last failure
-  const UptimePage({super.key, required this.client, required this.serverName, required this.canManage, required this.guard, required this.onRevoked, this.openId, this.hasJournal = false});
+  final bool hasMaint; // panel 7.9.50: maintenance windows
+  const UptimePage({super.key, required this.client, required this.serverName, required this.canManage, required this.guard, required this.onRevoked, this.openId, this.hasJournal = false, this.hasMaint = false});
   @override
   State<UptimePage> createState() => _UptimePageState();
 }
 
 class _UptimePageState extends State<UptimePage> {
   UptimeList? d;
-  String? error;
+  UptimeWindows? ml;
+  String? error, done;
   bool loading = true;
 
   @override
@@ -59,7 +211,11 @@ class _UptimePageState extends State<UptimePage> {
   Future<void> _load() async {
     try {
       final x = await widget.client.uptime();
-      if (mounted) setState(() { d = x; error = null; loading = false; });
+      UptimeWindows? w;
+      if (widget.hasMaint) {
+        try { w = await widget.client.uptimeMaintenance(); } on ApiError catch (e) { if (e.unauthorised) rethrow; } catch (_) {}
+      }
+      if (mounted) setState(() { d = x; ml = w ?? ml; error = null; loading = false; });
     } on ApiError catch (e) {
       if (e.unauthorised) { await widget.onRevoked(); return; }
       if (mounted) setState(() { error = e.message; loading = false; });
@@ -70,8 +226,28 @@ class _UptimePageState extends State<UptimePage> {
 
   Future<void> _open(Monitor m) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => MonitorPage(client: widget.client, serverName: widget.serverName, monitor: m,
-        canManage: widget.canManage, guard: widget.guard, onRevoked: widget.onRevoked, hasJournal: widget.hasJournal)));
+        canManage: widget.canManage, guard: widget.guard, onRevoked: widget.onRevoked, hasJournal: widget.hasJournal, hasMaint: widget.hasMaint)));
     if (mounted) await _load();
+  }
+
+  void _fail(String m) { if (mounted) setState(() { error = m; done = null; }); }
+
+  Future<void> _start() async {
+    final x = d;
+    if (x == null) return;
+    final w = await startMaintenance(context, client: widget.client, guard: widget.guard, serverName: widget.serverName, monitors: x.monitors,
+        onRevoked: widget.onRevoked, onError: _fail);
+    if (w == null || !mounted) return;
+    setState(() { done = '${w.title}: on now${w.until != null ? ', until ${_clock(w.until!)}' : ''}.'; error = null; });
+    await _load();
+  }
+
+  Future<void> _end(UptimeWindow w) async {
+    final x = await endMaintenance(context, client: widget.client, guard: widget.guard, serverName: widget.serverName, id: w.id, title: w.title,
+        onRevoked: widget.onRevoked, onError: _fail);
+    if (x == null || !mounted) return;
+    setState(() { done = '${w.title}: ended. Its monitors are checked again now.'; error = null; });
+    await _load();
   }
 
   @override
@@ -85,17 +261,30 @@ class _UptimePageState extends State<UptimePage> {
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
           PageHeading('Uptime', subtitle: widget.serverName),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
+          if (done != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(done!, color: c.ok)),
           if (loading && x == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
           if (x != null) ...[
             Row(children: [
-              for (final (k, w, t) in const [('up', 'Up', 'ok'), ('down', 'Down', 'bad'), ('pending', 'Failing', 'warn'), ('paused', 'Paused', 'muted')])
-                Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Panel(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              for (final (k, w, t, n) in [('up', 'Up', 'ok', x.count['up'] ?? 0), ('down', 'Down', 'bad', x.count['down'] ?? 0),
+                  ('pending', 'Failing', 'warn', x.count['pending'] ?? 0), ('paused', 'Paused', 'muted', x.pausedOnly),
+                  if (x.inMaintenance > 0) ('maintenance', 'Maint.', 'info', x.inMaintenance)])
+                Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Panel(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                     child: Column(children: [
-                      Text('${x.count[k] ?? 0}', style: TextStyle(color: (x.count[k] ?? 0) > 0 ? _tone(context, t) : c.muted, fontSize: 22, fontWeight: FontWeight.w800)),
-                      Text(w, style: TextStyle(color: c.muted, fontSize: 12)),
+                      Text('$n', style: TextStyle(color: n > 0 ? _tone(context, t) : c.muted, fontSize: 22, fontWeight: FontWeight.w800)),
+                      Text(w, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
                     ])))),
             ]),
             const SizedBox(height: 10),
+            if (widget.hasMaint && ((ml?.current.isNotEmpty ?? false) || (widget.canManage && x.monitors.isNotEmpty))) ...[
+              Row(children: [
+                Expanded(child: Text('Maintenance', style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 15))),
+                if (widget.canManage && x.monitors.isNotEmpty)
+                  TextButton.icon(onPressed: _start, icon: const Icon(Icons.build_circle_outlined), label: const Text('Start maintenance')),
+              ]),
+              for (final w in ml?.current ?? const <UptimeWindow>[])
+                Padding(padding: const EdgeInsets.only(bottom: 6), child: _MaintCard(w: w, onEnd: widget.canManage && w.active ? () => _end(w) : null)),
+              const SizedBox(height: 6),
+            ],
             if (x.monitors.isEmpty)
               Panel(child: Text('No monitors yet. An administrator adds them on the web panel\'s Uptime page: a website, a port, a host to ping, a container or a service.',
                   style: TextStyle(color: c.muted, fontSize: 13.5))),
@@ -166,7 +355,8 @@ class MonitorPage extends StatefulWidget {
   final Guard guard;
   final Future<void> Function() onRevoked;
   final bool hasJournal; // panel 7.9.46
-  const MonitorPage({super.key, required this.client, required this.serverName, required this.monitor, required this.canManage, required this.guard, required this.onRevoked, this.hasJournal = false});
+  final bool hasMaint; // panel 7.9.50
+  const MonitorPage({super.key, required this.client, required this.serverName, required this.monitor, required this.canManage, required this.guard, required this.onRevoked, this.hasJournal = false, this.hasMaint = false});
   @override
   State<MonitorPage> createState() => _MonitorPageState();
 }
@@ -258,6 +448,27 @@ class _MonitorPageState extends State<MonitorPage> {
     }
   }
 
+  void _fail(String msg) { if (mounted) setState(() { error = msg; done = null; }); }
+
+  Future<void> _maint() async {
+    setState(() { busy = 'maint'; done = null; error = null; });
+    try {
+      final mi = m.maintenance;
+      if (mi != null) {
+        final w = await endMaintenance(context, client: widget.client, guard: widget.guard, serverName: widget.serverName, id: mi.id, title: mi.title,
+            onRevoked: widget.onRevoked, onError: _fail);
+        if (w != null && mounted) setState(() => done = '${mi.title}: ended. It is checked again now.');
+      } else {
+        final w = await startMaintenance(context, client: widget.client, guard: widget.guard, serverName: widget.serverName, monitors: [m], only: m.id,
+            onRevoked: widget.onRevoked, onError: _fail);
+        if (w != null && mounted) setState(() => done = '${w.title}: on now${w.until != null ? ', until ${_clock(w.until!)}' : ''}.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = null);
+    }
+    if (mounted) await _reload();
+  }
+
   Widget _spin(String what, IconData icon) =>
       busy == what ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(icon);
 
@@ -265,7 +476,10 @@ class _MonitorPageState extends State<MonitorPage> {
   Widget build(BuildContext context) {
     final c = context.c;
     final x = h;
-    final line = m.status == 'paused'
+    final mi = m.maintenance;
+    final line = mi != null
+        ? 'In maintenance (${mi.title}) until ${_clock(mi.until)}: not checked, and no alert.'
+        : m.status == 'paused'
         ? 'Paused: not checked until it is resumed.'
         : m.last == null
             ? 'Not checked yet.'
@@ -279,7 +493,7 @@ class _MonitorPageState extends State<MonitorPage> {
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (done != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(done!, color: c.ok)),
           Panel(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            IconBadge(m.status == 'up' ? Icons.check_circle_rounded : m.status == 'paused' ? Icons.pause_circle_rounded : m.status == 'waiting' ? Icons.hourglass_empty_rounded : Icons.error_rounded,
+            IconBadge(m.inMaintenance ? Icons.build_circle_rounded : m.status == 'up' ? Icons.check_circle_rounded : m.status == 'paused' ? Icons.pause_circle_rounded : m.status == 'waiting' ? Icons.hourglass_empty_rounded : Icons.error_rounded,
                 _tone(context, m.tone), size: 46),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -344,6 +558,12 @@ class _MonitorPageState extends State<MonitorPage> {
               Expanded(child: OutlinedButton.icon(onPressed: busy != null ? null : () => _act(m.paused ? 'resume' : 'pause'),
                   icon: _spin(m.paused ? 'resume' : 'pause', m.paused ? Icons.play_arrow_rounded : Icons.pause_rounded), label: Text(m.paused ? 'Resume' : 'Pause'))),
             ]),
+            if (widget.hasMaint && !m.paused)
+              Padding(padding: const EdgeInsets.only(top: 10), child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                onPressed: busy != null ? null : _maint,
+                icon: _spin('maint', m.inMaintenance ? Icons.stop_circle_outlined : Icons.build_circle_outlined),
+                label: Text(m.inMaintenance ? 'End maintenance now' : 'Start maintenance'),
+              ))),
           ],
         ]),
       ),

@@ -73,3 +73,5 @@ Uptime (panel 7.9.42): `uptime_list_7942` (a website up for 55 checks, a TCP por
 The phone's Dashboard (panel 7.9.45): `metrics_30d_7945` (30 days in 3-hour points, with network `rx` and `tx`), `metrics_window_7945` (a zoomed window of one hour) and `metrics_monitors_7945` (a website monitor over 6 hours, one failed check). From `mobilemetrics.py` (`tests/test_mobile_dashboard.py`).
 
 The journal (panel 7.9.46): `journal_list_7946` (the newest 50 over 6 hours, more), `journal_volume_7946` (5-minute bars), `journal_entry_7946` (one entry's fields) and `journal_sources_7946`, from `mobilejournal.py` with a stand-in journalctl (`tests/test_mobile_journal.py`).
+
+Maintenance windows (panel 7.9.50): `uptime_list_maint_7950` (a monitor in a window: status paused, with `maintenance`), `uptime_maint_list_7950` (one on now, one weekly), `uptime_maint_start_7950` and `uptime_maint_end_7950`, from `mobileuptime.py` (`tests/test_mobile_uptime_maint.py`).

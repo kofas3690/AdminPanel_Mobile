@@ -298,6 +298,27 @@ class PanelClient {
     return o;
   }
 
+  /// Maintenance windows (panel 7.9.50, contract section 45).
+  Future<UptimeWindows> uptimeMaintenance() async {
+    final o = UptimeWindows.tryParse(await _send('GET', '$_v1/uptime/maintenance'));
+    if (o == null) throw const ApiError(0, 'The panel sent maintenance windows this app does not understand.');
+    return o;
+  }
+
+  /// Start a maintenance window now, for [minutes], for [monitors] (none: all of them).
+  Future<UptimeWindow> uptimeMaintStart(String title, int minutes, List<String> monitors, String key) async {
+    final o = UptimeWindow.tryParse(envelopeData(await _send('POST', '$_v1/uptime/maintenance', headers: {'Idempotency-Key': key},
+        body: {'title': title, 'minutes': minutes, 'monitors': monitors})));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  Future<UptimeWindow> uptimeMaintEnd(String id, String key) async {
+    final o = UptimeWindow.tryParse(envelopeData(await _send('POST', '$_v1/uptime/maintenance/${Uri.encodeComponent(id)}/end', headers: {'Idempotency-Key': key})));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
   Future<Monitor> uptimeCheck(String id, String key) async {
     final o = Monitor.tryParse(envelopeData(await _send('POST', '$_v1/uptime/${Uri.encodeComponent(id)}/check', headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 60))));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');

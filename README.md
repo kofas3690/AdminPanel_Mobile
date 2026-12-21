@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Maintenance windows (0.68.0, needs panel 7.9.50)
+On **Uptime**, monitors in a maintenance window show **Maintenance** (not checked, no alerts), and the windows are listed above them. Administrators start one now (from the list or a monitor's screen, for 15 minutes to a day, for all or chosen monitors) and end one early. Details: `docs/release-v0.68.0.md`.
+
 ## Logs (0.67.0, needs panel 7.9.46)
 **More, Logs** shows the server's system journal: a chart of errors, warnings and the rest over time (tap a bar to zoom in), filters by priority, source and text, live updates, and each entry's details with **Everything around this time**. A monitor's screen opens the logs around its last failure. Details: `docs/release-v0.67.0.md`.
 
