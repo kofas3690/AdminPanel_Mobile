@@ -748,6 +748,10 @@ class PanelClient {
   Future<dynamic> metricsHistory(String range, {int? start, int? end}) =>
       _send('GET', '/api/mobile/v1/metrics/history?${_window(range, start, end)}');
 
+  /// Each container's CPU and memory, the 8 busiest, over the same range or window (panel 7.9.54).
+  Future<dynamic> metricsContainers(String range, {int? start, int? end}) =>
+      _send('GET', '/api/mobile/v1/metrics/containers?${_window(range, start, end)}');
+
   /// The response time of every Uptime monitor that has one, over the same range or window (panel 7.9.45).
   Future<dynamic> metricsMonitors(String range, {int? start, int? end}) =>
       _send('GET', '/api/mobile/v1/metrics/monitors?${_window(range, start, end)}');

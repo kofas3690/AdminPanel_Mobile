@@ -265,9 +265,9 @@ class _UptimePageState extends State<UptimePage> {
           if (loading && x == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
           if (x != null) ...[
             Row(children: [
-              for (final (k, w, t, n) in [('up', 'Up', 'ok', x.count['up'] ?? 0), ('down', 'Down', 'bad', x.count['down'] ?? 0),
-                  ('pending', 'Failing', 'warn', x.count['pending'] ?? 0), ('paused', 'Paused', 'muted', x.pausedOnly),
-                  if (x.inMaintenance > 0) ('maintenance', 'Maint.', 'info', x.inMaintenance)])
+              for (final (w, t, n) in [('Up', 'ok', x.count['up'] ?? 0), ('Down', 'bad', x.count['down'] ?? 0),
+                  ('Failing', 'warn', x.count['pending'] ?? 0), ('Paused', 'muted', x.pausedOnly),
+                  if (x.inMaintenance > 0) ('Maint.', 'info', x.inMaintenance)])
                 Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Panel(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                     child: Column(children: [
                       Text('$n', style: TextStyle(color: n > 0 ? _tone(context, t) : c.muted, fontSize: 22, fontWeight: FontWeight.w800)),

@@ -21,7 +21,8 @@ class PerformancePage extends StatefulWidget {
   final Future<void> Function() onRevoked; // the panel said 401
   final String? initialMetric; // from an alert such as "Disk 91%"
   final bool dashboard; // panel 7.9.45: 30 d, zoom, network, monitors
-  const PerformancePage({super.key, required this.client, required this.serverId, required this.serverName, required this.cache, required this.onRevoked, this.initialMetric, this.dashboard = false});
+  final bool containers; // panel 7.9.54: disk reads and writes, and each container
+  const PerformancePage({super.key, required this.client, required this.serverId, required this.serverName, required this.cache, required this.onRevoked, this.initialMetric, this.dashboard = false, this.containers = false});
   @override
   State<PerformancePage> createState() => _PerformancePageState();
 }
@@ -39,6 +40,7 @@ class _PerformancePageState extends State<PerformancePage> {
   int seq = 0; // only the newest request may change the screen
   List<int>? zoom; // [start, end] on the panel clock while zoomed (panel 7.9.45)
   MonitorSeriesList? mons; // the monitors' response times (panel 7.9.45)
+  ContainerSeriesList? ctrs; // each container's CPU and memory (panel 7.9.54)
   int _tapT = 0; // where the first tap of a double-tap landed (panel clock)
 
   @override
@@ -55,6 +57,7 @@ class _PerformancePageState extends State<PerformancePage> {
     final my = ++seq, r = range, z = zoom;
     if (!quiet && mounted) setState(() => loading = true);
     if (widget.dashboard) _loadMonitors(my, r, z);
+    if (widget.containers) _loadContainers(my, r, z);
     if (h == null && z == null) {
       final c = await widget.cache.load(widget.serverId, r); // something to look at while the panel answers, labelled as saved
       if (!mounted || my != seq) return;
@@ -85,10 +88,18 @@ class _PerformancePageState extends State<PerformancePage> {
     } catch (_) {} // the monitors are extra: the metrics say what went wrong
   }
 
+  Future<void> _loadContainers(int my, String r, List<int>? z) async {
+    try {
+      final c = ContainerSeriesList.tryParse(await widget.client.metricsContainers(r, start: z?[0], end: z?[1]));
+      if (!mounted || my != seq || c == null) return;
+      setState(() => ctrs = c);
+    } catch (_) {} // extra, as the monitors are
+  }
+
   void _setRange(String r) {
     if (r == range && zoom == null) return;
     seq++;
-    setState(() { range = r; zoom = null; mons = null; h = null; savedAt = null; fetchedAt = null; error = null; selected = null; loading = true; });
+    setState(() { range = r; zoom = null; mons = null; ctrs = null; h = null; savedAt = null; fetchedAt = null; error = null; selected = null; loading = true; });
     _load();
   }
 
@@ -272,36 +283,82 @@ class _PerformancePageState extends State<PerformancePage> {
   }
 
   /// Network down and up on one chart (panel 7.9.45).
-  Widget _netCard(MetricsHistory d) {
+  Widget _netCard(MetricsHistory d) => _pairCard(d, 'Network', 'net', ('rx', 'down', '↓'), ('tx', 'up', '↑'));
+
+  /// Disk reads and writes on one chart (panel 7.9.54).
+  Widget _diskCard(MetricsHistory d) => _pairCard(d, 'Disk reads and writes', 'dio', ('dr', 'read', 'R'), ('dw', 'written', 'W'));
+
+  /// Two rates in bytes a second on one chart: network down and up, or disk reads and writes.
+  Widget _pairCard(MetricsHistory d, String title, String kind, (String, String, String) a, (String, String, String) b) {
+    final (k1, w1, m1) = a, (k2, w2, m2) = b;
     final (start, end) = _span(d);
-    final rx = d.summary['rx'], tx = d.summary['tx'];
-    final sel = _near(d.points, 'rx', selected, d.step) ?? _near(d.points, 'tx', selected, d.step);
-    final top = math.max(rx?.max ?? 0, tx?.max ?? 0);
-    final down = context.c.brand, up = const Color(0xFF7C3AED);
-    final last = [d.lastTime('rx'), d.lastTime('tx')].whereType<int>().fold<int?>(null, (a, b) => a == null || b > a ? b : a);
+    final s1 = d.summary[k1], s2 = d.summary[k2];
+    final sel = _near(d.points, k1, selected, d.step) ?? _near(d.points, k2, selected, d.step);
+    final top = math.max(s1?.max ?? 0, s2?.max ?? 0);
+    final c1 = context.c.brand, c2 = const Color(0xFF7C3AED);
+    final last = [d.lastTime(k1), d.lastTime(k2)].whereType<int>().fold<int?>(null, (x, y) => x == null || y > x ? y : x);
     return Padding(padding: const EdgeInsets.only(bottom: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: Text('Network', style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15.5))),
+        Expanded(child: Text(title, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15.5))),
         if (sel != null)
-          Pill('${momentLabel(end - start, DateTime.fromMillisecondsSinceEpoch(sel.t * 1000))}  ↓${fmtRate(sel['rx'])} ↑${fmtRate(sel['tx'])}', context.c.brand)
+          Pill('${momentLabel(end - start, DateTime.fromMillisecondsSinceEpoch(sel.t * 1000))}  $m1${fmtRate(sel[k1])} $m2${fmtRate(sel[k2])}', context.c.brand)
         else
-          Pill('peak ↓${fmtRate(rx?.max)}', context.c.muted),
+          Pill('peak $m1${fmtRate(s1?.max)}', context.c.muted),
       ]),
       Padding(padding: const EdgeInsets.only(top: 4), child: Text.rich(TextSpan(style: TextStyle(color: context.c.muted, fontSize: 12), children: [
-        TextSpan(text: '● ', style: TextStyle(color: down)), TextSpan(text: 'down, average ${fmtRate(rx?.avg)}    '),
-        TextSpan(text: '● ', style: TextStyle(color: up)), TextSpan(text: 'up, average ${fmtRate(tx?.avg)}'),
+        TextSpan(text: '● ', style: TextStyle(color: c1)), TextSpan(text: '$w1, average ${fmtRate(s1?.avg)}    '),
+        TextSpan(text: '● ', style: TextStyle(color: c2)), TextSpan(text: '$w2, average ${fmtRate(s2?.avg)}'),
       ]))),
       const SizedBox(height: 8),
       Semantics(
-        label: 'Network, ${_whenWords()}. Down: average ${fmtRate(rx?.avg)}, highest ${fmtRate(rx?.max)}. Up: average ${fmtRate(tx?.avg)}, highest ${fmtRate(tx?.max)}.',
+        label: '$title, ${_whenWords()}. ${w1[0].toUpperCase()}${w1.substring(1)}: average ${fmtRate(s1?.avg)}, highest ${fmtRate(s1?.max)}. '
+            '${w2[0].toUpperCase()}${w2.substring(1)}: average ${fmtRate(s2?.avg)}, highest ${fmtRate(s2?.max)}.',
         container: true, excludeSemantics: true,
-        child: SizedBox(height: 92, child: LayoutBuilder(builder: (context, box) => _touch(d.points, 'rx', d.step, box.maxWidth, start, end, CustomPaint(
+        child: SizedBox(height: 92, child: LayoutBuilder(builder: (context, box) => _touch(d.points, k1, d.step, box.maxWidth, start, end, CustomPaint(
           size: Size(box.maxWidth, box.maxHeight),
-          painter: _ChartPainter(segments: d.segments('rx'), segments2: d.segments('tx'), color2: up, tMin: start, tMax: end, kind: 'net', color: down, step: d.step,
+          painter: _ChartPainter(segments: d.segments(k1), segments2: d.segments(k2), key2: k2, color2: c2, tMin: start, tMax: end, kind: kind, color: c1, step: d.step,
               grid: context.c.border, text: context.c.muted, warnColor: context.c.warn, critColor: context.c.bad, tailFrom: last, selected: selected, maxLoad: top),
         )))),
       ),
       _axis(start, end),
+    ])));
+  }
+
+  /// Each container's CPU or memory, a line each, with a legend (panel 7.9.54).
+  static const _ctrColors = [Color(0xFF3B82F6), Color(0xFFF59E0B), Color(0xFF10B981), Color(0xFFEF4444), Color(0xFF8B5CF6), Color(0xFF06B6D4), Color(0xFFEC4899), Color(0xFF84CC16)];
+
+  Widget _ctrCard(ContainerSeriesList cl, String k, int start, int end) {
+    final kind = k == 'cpu' ? 'ctrcpu' : 'ctrmem';
+    final cs = [for (final c in cl.containers) if (c.max(k) != null) c];
+    final title = k == 'cpu' ? 'Containers: CPU' : 'Containers: memory';
+    final lines = [for (var i = 0; i < cs.length; i++) (cs[i].segments(k, cl.step), k, _ctrColors[i % _ctrColors.length])];
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15.5)),
+      if (k == 'cpu')
+        Padding(padding: const EdgeInsets.only(top: 2), child: Text('% of one processor core: a busy container can pass 100 %', style: TextStyle(color: context.c.muted, fontSize: 12))),
+      const SizedBox(height: 8),
+      if (cs.isEmpty)
+        Text(cl.engine ? 'No container ran in this time, or the readings start with panel 7.9.53.' : 'Docker is not installed.', style: TextStyle(color: context.c.muted, fontSize: 12.5))
+      else ...[
+        Semantics(
+          label: '$title, ${_whenWords()}. ${[for (final c in cs) '${c.name}: now ${fmtMetric(kind, c.last(k))}, highest ${fmtMetric(kind, c.max(k))}'].join('. ')}.',
+          container: true, excludeSemantics: true,
+          child: SizedBox(height: 110, child: LayoutBuilder(builder: (context, box) => _touch(cs.first.points, k, cl.step, box.maxWidth, start, end, CustomPaint(
+            size: Size(box.maxWidth, box.maxHeight),
+            painter: _ChartPainter(segments: lines.first.$1, more: lines.skip(1).toList(), area: false, tMin: start, tMax: end, kind: kind, color: lines.first.$3, step: cl.step,
+                grid: context.c.border, text: context.c.muted, warnColor: context.c.warn, critColor: context.c.bad, selected: selected, maxLoad: cl.maxOf(k)),
+          )))),
+        ),
+        _axis(start, end),
+        const SizedBox(height: 6),
+        Wrap(spacing: 12, runSpacing: 4, children: [
+          for (var i = 0; i < cs.length; i++)
+            Text.rich(TextSpan(style: TextStyle(color: context.c.muted, fontSize: 12), children: [
+              TextSpan(text: '● ', style: TextStyle(color: _ctrColors[i % _ctrColors.length])),
+              TextSpan(text: '${cs[i].name} ${fmtMetric(kind, selected != null ? _near(cs[i].points, k, selected, cl.step)?[k] : cs[i].last(k))}'),
+            ])),
+        ]),
+      ],
     ])));
   }
 
@@ -357,9 +414,9 @@ class _PerformancePageState extends State<PerformancePage> {
           const SizedBox(height: 8),
           Table(columnWidths: const {0: FlexColumnWidth(1.6)}, children: [
             TableRow(children: [for (final x in ['', 'Lowest', 'Average', 'Highest']) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(x, textAlign: x.isEmpty ? TextAlign.start : TextAlign.end, style: TextStyle(color: context.c.muted, fontSize: 12, fontWeight: FontWeight.w600)))]),
-            for (final k in [...metricKeys, if (d.hasNet) ...netKeys])
+            for (final k in [...metricKeys, if (d.hasNet) ...netKeys, if (d.hasDisk) ...diskKeys])
               TableRow(children: [
-                Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(k == 'rx' ? 'Network down' : k == 'tx' ? 'Network up' : metricChipTitles[k]!, style: TextStyle(color: context.c.ink, fontSize: 13.5))),
+                Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(k == 'rx' ? 'Network down' : k == 'tx' ? 'Network up' : k == 'dr' ? 'Disk reads' : k == 'dw' ? 'Disk writes' : metricChipTitles[k]!, style: TextStyle(color: context.c.ink, fontSize: 13.5))),
                 for (final v in [d.summary[k]?.min, d.summary[k]?.avg, d.summary[k]?.max])
                   Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(d.summary[k] == null ? 'unavailable' : fmtMetric(k, v), textAlign: TextAlign.end, style: TextStyle(color: d.summary[k] == null ? context.c.muted : context.c.ink, fontSize: 13.5))),
               ]),
@@ -385,6 +442,10 @@ class _PerformancePageState extends State<PerformancePage> {
     final shown = metric == 'all' ? metricKeys : metricKeys.contains(metric) ? [metric] : const <String>[];
     final ms = mons?.monitors ?? const <MonitorSeries>[];
     final showNet = d != null && d.hasNet && (metric == 'all' || metric == 'net');
+    final showDisk = d != null && d.hasDisk && (metric == 'all' || metric == 'dio');
+    final cl = ctrs;
+    final hasCtr = cl != null && cl.containers.isNotEmpty;
+    final showCtr = d != null && hasCtr && (metric == 'all' || metric == 'ctr');
     final showMons = d != null && ms.isNotEmpty && (metric == 'all' || metric == 'mon');
     return Scaffold(
       appBar: plainBar(),
@@ -406,9 +467,9 @@ class _PerformancePageState extends State<PerformancePage> {
           if (zoom != null) _zoomBar(),
           _banner(),
           SizedBox(height: 40, child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final k in ['all', ...metricKeys, if (d != null && d.hasNet) 'net', if (ms.isNotEmpty) 'mon'])
+            for (final k in ['all', ...metricKeys, if (d != null && d.hasNet) 'net', if (d != null && d.hasDisk) 'dio', if (cl != null && cl.containers.isNotEmpty) 'ctr', if (ms.isNotEmpty) 'mon'])
               Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-                label: Text(k == 'all' ? 'All' : k == 'net' ? 'Network' : k == 'mon' ? 'Monitors' : metricChipTitles[k]!), selected: metric == k, onSelected: (_) => setState(() => metric = k))),
+                label: Text(k == 'all' ? 'All' : k == 'net' ? 'Network' : k == 'dio' ? 'Disk I/O' : k == 'ctr' ? 'Containers' : k == 'mon' ? 'Monitors' : metricChipTitles[k]!), selected: metric == k, onSelected: (_) => setState(() => metric = k))),
           ])),
           const SizedBox(height: 8),
           if (d == null && loading) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
@@ -426,6 +487,11 @@ class _PerformancePageState extends State<PerformancePage> {
           if (d != null && !d.isEmpty) ...[
             for (final k in shown) _card(k, d),
             if (showNet) _netCard(d),
+            if (showDisk) _diskCard(d),
+            if (showCtr && cl != null) ...[
+              _ctrCard(cl, 'cpu', _span(d).$1, _span(d).$2),
+              _ctrCard(cl, 'mem', _span(d).$1, _span(d).$2),
+            ],
             if (showMons) ...[
               for (final m in ms) _monCard(m, mons!.step, _span(d).$1, _span(d).$2),
             ],
@@ -449,11 +515,15 @@ class _ChartPainter extends CustomPainter {
   final List<List<MetricPoint>> segments2; // a second line (network up), drawn in color2
   final Color? color2;
   final List<(int, double)> downs; // buckets with failed checks: (start, share failed), drawn red behind the line
+  final String key2; // the second line's value: 'tx' (network up) or 'dw' (disk writes)
+  final List<(List<List<MetricPoint>>, String, Color)> more; // more lines (containers, 0.69.0), each its key and colour
+  final bool area; // shade under the first line
 
   _ChartPainter({
     required this.segments, required this.tMin, required this.tMax, required this.kind, required this.color, required this.step,
     required this.grid, required this.text, required this.warnColor, required this.critColor, this.warn, this.crit,
     this.tailFrom, this.selected, this.maxLoad, this.minTemp, this.maxTemp, this.segments2 = const [], this.color2, this.downs = const [],
+    this.key2 = 'tx', this.more = const [], this.area = true,
   });
 
   (double, double) get _y {
@@ -461,7 +531,12 @@ class _ChartPainter extends CustomPainter {
       case 'load':
         return (0, math.max(1.0, (maxLoad ?? 1) * 1.15));
       case 'net':
+      case 'dio':
         return (0, math.max(1000.0, (maxLoad ?? 1000) * 1.15));
+      case 'ctrcpu':
+        return (0, math.max(10.0, (maxLoad ?? 10) * 1.15));
+      case 'ctrmem':
+        return (0, math.max(1e6, (maxLoad ?? 1e6) * 1.15));
       case 'ms':
         return (0, math.max(10.0, (maxLoad ?? 10) * 1.15));
       case 'temp':
@@ -511,7 +586,7 @@ class _ChartPainter extends CustomPainter {
     if (crit != null) dashed(crit!, critColor);
 
     // the value each line draws: network is rx then tx, everything else its own key
-    final k1 = kind == 'net' ? 'rx' : kind;
+    final k1 = switch (kind) { 'net' => 'rx', 'dio' => 'dr', 'ctrcpu' => 'cpu', 'ctrmem' => 'mem', _ => kind };
     void lines(List<List<MetricPoint>> segs, String k, Color c, bool area) {
       final line = Paint()..color = c..strokeWidth = 2..style = PaintingStyle.stroke..strokeJoin = StrokeJoin.round;
       final fill = Paint()..color = c.withAlpha(36)..style = PaintingStyle.fill;
@@ -529,8 +604,9 @@ class _ChartPainter extends CustomPainter {
         canvas.drawPath(path, line);
       }
     }
-    lines(segments, k1, color, true);
-    if (segments2.isNotEmpty) lines(segments2, 'tx', color2 ?? color, false);
+    lines(segments, k1, color, area);
+    if (segments2.isNotEmpty) lines(segments2, key2, color2 ?? color, false);
+    for (final (sg, k, c) in more) { lines(sg, k, c, false); }
 
     // the shared crosshair: at the chosen moment on every chart, with a dot on this chart's nearest reading
     final s = selected;
@@ -547,11 +623,12 @@ class _ChartPainter extends CustomPainter {
         if (best != null && (best.t - s).abs() <= step) canvas.drawCircle(Offset(x(best.t), y(best[k]!)), 4, Paint()..color = c);
       }
       dot(segments, k1, color);
-      if (segments2.isNotEmpty) dot(segments2, 'tx', color2 ?? color);
+      if (segments2.isNotEmpty) dot(segments2, key2, color2 ?? color);
+      for (final (sg, k, c) in more) { dot(sg, k, c); }
     }
   }
 
   @override
   bool shouldRepaint(_ChartPainter o) =>
-      o.segments != segments || o.segments2 != segments2 || o.downs != downs || o.tMin != tMin || o.tMax != tMax || o.selected != selected || o.color != color || o.tailFrom != tailFrom || o.warn != warn || o.crit != crit;
+      o.segments != segments || o.segments2 != segments2 || o.more != more || o.downs != downs || o.tMin != tMin || o.tMax != tMax || o.selected != selected || o.color != color || o.tailFrom != tailFrom || o.warn != warn || o.crit != crit;
 }

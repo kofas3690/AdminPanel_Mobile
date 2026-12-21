@@ -13,7 +13,8 @@ const dashboardRanges = ['1h', '6h', '24h', '7d', '30d']; // panel 7.9.45 (featu
 const rangeLabels = {'1h': '1 h', '6h': '6 h', '24h': '24 h', '7d': '7 d', '30d': '30 d'};
 const rangeSeconds = {'1h': 3600, '6h': 21600, '24h': 86400, '7d': 604800, '30d': 2592000};
 const netKeys = ['rx', 'tx']; // network down and up, bytes a second (panel 7.9.45)
-const dataKeys = [...metricKeys, ...netKeys];
+const diskKeys = ['dr', 'dw']; // disk reads and writes, bytes a second (panel 7.9.54)
+const dataKeys = [...metricKeys, ...netKeys, ...diskKeys];
 const minZoomSeconds = 600; // the panel refuses a shorter window
 const maxHistoryPoints = 1000; // the panel sends at most 241; this only bounds a misbehaving server
 
@@ -70,6 +71,7 @@ class MetricsHistory {
 
   bool get isEmpty => points.isEmpty;
   bool get hasNet => has('rx') || has('tx'); // panel 7.9.45
+  bool get hasDisk => has('dr') || has('dw'); // panel 7.9.54
   bool has(String k) => (available[k] ?? false) && summary[k] != null;
 
   static MetricsHistory? tryParse(Object? json) {
@@ -187,13 +189,29 @@ String fmtRate(double? v) {
   return '${x.toStringAsFixed(x < 10 && i > 0 ? 1 : 0)} ${units[i]}';
 }
 
+/// Bytes, as people read them: 820 B, 14 MB, 1.2 GB.
+String fmtSize(double? v) {
+  if (v == null) return 'n/a';
+  const units = ['B', 'kB', 'MB', 'GB', 'TB'];
+  var x = v.abs(), i = 0;
+  while (x >= 1000 && i < units.length - 1) { x /= 1000; i++; }
+  return '${x.toStringAsFixed(x < 10 && i > 0 ? 1 : 0)} ${units[i]}';
+}
+
 String fmtMetric(String k, double? v) {
   if (v == null) return 'n/a';
   switch (k) {
     case 'rx':
     case 'tx':
     case 'net':
+    case 'dr':
+    case 'dw':
+    case 'dio':
       return fmtRate(v);
+    case 'ctrcpu':
+      return '${v.toStringAsFixed(v >= 100 ? 0 : 1)} %';
+    case 'ctrmem':
+      return fmtSize(v);
     case 'ms':
       return v >= 1000 ? '${(v / 1000).toStringAsFixed(1)} s' : '${v.round()} ms';
     case 'load':
@@ -261,6 +279,65 @@ class MonitorSeries {
     if (points.isEmpty) return null;
     return points.map((p) => p['ok'] ?? 0).reduce((a, b) => a + b) / points.length * 100;
   }
+}
+
+/// One container's CPU (% of one core) and memory (bytes) over a range or window (panel 7.9.54, contract section 46).
+class ContainerSeries {
+  final String name;
+  final List<MetricPoint> points; // values: 'cpu', 'mem'
+  const ContainerSeries(this.name, this.points);
+
+  List<List<MetricPoint>> segments(String k, int step) {
+    final out = <List<MetricPoint>>[];
+    var cur = <MetricPoint>[];
+    for (final p in points) {
+      if (p[k] == null) continue;
+      if (cur.isNotEmpty && p.t - cur.last.t > 2 * step) { out.add(cur); cur = <MetricPoint>[]; }
+      cur.add(p);
+    }
+    if (cur.isNotEmpty) out.add(cur);
+    return out;
+  }
+
+  double? last(String k) {
+    for (final p in points.reversed) { if (p[k] != null) return p[k]; }
+    return null;
+  }
+
+  double? max(String k) {
+    final v = [for (final p in points) if (p[k] != null) p[k]!];
+    return v.isEmpty ? null : v.reduce(math.max);
+  }
+}
+
+class ContainerSeriesList {
+  final int from, to, step;
+  final bool engine;
+  final List<ContainerSeries> containers;
+  const ContainerSeriesList(this.from, this.to, this.step, this.engine, this.containers);
+
+  static ContainerSeriesList? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['containers'] is! List) return null;
+    final out = <ContainerSeries>[];
+    for (final c in (d['containers'] as List).take(12)) {
+      if (c is! Map || c['name'] is! String) continue;
+      final pts = <MetricPoint>[];
+      if (c['points'] is List) {
+        for (final p in c['points'] as List) {
+          if (p is! List || p.length < 3 || p[0] is! num) continue;
+          if (pts.length >= maxHistoryPoints) break;
+          pts.add(MetricPoint(_int(p[0]), {'cpu': _num(p[1]), 'mem': _num(p[2])}));
+        }
+      }
+      pts.sort((a, b) => a.t.compareTo(b.t));
+      final name = c['name'] as String;
+      out.add(ContainerSeries(name.length > 80 ? name.substring(0, 80) : name, pts));
+    }
+    return ContainerSeriesList(_int(d['from']), _int(d['to']), math.max(60, _int(d['step_seconds'])), d['engine'] != false, out);
+  }
+
+  double maxOf(String k) => containers.map((c) => c.max(k) ?? 0.0).fold<double>(0.0, (a, b) => math.max(a, b));
 }
 
 class MonitorSeriesList {

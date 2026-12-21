@@ -75,3 +75,5 @@ The phone's Dashboard (panel 7.9.45): `metrics_30d_7945` (30 days in 3-hour poin
 The journal (panel 7.9.46): `journal_list_7946` (the newest 50 over 6 hours, more), `journal_volume_7946` (5-minute bars), `journal_entry_7946` (one entry's fields) and `journal_sources_7946`, from `mobilejournal.py` with a stand-in journalctl (`tests/test_mobile_journal.py`).
 
 Maintenance windows (panel 7.9.50): `uptime_list_maint_7950` (a monitor in a window: status paused, with `maintenance`), `uptime_maint_list_7950` (one on now, one weekly), `uptime_maint_start_7950` and `uptime_maint_end_7950`, from `mobileuptime.py` (`tests/test_mobile_uptime_maint.py`).
+
+Disks and containers (panel 7.9.54): `metrics_disk_7954` (6 hours with `dr` and `dw`) and `metrics_containers_7954` (the 8 busiest of 10 containers, points `[t, cpu, mem]`), from `mobilemetrics.py` (`tests/test_mobile_containers.py`).
