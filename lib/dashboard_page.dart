@@ -364,7 +364,7 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canScheduleRestart => caps?.restartSchedule ?? false;
 
   /// Memory or disk in a few words for a gauge tile, such as "3.1 GB of 7.6 GB".
-  String _usageWords(Usage? u) => u == null || u.total <= 0 ? '-' : '${formatBytes(u.used)} of ${formatBytes(u.total)}';
+  String _usageWords(Usage? u) => u == null || u.total <= 0 ? '-' : '${formatBytes(u.used)}\nof ${formatBytes(u.total)}';
 
   Widget _topBar() => Row(children: [_serverChip(), const Spacer(), if (_canAlerts) _bell()]);
 
@@ -533,13 +533,13 @@ class _DashboardPageState extends State<DashboardPage> {
     Widget pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
     // 0.73.0: three small gauges side by side (CPU purple, memory teal, disk ember), each opening the graphs when it can
     final VoidCallback? graphs = _canHistory ? _openPerformance : null;
-    final dials = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final dials = IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [   // 0.73.2: the three tiles the same height
       Expanded(child: GaugeTile(percent: d.cpu, label: 'CPU', caption: Dial.busyWord(d.cpu), color: c.brand, onTap: graphs)),
       const SizedBox(width: 10),
       Expanded(child: GaugeTile(percent: d.mem?.percent, label: 'Memory', caption: _usageWords(d.mem), color: Glow.teal, onTap: graphs)),
       const SizedBox(width: 10),
       Expanded(child: GaugeTile(percent: d.disk?.percent, label: 'Disk', caption: _usageWords(d.disk), color: Glow.ember, onTap: graphs)),
-    ]);
+    ]));
     final Widget? maintCard = maint?.active == null ? null :
           InkWell(
             borderRadius: BorderRadius.circular(18),

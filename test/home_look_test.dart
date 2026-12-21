@@ -13,7 +13,7 @@ Widget host(Brightness b, VoidCallback onWhy, ValueChanged<int> onTab) => Materi
           const Row(children: [
             Expanded(child: GaugeTile(percent: 18, label: 'CPU', caption: 'Low', color: Glow.purple)),
             SizedBox(width: 10),
-            Expanded(child: GaugeTile(percent: 41.4, label: 'Memory', caption: '3.1 GB of 7.6 GB', color: Glow.teal)),
+            Expanded(child: GaugeTile(percent: 41.4, label: 'Memory', caption: '3.1 GB\nof 7.6 GB', color: Glow.teal)),
             SizedBox(width: 10),
             Expanded(child: GaugeTile(percent: null, label: 'Disk', caption: '-', color: Glow.ember)),
           ]),
@@ -43,10 +43,13 @@ void main() {
       expect(find.text('92'), findsOneWidget);
       expect(find.text('Health score'), findsOneWidget);
       expect(find.text('ALL SYSTEMS HEALTHY'), findsOneWidget);
+      // 0.73.2: the word sits under the ring, clear of it (inside, a long one ran over the ring)
+      final ring = t.getRect(find.descendant(of: find.byType(HealthHero), matching: find.byType(CustomPaint)).first);
+      expect(t.getRect(find.text('ALL SYSTEMS HEALTHY')).top, greaterThanOrEqualTo(ring.bottom));
       expect(find.text('Checked 5 s ago'), findsOneWidget);
       expect(find.text('18%'), findsOneWidget);
       expect(find.text('41%'), findsOneWidget);   // rounded
-      expect(find.text('3.1 GB of 7.6 GB'), findsOneWidget);
+      expect(find.text('3.1 GB\nof 7.6 GB'), findsOneWidget);   // on two lines, not cut off
       expect(find.text('-'), findsNWidgets(2));    // the unknown disk: ring and caption
       expect(find.byIcon(Icons.dns_rounded), findsOneWidget);   // no logo: the server icon
       await t.tap(find.text('Why 92? See what lowers it'));

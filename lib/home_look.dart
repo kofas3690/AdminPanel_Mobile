@@ -24,7 +24,7 @@ class HealthHero extends StatelessWidget {
       Semantics(
         label: 'Health score $score. $title',
         child: SizedBox(
-          width: 236, height: 236,
+          width: 216, height: 216,   // 0.73.2: a little smaller, so Home has room for more
           child: CustomPaint(
             painter: HeroRingPainter(score / 100, dark: dark, track: dark ? const Color(0x14FFFFFF) : const Color(0x1A6D3DF2)),
             child: ExcludeSemantics(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -33,16 +33,17 @@ class HealthHero extends StatelessWidget {
               Text('$score', style: TextStyle(color: c.ink, fontSize: 54, fontWeight: FontWeight.w700, height: 1, letterSpacing: -2)),
               const SizedBox(height: 4),
               Text('Health score', style: TextStyle(color: c.muted, fontSize: 13)),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: color.withAlpha(36), borderRadius: BorderRadius.circular(99)),
-                child: Text(title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
-              ),
             ])),
           ),
         ),
+      ),
+      // 0.73.2: the word for how things are sits under the ring; inside it, a long one ran over the ring
+      Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(color: color.withAlpha(36), borderRadius: BorderRadius.circular(99)),
+        child: Text(title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
       ),
       if (note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note!, textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12.5))),
       const SizedBox(height: 10),
@@ -163,7 +164,8 @@ class GaugeTile extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.ink, fontSize: 13, fontWeight: FontWeight.w700)),
-            Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 11.5)),
+            // 0.73.2: two lines, so "211 MB of 411 MB" is not cut off on a narrow phone
+            Text(caption, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 11.5, height: 1.25)),
           ]),
         ),
       ),
