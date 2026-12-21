@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -12,17 +13,15 @@ class AppColors extends ThemeExtension<AppColors> {
   });
 
   static const light = AppColors(
-    bg: Color(0xFFF4F6FA), card: Color(0xFFFFFFFF), border: Color(0xFFE3E8F0), ink: Color(0xFF0F172A), muted: Color(0xFF64748B),
-    brand: Color(0xFF2563EB), ok: Color(0xFF16A34A), warn: Color(0xFFD97706), bad: Color(0xFFDC2626), code: Color(0xFFF1F5F9),
+    bg: Color(0xFFF5F4F8), card: Color(0xFFFFFFFF), border: Color(0xFFE6E3EE), ink: Color(0xFF18181B), muted: Color(0xFF5B5B66),
+    brand: Color(0xFF6D3DF2), ok: Color(0xFF0E7F62), warn: Color(0xFFB45309), bad: Color(0xFFD9381E), code: Color(0xFFF1EFF6),
   );
 
   static const dark = AppColors(
-    bg: Color(0xFF191919), card: Color(0xFF262626), border: Color(0xFF343434), ink: Color(0xFFEDEDED), muted: Color(0xFF9A9A9A),
-    brand: Color(0xFF60A5FA), ok: Color(0xFF4ADE80), warn: Color(0xFFFBBF24), bad: Color(0xFFF87171), code: Color(0xFF141414),
+    bg: Color(0xFF0E0E10), card: Color(0xFF1C1C20), border: Color(0xFF2C2C33), ink: Color(0xFFEDEDEF), muted: Color(0xFFA1A1AA),
+    brand: Color(0xFF9B6BFF), ok: Color(0xFF4ADE9F), warn: Color(0xFFFF8A3D), bad: Color(0xFFFF5A3C), code: Color(0xFF141416),
   );
 
-  /// The dark theme's page is a soft vertical gradient from this colour (top) to [dark].bg (bottom).
-  static const darkTop = Color(0xFF202020);
 
   @override
   AppColors copyWith({Color? bg, Color? card, Color? border, Color? ink, Color? muted, Color? brand, Color? ok, Color? warn, Color? bad, Color? code}) =>
@@ -47,6 +46,15 @@ extension AppColorsContext on BuildContext {
   AppColors get c => Theme.of(this).extension<AppColors>()!;
 }
 
+/// The three glow colours of the new look (0.73.0): purple (the brand), teal and ember. They tint the soft lights behind
+/// every page and colour the home screen gauges.
+class Glow {
+  static const purple = Color(0xFF7C4DFF);
+  static const teal = Color(0xFF14B8A6);
+  static const ember = Color(0xFFF05A2A);
+  static const lilac = Color(0xFFB9A3FF), mint = Color(0xFF8FE8DA), peach = Color(0xFFFFB199);  // the light theme's softer lights
+}
+
 class Palette {
   /// A soft background colour for a badge or pill of colour [c].
   static Color tint(Color c) => c.withAlpha(34);
@@ -63,18 +71,42 @@ Widget limitWidth(Widget page) => LayoutBuilder(builder: (context, box) {
       return Center(child: SizedBox(width: kMaxPageWidth, height: box.maxHeight, child: page));
     });
 
-/// Puts the dark theme's gradient behind every page (the pages themselves are transparent in the dark theme), and keeps every page within [kMaxPageWidth].
 /// Closes the on-screen keyboard (0.37.1). Every text field calls it on a tap anywhere outside it (another text field counts
 /// as inside, so moving between fields keeps the keyboard), and Enter on the last field of a form closes it too.
 void hideKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
 
+/// Puts the page colour and three soft coloured lights behind every page (pages themselves are see-through), and keeps every
+/// page within [kMaxPageWidth]. The lights are plain radial gradients, drawn once, so they cost nothing while scrolling; the
+/// see-through cards over them give the glass look (0.73.0).
 Widget appBackground(BuildContext context, Widget? child) {
   final page = limitWidth(child ?? const SizedBox.shrink());
-  if (Theme.of(context).brightness != Brightness.dark) return ColoredBox(color: context.c.bg, child: page);
-  return DecoratedBox(
-    decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.darkTop, Color(0xFF191919)])),
-    child: page,
-  );
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return Stack(fit: StackFit.expand, children: [
+    RepaintBoundary(child: _Lights(dark: dark, base: context.c.bg)),
+    page,
+  ]);
+}
+
+class _Lights extends StatelessWidget {
+  final bool dark;
+  final Color base;
+  const _Lights({required this.dark, required this.base});
+
+  Widget _light(Alignment at, Color col, int alpha) => Align(
+        alignment: at,
+        child: FractionallySizedBox(
+          widthFactor: 1.3, heightFactor: 0.6,
+          child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [col.withAlpha(alpha), col.withAlpha(0)]))),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: base,
+        child: Stack(fit: StackFit.expand, children: dark
+            ? [_light(const Alignment(-1.2, -0.75), Glow.purple, 80), _light(const Alignment(1.3, 0.1), Glow.teal, 46), _light(const Alignment(1.1, 1.15), Glow.ember, 62)]
+            : [_light(const Alignment(-1.2, -0.8), Glow.lilac, 120), _light(const Alignment(1.3, 0.1), Glow.mint, 100), _light(const Alignment(1.1, 1.15), Glow.peach, 110)]),
+      );
 }
 
 ThemeData buildTheme(AppColors c, Brightness brightness) {
@@ -85,16 +117,17 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: brightness == Brightness.dark ? Colors.transparent : c.bg, // dark: the gradient behind every page (see appBackground)
+    scaffoldBackgroundColor: Colors.transparent, // the colour and lights behind every page (see appBackground)
     extensions: <ThemeExtension<dynamic>>[c],
     appBarTheme: AppBarTheme(
-      backgroundColor: brightness == Brightness.dark ? Colors.transparent : c.bg, foregroundColor: c.ink, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
+      backgroundColor: Colors.transparent, foregroundColor: c.ink, elevation: 0, scrolledUnderElevation: 0, centerTitle: false,
       systemOverlayStyle: brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(color: c.ink, fontSize: 20, fontWeight: FontWeight.w700),
     ),
+    // glass: see-through cards with a light edge over the page lights (0.73.0)
     cardTheme: CardThemeData(
-      color: c.card, elevation: 0, margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: c.border)),
+      color: glassFill(brightness), elevation: 0, margin: EdgeInsets.zero, surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: glassEdge(brightness))),
     ),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
         minimumSize: const Size(0, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -118,12 +151,55 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
+    // the bar is a dark glass pill in both themes (see FloatingNavBar), so its colours do not follow the theme
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.card, surfaceTintColor: Colors.transparent, elevation: 0, height: 66, indicatorColor: Palette.tint(c.brand),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontSize: 11, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? c.brand : c.muted)),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(size: 22, color: s.contains(WidgetState.selected) ? c.brand : c.muted)),
+      backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent, shadowColor: Colors.transparent, elevation: 0, height: 64,
+      indicatorColor: const Color(0x669B6BFF),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontSize: 11, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? Colors.white : const Color(0xFFB4B4BE))),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(size: 22, color: s.contains(WidgetState.selected) ? Colors.white : const Color(0xFFB4B4BE))),
     ),
   );
+}
+
+/// The see-through fill of a glass card.
+Color glassFill(Brightness b) => b == Brightness.dark ? const Color(0x10FFFFFF) : const Color(0x99FFFFFF);
+
+/// The light edge of a glass card.
+Color glassEdge(Brightness b) => b == Brightness.dark ? const Color(0x1CFFFFFF) : const Color(0xD9FFFFFF);
+
+/// The bottom bar of the new look (0.73.0): [bar] (a NavigationBar) inside a dark frosted pill that floats above the bottom
+/// of the screen. The blur is the only one in the app, so it stays cheap on slower phones.
+class FloatingNavBar extends StatelessWidget {
+  final Widget bar;
+  const FloatingNavBar({super.key, required this.bar});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(32);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: DecoratedBox(
+          decoration: BoxDecoration(borderRadius: radius, boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))]),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: dark ? const Color(0x9E1E1E22) : const Color(0xD618181B),
+                  borderRadius: radius,
+                  border: Border.all(color: const Color(0x24FFFFFF)),
+                ),
+                child: MediaQuery.removePadding(context: context, removeBottom: true, child: bar),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A rounded block with a hairline border: the basic building block of every screen.

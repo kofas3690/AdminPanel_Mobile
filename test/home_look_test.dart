@@ -1,0 +1,77 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:adminpanel_mobile/home_look.dart';
+import 'package:adminpanel_mobile/ui.dart';
+
+Widget host(Brightness b, VoidCallback onWhy, ValueChanged<int> onTab) => MaterialApp(
+      theme: buildTheme(b == Brightness.light ? AppColors.light : AppColors.dark, b),
+      builder: appBackground,
+      home: Scaffold(
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          const Row(children: [LogoTile(null), SizedBox(width: 12), Text('kofi-server')]),
+          HealthHero(score: 92, title: 'All systems healthy', color: const Color(0xFF0E7F62), note: 'Checked 5 s ago', onWhy: onWhy),
+          const Row(children: [
+            Expanded(child: GaugeTile(percent: 18, label: 'CPU', caption: 'Low', color: Glow.purple)),
+            SizedBox(width: 10),
+            Expanded(child: GaugeTile(percent: 41.4, label: 'Memory', caption: '3.1 GB of 7.6 GB', color: Glow.teal)),
+            SizedBox(width: 10),
+            Expanded(child: GaugeTile(percent: null, label: 'Disk', caption: '-', color: Glow.ember)),
+          ]),
+        ]),
+        bottomNavigationBar: FloatingNavBar(bar: NavigationBar(
+          selectedIndex: 0,
+          onDestinationSelected: onTab,
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.dns_outlined), label: 'Services'),
+            NavigationDestination(icon: Icon(Icons.notifications_none_rounded), label: 'Alerts'),
+          ],
+        )),
+      ),
+    );
+
+void main() {
+  for (final b in Brightness.values) {
+    testWidgets('the new home pieces build and work in the ${b.name} theme', (t) async {
+      t.view.physicalSize = const Size(390, 1400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      var why = 0;
+      var tab = -1;
+      await t.pumpWidget(host(b, () => why++, (i) => tab = i));
+      expect(find.text('92'), findsOneWidget);
+      expect(find.text('Health score'), findsOneWidget);
+      expect(find.text('ALL SYSTEMS HEALTHY'), findsOneWidget);
+      expect(find.text('Checked 5 s ago'), findsOneWidget);
+      expect(find.text('18%'), findsOneWidget);
+      expect(find.text('41%'), findsOneWidget);   // rounded
+      expect(find.text('3.1 GB of 7.6 GB'), findsOneWidget);
+      expect(find.text('-'), findsNWidgets(2));    // the unknown disk: ring and caption
+      expect(find.byIcon(Icons.dns_rounded), findsOneWidget);   // no logo: the server icon
+      await t.tap(find.text('Why 92? See what lowers it'));
+      expect(why, 1);
+      await t.tap(find.text('Alerts'));
+      expect(tab, 2);
+      // the bar floats: it does not reach the screen edges
+      final bar = t.getRect(find.byType(NavigationBar));
+      expect(bar.left, greaterThan(0));
+      expect(bar.bottom, lessThan(1400));
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  test('a gauge turns to the danger colour when nearly full, and grey when unknown', () {
+    const c = AppColors.light;
+    expect(GaugeTile.colorFor(c, Glow.teal, 50), Glow.teal);
+    expect(GaugeTile.colorFor(c, Glow.teal, 95), c.bad);
+    expect(GaugeTile.colorFor(c, Glow.teal, null), c.muted);
+  });
+
+  test('the glass is see-through in both themes', () {
+    for (final b in Brightness.values) {
+      expect(glassFill(b).a, lessThan(1.0));
+      expect(glassEdge(b).a, lessThan(1.0));
+    }
+  });
+}

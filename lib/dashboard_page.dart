@@ -4,7 +4,6 @@ import 'api.dart';
 import 'approvals_page.dart';
 import 'power_page.dart';
 import 'distro.dart';
-import 'distro_mark.dart';
 import 'presets_page.dart';
 import 'widget_page.dart';
 import 'push_page.dart';
@@ -24,6 +23,7 @@ import 'tips.dart';
 import 'journal_page.dart';
 import 'health.dart';
 import 'health_page.dart';
+import 'home_look.dart';
 import 'more_page.dart';
 import 'maintenance.dart';
 import 'maintenance_page.dart';
@@ -363,12 +363,8 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canRunUpdates => caps?.updatesRun ?? false;
   bool get _canScheduleRestart => caps?.restartSchedule ?? false;
 
-  /// Memory or disk as a dial: the amount used beside it (number large, unit small), and "of total" under it.
-  Widget _usageDial(Usage? u, String label, IconData icon) {
-    if (u == null || u.total <= 0) return Dial(percent: u?.percent, label: label, value: '-', icon: icon);
-    final parts = formatBytes(u.used).split(' ');
-    return Dial(percent: u.percent, label: label, value: parts.first, unit: parts.length > 1 ? parts.last : null, caption: 'of ${formatBytes(u.total)}', icon: icon);
-  }
+  /// Memory or disk in a few words for a gauge tile, such as "3.1 GB of 7.6 GB".
+  String _usageWords(Usage? u) => u == null || u.total <= 0 ? '-' : '${formatBytes(u.used)} of ${formatBytes(u.total)}';
 
   Widget _topBar() => Row(children: [_serverChip(), const Spacer(), if (_canAlerts) _bell()]);
 
@@ -488,11 +484,10 @@ class _DashboardPageState extends State<DashboardPage> {
       icon = Icons.shield_outlined; color = context.c.ok; title = 'All systems healthy';
     }
     final age = lastOk == null ? null : DateTime.now().difference(lastOk!).inSeconds;
-    return StatusBanner(
-      icon: icon, color: color, title: title,
-      subtitle: 'Health score ${h.score}${age == null ? '' : ' - checked ${formatAge(age)}'}${d.rebootRequired ? ' - a restart is needed' : ''}',
-      onTap: _openHealth,
-    );
+    // 0.73.0: the big health ring of the new look in place of the coloured banner; the same words and colours
+    final note = [if (age != null) 'Checked ${formatAge(age)}', if (d.rebootRequired) 'A restart is needed'].join(' - ');
+    // the key changes with the kind of state (the icon the old banner showed), so screen readers hear the new state
+    return HealthHero(key: ValueKey('hero-${icon.codePoint}'), score: h.score, title: title, color: color, note: note.isEmpty ? null : note, onWhy: _openHealth);
   }
 
   Widget _overview(Summary? d) {
@@ -505,10 +500,15 @@ class _DashboardPageState extends State<DashboardPage> {
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           _topBar(),
           const SizedBox(height: 14),
-          Padding(padding: const EdgeInsets.only(left: 4), child: Text('Overview', style: TextStyle(color: c.ink, fontSize: 28, fontWeight: FontWeight.w800))),
-          if (d != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 6), child: Row(children: [
-            if (distro?.hasLogo ?? false) Padding(padding: const EdgeInsets.only(right: 8), child: DistroMark(distro, size: 20)),
-            Expanded(child: Text('${d.hostname}${d.os.isEmpty ? '' : ' - ${d.os}'} - up ${formatUptime(d.uptime)}', style: TextStyle(color: c.muted, fontSize: 13.5))),
+          // 0.73.0: the server's logo tile beside its name, as in the new look
+          Padding(padding: const EdgeInsets.fromLTRB(2, 0, 4, 6), child: Row(children: [
+            LogoTile(distro),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d?.hostname.isNotEmpty == true ? d!.hostname : widget.profile.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.ink, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+              if (d != null) Text('${d.os.isEmpty ? '' : '${d.os} - '}up ${formatUptime(d.uptime)}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 13)),
+            ])),
           ])),
           Padding(padding: const EdgeInsets.fromLTRB(4, 0, 0, 10), child: Row(children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: error != null ? c.bad : paused ? c.muted : c.ok, shape: BoxShape.circle)),
@@ -531,17 +531,15 @@ class _DashboardPageState extends State<DashboardPage> {
   List<Widget> _overviewBody(Summary d, bool wide) {
     final c = context.c;
     Widget pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
-    final dials =
-        Panel(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-          child: Column(children: [
-            Dial(percent: d.cpu, label: 'CPU', value: Dial.busyWord(d.cpu), icon: Icons.memory_rounded),
-            const SizedBox(height: 14),
-            _usageDial(d.mem, 'Memory', Icons.developer_board_rounded),
-            const SizedBox(height: 14),
-            _usageDial(d.disk, 'Disk', Icons.storage_rounded),
-          ]),
-        );
+    // 0.73.0: three small gauges side by side (CPU purple, memory teal, disk ember), each opening the graphs when it can
+    final VoidCallback? graphs = _canHistory ? _openPerformance : null;
+    final dials = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: GaugeTile(percent: d.cpu, label: 'CPU', caption: Dial.busyWord(d.cpu), color: c.brand, onTap: graphs)),
+      const SizedBox(width: 10),
+      Expanded(child: GaugeTile(percent: d.mem?.percent, label: 'Memory', caption: _usageWords(d.mem), color: Glow.teal, onTap: graphs)),
+      const SizedBox(width: 10),
+      Expanded(child: GaugeTile(percent: d.disk?.percent, label: 'Disk', caption: _usageWords(d.disk), color: Glow.ember, onTap: graphs)),
+    ]);
     final Widget? maintCard = maint?.active == null ? null :
           InkWell(
             borderRadius: BorderRadius.circular(18),
@@ -647,7 +645,7 @@ class _DashboardPageState extends State<DashboardPage> {
       onPopInvokedWithResult: (didPop, _) { if (!didPop) setState(() => tab = 0); },
       child: Scaffold(
         body: _tabBody(),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: FloatingNavBar(bar: NavigationBar(
           selectedIndex: tab,
           onDestinationSelected: (i) => setState(() => tab = i),
           destinations: [
@@ -659,7 +657,7 @@ class _DashboardPageState extends State<DashboardPage> {
             const NavigationDestination(icon: Icon(Icons.cloud_upload_outlined), selectedIcon: Icon(Icons.cloud_upload_rounded), label: 'Backups'),
             const NavigationDestination(icon: Icon(Icons.menu_rounded), selectedIcon: Icon(Icons.menu_rounded), label: 'More'),
           ],
-        ),
+        )),
       ),
     );
   }
