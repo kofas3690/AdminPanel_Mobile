@@ -18,6 +18,7 @@ import 'freespace_page.dart';
 import 'clock.dart' show isClockEvent;
 import 'clock_page.dart';
 import 'uptime_page.dart';
+import 'hangguard_page.dart';
 import 'journal_page.dart';
 import 'health.dart';
 import 'health_page.dart';
@@ -173,6 +174,9 @@ class _DashboardPageState extends State<DashboardPage> {
       client: client, serverName: widget.profile.name, canManage: caps?.uptimeManage ?? false, guard: _guard, onRevoked: _revoked, openId: id,
       hasJournal: _canJournal, hasMaint: caps?.feature('uptime_maintenance') ?? false)));
   bool get _canJournal => (caps?.feature('journal') ?? false) && (caps?.view ?? false); // panel 7.9.46
+  bool get _canHangGuard => (caps?.feature('hangguard') ?? false) && (caps?.view ?? false); // panel 7.9.57
+  void _openHangGuard() => Navigator.push(context, MaterialPageRoute(builder: (_) => HangGuardPage(
+      client: client, serverName: widget.profile.name, canManage: caps?.hangguardManage ?? false, canLogs: _canJournal, guard: _guard, onRevoked: _revoked)));
   void _openJournal() => Navigator.push(context, MaterialPageRoute(builder: (_) => JournalPage(
       client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
@@ -270,6 +274,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canDisks) _openDisks();
       case 'clock':
         if (_canClock) _openClock();
+      case 'hangguard': // panel 7.9.57: the last boot ended without shutting down
+        if (_canHangGuard) _openHangGuard();
       case 'uptime': // panel 7.9.42: a monitor is down, or its certificate expires soon; straight to that monitor
         if (_canUptime) _openUptime('${e.params['id'] ?? e.targetName ?? ''}');
       case 'containers': // panel 6.80.0: a container's image has a newer version (6.84.0, 6.88.0: a container in trouble, an automatic update)
@@ -391,6 +397,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canDisks) MoreItem(Icons.storage_rounded, 'Disk health', 'SMART health, temperature and wear of each disk', _openDisks, color: context.c.ok),
         if (_canUptime) MoreItem(Icons.monitor_heart_outlined, 'Uptime', 'Websites, ports and services: up or down', _openUptime, color: context.c.ok),
         if (_canJournal) MoreItem(Icons.receipt_long_outlined, 'Logs', 'The system journal: errors over time, search, details', _openJournal),
+        if (_canHangGuard) MoreItem(Icons.health_and_safety_rounded, 'Hang guard', 'How the last boot ended; keep it from freezing', _openHangGuard, color: context.c.ok),
         if (_canClock) MoreItem(Icons.schedule_rounded, 'Clock', 'Is the time right? Sign-in codes need it', _openClock, color: context.c.brand),
         if (_canFreeSpace) MoreItem(Icons.cleaning_services_rounded, 'Free up space', 'How full the disk is and what could go', _openFreeSpace, color: context.c.warn),
         if (_canVpn) MoreItem(Icons.vpn_lock_rounded, 'VPN', 'Devices and servers on the Quick VPN', _openVpn, color: context.c.ok),

@@ -18,6 +18,9 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 ## Checking everything at once
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
+## Hang guard (0.70.0, needs panel 7.9.57)
+**More, Hang guard** says how the server's last boot ended. After one that stopped without shutting down, it shows what the log says and opens the logs of its last minutes. Administrators on a full phone turn on the three protections: free memory before the server freezes (earlyoom), restart by itself after a kernel crash, and keep the log across restarts. Details: `docs/release-v0.70.0.md`.
+
 ## Disks and containers (0.69.0, needs panel 7.9.54)
 **Performance** gains disk reads and writes, and each container's CPU and memory (the 8 busiest), with the same touch line and zoom as the other graphs. Details: `docs/release-v0.69.0.md`.
 

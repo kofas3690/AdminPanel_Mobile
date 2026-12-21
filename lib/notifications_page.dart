@@ -99,6 +99,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'disk_high' || 'disk_health' => Icons.storage_rounded, 'memory_high' || 'cpu_high' => Icons.memory_rounded,
         'security_updates' || 'updates_installed' => Icons.system_update_alt_rounded, 'reboot_required' => Icons.restart_alt_rounded,
         'certificate_expiring' => Icons.verified_user_rounded,
+        'server_stopped' => Icons.health_and_safety_rounded, // panel 7.9.57: the last boot ended without shutting down
         'apt_held' => Icons.lock_outline_rounded, 'apt_free' => Icons.lock_open_rounded, // panel 6.58.0
         final t when isClockEvent(t) || isFleetClockEvent(t) => Icons.update_disabled_rounded, // panel 6.65.0 and 6.67.0
         'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded,

@@ -1,0 +1,59 @@
+{
+ "body": {
+  "data": {
+   "boot": 1797844594,
+   "last_boot": {
+    "boots": 5,
+    "clean": true,
+    "detail": "",
+    "end": 1797844494,
+    "kinds": [],
+    "known": true,
+    "signs": [],
+    "start": 1797839194,
+    "title": ""
+   },
+   "memory_mb": 940,
+   "protections": [
+    {
+     "available": false,
+     "detail": "earlyoom ends the program using the most memory when memory and swap are almost full. Never SSH, systemd, nginx, the panel, the VPN or Docker.",
+     "id": "earlyoom",
+     "note": "Install it first: sudo apt install earlyoom (Fedora and the RHEL family: sudo dnf install earlyoom).",
+     "on": false,
+     "title": "Free memory before the server freezes"
+    },
+    {
+     "available": true,
+     "detail": "The server restarts 10 seconds after a kernel crash or a processor stuck in the kernel.",
+     "id": "restart",
+     "note": "kernel.panic 10, panic_on_oops 1, softlockup_panic 1",
+     "on": true,
+     "title": "Restart by itself after a kernel crash"
+    },
+    {
+     "available": true,
+     "detail": "The journal is kept on disk (at most 300 MB), so the log of a boot that froze is still there.",
+     "id": "journal",
+     "note": "Now 24.0MB on disk.",
+     "on": true,
+     "title": "Keep the log across restarts"
+    }
+   ],
+   "swap_mb": 0,
+   "todo": [],
+   "watchdog": {
+    "device": false,
+    "runtime": ""
+   }
+  },
+  "ok": true,
+  "request_id": "6fc1329ce6c3467c9a6a82c8e4c684e6",
+  "server_time": {
+   "epoch": 1797848195,
+   "iso": "2026-12-21T10:16:35Z"
+  }
+ },
+ "request_id_header": "6fc1329ce6c3467c9a6a82c8e4c684e6",
+ "status": 200
+}

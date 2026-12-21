@@ -17,6 +17,7 @@ import 'release_notes.dart';
 import 'fleet_schedule.dart';
 import 'clock.dart';
 import 'uptime.dart';
+import 'hangguard.dart';
 import 'journal.dart';
 import 'containers.dart';
 import 'stacks.dart';
@@ -322,6 +323,21 @@ class PanelClient {
   Future<Monitor> uptimeCheck(String id, String key) async {
     final o = Monitor.tryParse(envelopeData(await _send('POST', '$_v1/uptime/${Uri.encodeComponent(id)}/check', headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 60))));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// The Hang guard (panel 7.9.57, contract section 47).
+  Future<HangGuard> hangGuard() async {
+    final o = HangGuard.tryParse(await _send('GET', '$_v1/hangguard'));
+    if (o == null) throw const ApiError(0, 'The panel sent a Hang guard answer this app does not understand.');
+    return o;
+  }
+
+  /// Turn one protection on or off ([item]: earlyoom, restart, journal), or all recommended ones ([item] null).
+  Future<HangGuard> hangGuardSet(String? item, bool on, String key) async {
+    final o = HangGuard.tryParse(await _send('POST', item == null ? '$_v1/hangguard/recommended' : '$_v1/hangguard/$item',
+        headers: {'Idempotency-Key': key}, body: item == null ? <String, Object>{} : {'on': on}, wait: const Duration(seconds: 90)));
+    if (o == null) throw const ApiError(0, 'The panel sent a Hang guard answer this app does not understand.');
     return o;
   }
 

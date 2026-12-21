@@ -1,0 +1,126 @@
+{
+ "body": {
+  "data": {
+   "boot": 1797844594,
+   "last_boot": {
+    "boots": 4,
+    "clean": false,
+    "detail": "The log shows that the server ran out of memory, and a processor was stuck in the kernel.",
+    "end": 1797844194,
+    "kinds": [
+     "memory",
+     "lockup"
+    ],
+    "known": true,
+    "signs": [
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844089,
+      "u": "kernel"
+     },
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844088,
+      "u": "kernel"
+     },
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844087,
+      "u": "kernel"
+     },
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844086,
+      "u": "kernel"
+     },
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844085,
+      "u": "kernel"
+     },
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844084,
+      "u": "kernel"
+     },
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844083,
+      "u": "kernel"
+     },
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844082,
+      "u": "kernel"
+     },
+     {
+      "kind": "memory",
+      "m": "Out of memory: Killed process 812 (python3) xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "t": 1797844081,
+      "u": "kernel"
+     },
+     {
+      "kind": "lockup",
+      "m": "watchdog: BUG: soft lockup - CPU#0 stuck for 22s!",
+      "t": 1797844144,
+      "u": "kernel"
+     }
+    ],
+    "start": 1797758194,
+    "title": "The server stopped without shutting down"
+   },
+   "memory_mb": 940,
+   "protections": [
+    {
+     "available": true,
+     "detail": "earlyoom ends the program using the most memory when memory and swap are almost full. Never SSH, systemd, nginx, the panel, the VPN or Docker.",
+     "id": "earlyoom",
+     "note": "",
+     "on": true,
+     "title": "Free memory before the server freezes"
+    },
+    {
+     "available": true,
+     "detail": "The server restarts 10 seconds after a kernel crash or a processor stuck in the kernel.",
+     "id": "restart",
+     "note": "kernel.panic 0, panic_on_oops 0, softlockup_panic 0",
+     "on": false,
+     "title": "Restart by itself after a kernel crash"
+    },
+    {
+     "available": true,
+     "detail": "The journal is kept on disk (at most 300 MB), so the log of a boot that froze is still there.",
+     "id": "journal",
+     "note": "",
+     "on": false,
+     "title": "Keep the log across restarts"
+    }
+   ],
+   "swap_mb": 0,
+   "todo": [
+    "restart",
+    "journal"
+   ],
+   "watchdog": {
+    "device": false,
+    "runtime": ""
+   }
+  },
+  "ok": true,
+  "request_id": "f41282e00c084f239f5a97f31c9a1421",
+  "server_time": {
+   "epoch": 1797848195,
+   "iso": "2026-12-21T10:16:35Z"
+  }
+ },
+ "request_id_header": "f41282e00c084f239f5a97f31c9a1421",
+ "status": 200
+}
