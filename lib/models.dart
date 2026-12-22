@@ -46,7 +46,28 @@ class Usage {
 
 class AlertItem {
   final String severity, title, detail;
-  const AlertItem(this.severity, this.title, this.detail);
+  final String link; // the web panel page that deals with it, such as "/updates.html" (panel 7.9.70); '' before that
+  const AlertItem(this.severity, this.title, this.detail, {this.link = ''});
+}
+
+/// The app's screen for the web panel page an alert names (0.74.3; panel 7.9.70 sends it with "Needs attention"), or ''
+/// when the app has no screen for it (the Alerts tab is used then). "/storage.html#health" is the disks' SMART health.
+String alertScreen(String link) {
+  final path = link.split(RegExp(r'[?#]')).first;
+  if (path == '/storage.html' && link.contains('#health')) return 'disks';
+  return switch (path) {
+    '/storage.html' || '/usage.html' => 'freespace',
+    '/units.html' => 'services',
+    '/updates.html' => 'updates',
+    '/clock.html' => 'clock',
+    '/backups.html' => 'backups',
+    '/containers.html' || '/container.html' => 'containers',
+    '/approvals.html' => 'approvals',
+    '/hangguard.html' => 'hangguard',
+    '/uptime.html' => 'uptime',
+    '/dashboard.html' => 'performance',
+    _ => '',
+  };
 }
 
 class Summary {
@@ -74,7 +95,7 @@ class Summary {
       crit = (al['critical'] as num?)?.toInt() ?? 0;
       warn = (al['warning'] as num?)?.toInt() ?? 0;
       for (final a in (al['top'] as List? ?? const [])) {
-        if (a is Map) top.add(AlertItem('${a['severity']}', '${a['title']}', '${a['detail'] ?? ''}'));
+        if (a is Map) top.add(AlertItem('${a['severity']}', '${a['title']}', '${a['detail'] ?? ''}', link: a['link'] is String ? a['link'] as String : ''));
       }
     }
     String? backup;

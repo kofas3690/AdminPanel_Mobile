@@ -276,6 +276,26 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   /// An alert opened from the list: go to the screen it is about (the panel checks the rights again on every action).
+  /// 0.74.3: an item under "Needs attention" opens the screen where it is dealt with, found from the web page the panel
+  /// names for it (panel 7.9.70 sends it; see alertScreen). Anything else, or an older panel, opens the Alerts tab.
+  void _openAlertItem(AlertItem a) {
+    switch (alertScreen(a.link)) {
+      case 'disks' when _canDisks: _openDisks();
+      case 'freespace' when _canFreeSpace: _openFreeSpace();
+      case 'services': setState(() => tab = 1);
+      case 'updates': _openUpdates();
+      case 'clock' when _canClock: _openClock();
+      case 'backups' when _canBackups: setState(() => tab = 3);
+      case 'containers' when _canContainers: _openContainers();
+      case 'approvals' when _canApprovals: _openApprovals();
+      case 'hangguard' when _canHangGuard: _openHangGuard();
+      case 'uptime' when _canUptime: _openUptime();
+      case 'performance' when _canHistory: _openPerformance();
+      default:
+        if (_canAlerts) setState(() => tab = 2);
+    }
+  }
+
   void _openEvent(AppEvent e) {
     if (e.type == 'disk_high' && _canFreeSpace) { _openFreeSpace(); return; } // a full disk: what could give space back, with the history one tap away
     if (isClockEvent(e.type) && _canClock) { _openClock(); return; } // panel 6.65.0 sends no screen; 6.66.0 sends 'clock'
@@ -605,9 +625,11 @@ class _DashboardPageState extends State<DashboardPage> {
               if (i > 0) const Divider(),
               ListTile(
                 dense: true,
+                onTap: () => _openAlertItem(d.alerts[i]),   // 0.74.3: tap to deal with it
                 leading: Icon(Icons.circle, size: 12, color: d.alerts[i].severity == 'critical' ? c.bad : c.warn),
                 title: Text(d.alerts[i].title, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600)),
                 subtitle: d.alerts[i].detail.isEmpty ? null : Text(d.alerts[i].detail, style: TextStyle(color: c.muted)),
+                trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
               ),
             ],
           ]),
