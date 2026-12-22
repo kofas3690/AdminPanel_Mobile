@@ -34,6 +34,7 @@ import 'push.dart';
 import 'temp_access.dart';
 import 'records.dart';
 import 'models.dart';
+import 'signin.dart' show NotMeResult;
 
 class ApiError implements Exception {
   final int status;
@@ -373,6 +374,13 @@ class PanelClient {
   Future<ClockServersSet> setClockServers(List<String> servers, String key) async {
     final o = ClockServersSet.tryParse(await _send('POST', '$_v1/clock/servers', headers: {'Idempotency-Key': key}, body: {'servers': servers}, wait: const Duration(seconds: 60)));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the time servers this app does not understand.');
+    return o;
+  }
+
+  /// "Not me" for a new sign-in (panel 7.9.77, contract section 51): signs that session out.
+  Future<NotMeResult> notMe(String eventId, String key) async {
+    final o = NotMeResult.tryParse(await _send('POST', '$_v1/signins/not-me', headers: {'Idempotency-Key': key}, body: {'event': eventId}));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
     return o;
   }
 

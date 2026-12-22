@@ -17,6 +17,7 @@ import 'freespace_page.dart';
 import 'clock.dart' show isClockEvent;
 import 'clock_page.dart';
 import 'clock_skew.dart';
+import 'signin.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'uptime_page.dart';
 import 'hangguard_page.dart';
@@ -334,6 +335,10 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canContainers) _openContainers(e.type == 'container_job_failed' ? e.targetName : null); // panel 7.9.29: straight to the job and its runs
       case 'stacks': // panel 6.89.0
         if (_canStacks) _openStacks();
+      case 'signin': // panel 7.9.77: a new sign-in, with Not me
+        showAppSheet<void>(context: context, showDragHandle: true, builder: (_) => SigninSheet(
+          client: client, event: e, guard: _guard, onRevoked: _revoked,
+          mine: (e.targetName ?? '') == _pairing.user, canAny: (caps?.signinEndAny ?? false) && (caps?.feature('signin_alerts') ?? false)));
       case 'fleet': // panel 6.67.0: another server's clock is off
         Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager, safety: widget.safety)));
       case 'updates':
