@@ -227,7 +227,7 @@ class ManageServersPage extends StatelessWidget {
                         }
                       },
                       itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Rename, colour and icon')),
+                        PopupMenuItem(value: 'edit', child: Text('Edit: name, address, colour')),   // 0.75.3: the address too
                         PopupMenuItem(value: 'repair', child: Text('Re-pair')),
                         PopupMenuItem(value: 'unpair', child: Text('Unpair')),
                       ],
@@ -260,23 +260,65 @@ class _EditSheetState extends State<_EditSheet> {
   late final TextEditingController name = TextEditingController(text: widget.profile.name);
   late int color = widget.profile.color % serverColors.length;
   late int icon = widget.profile.icon % serverIcons.length;
+  late final TextEditingController address = TextEditingController(text: widget.profile.pairing.host);   // 0.75.3
+  String? addressError;
+  bool checking = false;
 
   @override
-  void dispose() { name.dispose(); super.dispose(); }
+  void dispose() { name.dispose(); address.dispose(); super.dispose(); }
 
   Future<void> _save() async {
     final nav = Navigator.of(context);
+    final p = widget.profile.pairing;
+    final typed = PairPayload.cleanHost(address.text);
+    if (typed == null) {
+      setState(() => addressError = 'Type the address as 192.168.1.5:9443 or panel.example.com:9443, with no path.');
+      return;
+    }
+    if (typed.toLowerCase() != p.host.toLowerCase()) {
+      // 0.75.3: the panel moved (its port changed). Make sure the same panel answers there, with the certificate this
+      // phone trusts, before the phone uses the new address.
+      final clash = widget.manager.plan(typed, p.fingerprint, replaceId: widget.profile.id).error;
+      if (clash != null) { setState(() => addressError = clash); return; }
+      setState(() { checking = true; addressError = null; });
+      final c = PanelClient(typed, p.fingerprint, token: p.token);
+      String? problem;
+      try {
+        await c.capabilities();
+      } on ApiError catch (e) {
+        if (e.status == 0) problem = e.message;   // nothing answered, or not with this panel's certificate
+      } catch (_) {
+        problem = 'Nothing answered at $typed.';
+      } finally {
+        c.close();
+      }
+      if (!mounted) return;
+      if (problem != null) {
+        setState(() { checking = false; addressError = '$problem The address was not changed.'; });
+        return;
+      }
+      final err = await widget.manager.moveHost(widget.profile.id, typed);
+      if (!mounted) return;
+      if (err != null) { setState(() { checking = false; addressError = err; }); return; }
+    }
     await widget.manager.rename(widget.profile.id, name.text);
     await widget.manager.restyle(widget.profile.id, color: color, icon: icon);
     nav.pop();
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => SingleChildScrollView(child: Padding(   // 0.75.3: room for the keyboard with the address field
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done, controller: name, maxLength: 40, decoration: InputDecoration(labelText: 'Name')),
           SizedBox(height: 8),
+          // 0.75.3: when the panel's port changed, type the new one here; the phone keeps its pairing
+          TextField(onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done, controller: address, keyboardType: TextInputType.url,
+              autocorrect: false, enableSuggestions: false,
+              onChanged: (_) { if (addressError != null) setState(() => addressError = null); },
+              decoration: InputDecoration(labelText: 'Address', errorText: addressError, errorMaxLines: 4,
+                  helperText: 'Changed the panel\'s port? Type the new one here. No new code is needed.', helperMaxLines: 2)),
+          SizedBox(height: 16),
           Text('Colour', style: TextStyle(color: context.c.muted, fontSize: 12.5, fontWeight: FontWeight.w700)),
           SizedBox(height: 8),
           Wrap(spacing: 12, children: [
@@ -306,9 +348,10 @@ class _EditSheetState extends State<_EditSheet> {
               ),
           ]),
           SizedBox(height: 20),
-          SizedBox(width: double.infinity, child: FilledButton(onPressed: _save, child: Text('Save'))),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: checking ? null : _save,
+              child: Text(checking ? 'Checking the new address...' : 'Save'))),
         ]),
-      );
+      ));
 }
 
 /// Shown instead of the dashboard when the panel refused this phone's sign-in (401): revoked on the panel, or the

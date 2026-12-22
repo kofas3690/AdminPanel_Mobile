@@ -164,6 +164,23 @@ class ServerManager extends ChangeNotifier {
     await _update(id, (s) => s.copyWith(name: n));
   }
 
+  /// 0.75.3: the panel now answers at another address, usually because its port moved (adminpanel-setup tls --port N).
+  /// The pinned certificate and the sign-in stay as they are; only where the phone reaches the panel changes, so no new
+  /// pairing code is needed. Returns why it was not changed, or null.
+  Future<String?> moveHost(String id, String host) async {
+    final s = byId(id);
+    if (s == null) return 'That server is no longer in the list.';
+    final h = PairPayload.cleanHost(host);
+    if (h == null) return 'Type the address as 192.168.1.5:9443 or panel.example.com:9443, with no path.';
+    if (hostKey(h) == hostKey(s.pairing.host)) return null;
+    final pl = plan(h, s.pairing.fingerprint, replaceId: id);
+    if (pl.error != null) return pl.error;
+    final p = s.pairing;
+    final name = s.name == p.host ? h : s.name;   // a server still called by its address follows it
+    await _update(id, (x) => x.copyWith(name: name, pairing: Pairing(h, p.fingerprint, p.token, p.user, p.role, p.phoneId, p.readOnly), status: 'unknown', checkedAt: 0));
+    return null;
+  }
+
   Future<void> restyle(String id, {required int color, required int icon}) =>
       _update(id, (s) => s.copyWith(color: color % serverColors.length, icon: icon % serverIcons.length));
 

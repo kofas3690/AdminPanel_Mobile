@@ -221,6 +221,12 @@ class VpnView extends StatelessWidget {
           const SizedBox(height: 2),
           Text('${p.address.isEmpty ? '' : '${p.address} · '}${p.status}$traffic', style: TextStyle(color: c.muted, fontSize: 12.5)),
           if (p.panelUrl != null) _address(context, p.panelUrl!),
+          if (p.panelMissing)   // panel 7.9.75
+            Padding(padding: const EdgeInsets.only(top: 4), child: Text(
+                p.panel == 'down'
+                    ? 'Its panel does not answer at this address. If its port changed, set the new one in the web panel: Quick VPN, Servers, Panel port.'
+                    : 'Something other than AdminPanel answers at this address. If its port changed, set the new one in the web panel: Quick VPN, Servers, Panel port.',
+                style: TextStyle(color: c.warn, fontSize: 12.5, height: 1.3))),
         ])),
       ]),
     );

@@ -23,7 +23,12 @@ class VpnPeer {
   final int? seenAgo; // seconds since the last handshake; null: never connected
   final int rx, tx;
   final String? panelUrl; // servers only: their panel at the VPN address
-  const VpnPeer({required this.name, this.address = '', this.online = false, this.thisPhone = false, this.seenAgo, this.rx = 0, this.tx = 0, this.panelUrl});
+  /// Servers only (panel 7.9.75): what the hub last found at [panelUrl]: up, down, not_adminpanel, checking, or null.
+  final String? panel;
+  const VpnPeer({required this.name, this.address = '', this.online = false, this.thisPhone = false, this.seenAgo, this.rx = 0, this.tx = 0, this.panelUrl, this.panel});
+
+  /// True when the hub found no AdminPanel at this server's link: its port probably changed.
+  bool get panelMissing => panel == 'down' || panel == 'not_adminpanel';
 
   static VpnPeer? tryParse(Object? j, String fallback) {
     if (j is! Map) return null;
@@ -37,6 +42,7 @@ class VpnPeer {
       rx: _i(j['rx']),
       tx: _i(j['tx']),
       panelUrl: _ns(j['panel_url']),
+      panel: const ['up', 'down', 'not_adminpanel', 'checking'].contains(j['panel']) ? j['panel'] as String : null,
     );
   }
 

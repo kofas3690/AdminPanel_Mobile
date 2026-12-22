@@ -10,6 +10,23 @@ class PairPayload {
   static final _host = RegExp(r'^[A-Za-z0-9.\-\[\]:]{1,100}$');
   static final _fp = RegExp(r'^[0-9A-F]{64}$');
 
+  /// 0.75.3: a typed panel address, as the QR code carries it: "192.168.1.5:9443" or "panel.example.com". A pasted
+  /// https:// in front or / behind is taken off; anything else odd gives null.
+  static String? cleanHost(String typed) {
+    var h = typed.trim();
+    if (h.toLowerCase().startsWith('https://')) h = h.substring(8);
+    while (h.endsWith('/')) {
+      h = h.substring(0, h.length - 1);
+    }
+    if (h.isEmpty || h.contains('/') || !_host.hasMatch(h)) return null;
+    final port = RegExp(r':(\d+)$').firstMatch(h);
+    if (port != null && !h.startsWith('[')) {
+      final n = int.parse(port.group(1)!);
+      if (n < 1 || n > 65535) return null;
+    }
+    return h;
+  }
+
   /// Strips colons and spaces and upper-cases, so "46:2a:..." and "462A..." are the same.
   static String normaliseFingerprint(String s) =>
       s.replaceAll(RegExp(r'[^0-9A-Fa-f]'), '').toUpperCase();
