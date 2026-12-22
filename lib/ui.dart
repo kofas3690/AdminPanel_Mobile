@@ -204,6 +204,76 @@ class GlassRimPainter extends CustomPainter {
   bool shouldRepaint(GlassRimPainter old) => old.radius != radius || old.dark != dark;
 }
 
+/// A bottom sheet in the new look (0.74.5): frosted glass over the page, with the page's soft coloured lights and the
+/// bright rim of liquid glass, and its own drag handle. Open it with [glassSheetStyle] (a clear sheet, so this shows).
+class GlassSheet extends StatelessWidget {
+  final Widget child;
+  const GlassSheet({super.key, required this.child});
+  static const double radius = 28;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final c = context.c;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(radius)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+        child: CustomPaint(
+          foregroundPainter: GlassRimPainter(radius, dark: dark),
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark
+                ? const [Color(0xCC1C1C22), Color(0xEB121216)]
+                : const [Color(0xD9FFFFFF), Color(0xF0F5F4F8)])),
+            child: Stack(children: [
+              Positioned.fill(child: IgnorePointer(child: Opacity(opacity: 0.8, child: _Lights(dark: dark, base: Colors.transparent)))),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 8),
+                  child: Container(width: 38, height: 5, decoration: BoxDecoration(color: c.muted.withAlpha(110), borderRadius: BorderRadius.circular(3))),
+                ),
+                Flexible(child: child),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens [builder]'s content in a [GlassSheet].
+Future<T?> showGlassSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(GlassSheet.radius))),
+      builder: (context) => GlassSheet(child: builder(context)),
+    );
+
+/// A rounded glass button with a light edge (0.74.5), for the actions at the foot of a glass sheet.
+ButtonStyle glassButton(BuildContext context) {
+  final b = Theme.of(context).brightness;
+  return OutlinedButton.styleFrom(
+    backgroundColor: glassFill(b), foregroundColor: context.c.ink, minimumSize: const Size(0, 48),
+    side: BorderSide(color: glassEdge(b)), shape: const StadiumBorder(),
+  );
+}
+
+/// Fades the top and bottom [edge] pixels of a scrolling list (0.74.5), so items slide softly under a sheet's
+/// header and buttons instead of being cut off by a hard line.
+Widget fadeEdges(Widget list, {double edge = 16}) => ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) {
+        final t = r.height <= 0 ? 0.0 : (edge / r.height).clamp(0.0, 0.4);
+        return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            colors: const [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)], stops: [0, t, 1 - t, 1]).createShader(r);
+      },
+      child: list,
+    );
+
 /// The see-through fill of a glass card.
 Color glassFill(Brightness b) => b == Brightness.dark ? const Color(0x0DFFFFFF) : const Color(0x85FFFFFF);   // 0.74.1: clearer
 

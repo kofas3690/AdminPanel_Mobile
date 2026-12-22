@@ -23,12 +23,7 @@ String _checked(ServerProfile s) {
 /// The server switcher: every paired server with its last known health, all refreshed when it opens.
 Future<void> showServerPicker(BuildContext context, ServerManager m) {
   final nav = Navigator.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => _PickerSheet(manager: m, nav: nav),
-  );
+  return showGlassSheet<void>(context, (_) => _PickerSheet(manager: m, nav: nav));   // 0.74.5: glass, with the lights
 }
 
 class _PickerSheet extends StatefulWidget {
@@ -61,14 +56,16 @@ class _PickerSheetState extends State<_PickerSheet> {
             ),
             if (m.servers.length > 1) Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 10), child: _counts(context, m)),   // 0.74.0
             Flexible(
-              child: ListView(shrinkWrap: true, padding: EdgeInsets.fromLTRB(12, 0, 12, 8), children: [
+              // 0.74.5: the list fades under the counts and the buttons instead of being cut off by a hard line
+              child: fadeEdges(ListView(shrinkWrap: true, padding: EdgeInsets.fromLTRB(12, 8, 12, 12), children: [
                 for (final s in m.servers) _row(context, m, s),
-              ]),
+              ])),
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Row(children: [
                 Expanded(child: OutlinedButton.icon(
+                  style: glassButton(context),
                   icon: const Icon(Icons.add_rounded), label: Text('Add server'),
                   onPressed: () {
                     Navigator.pop(context);
@@ -78,6 +75,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 )),
                 SizedBox(width: 10),
                 Expanded(child: OutlinedButton.icon(
+                  style: glassButton(context),
                   icon: const Icon(Icons.tune_rounded), label: Text('Manage'),
                   onPressed: () {
                     Navigator.pop(context);

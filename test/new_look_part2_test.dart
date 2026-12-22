@@ -48,6 +48,30 @@ void main() {
   });
 
   for (final b in Brightness.values) {
+    testWidgets('a glass sheet opens with its handle, and a faded list (0.74.5, ${b.name})', (t) async {
+      await t.pumpWidget(MaterialApp(
+        theme: buildTheme(b == Brightness.light ? AppColors.light : AppColors.dark, b),
+        home: Scaffold(body: Builder(builder: (context) => TextButton(
+          onPressed: () => showGlassSheet<void>(context, (c) => Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Servers'),
+            Flexible(child: fadeEdges(ListView(shrinkWrap: true, children: [for (var i = 0; i < 30; i++) Text('row $i')]))),
+            OutlinedButton(style: glassButton(c), onPressed: () {}, child: const Text('Manage')),
+          ])),
+          child: const Text('open'),
+        ))),
+      ));
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      expect(find.byType(GlassSheet), findsOneWidget);
+      expect(find.descendant(of: find.byType(GlassSheet), matching: find.byType(BackdropFilter)), findsOneWidget);
+      expect(find.text('Servers'), findsOneWidget);
+      expect(find.text('Manage'), findsOneWidget);
+      expect(find.byType(ShaderMask), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  for (final b in Brightness.values) {
     testWidgets('the ring and the gauge build in the ${b.name} theme', (t) async {
       await t.pumpWidget(MaterialApp(
         theme: buildTheme(b == Brightness.light ? AppColors.light : AppColors.dark, b),
