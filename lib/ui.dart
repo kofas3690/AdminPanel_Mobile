@@ -218,6 +218,9 @@ const List<double> _saturate = [
   0, 0, 0, 1, 0,
 ];
 
+/// Room between the bottom bar's round ends and its first and last tabs (0.74.2).
+const double navInset = 10;
+
 /// The bottom bar of the new look (0.73.0): [bar] (a NavigationBar) inside a dark frosted pill that floats above the bottom
 /// of the screen. The blur is the only one in the app, so it stays cheap on slower phones.
 class FloatingNavBar extends StatelessWidget {
@@ -247,7 +250,11 @@ class FloatingNavBar extends StatelessWidget {
                       : const [Color(0x6BFFFFFF), Color(0x38FFFFFF)]),
                   borderRadius: radius,
                 ),
-                child: MediaQuery.removePadding(context: context, removeBottom: true, child: bar),
+                // 0.74.2: room inside the pill's round ends, so the chosen tab's bubble (on Home or More) is not cut off by the curve
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: navInset),
+                  child: MediaQuery.removePadding(context: context, removeBottom: true, child: bar),
+                ),
               ),
               ),
             ),

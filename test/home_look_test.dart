@@ -59,6 +59,10 @@ void main() {
       // the bar floats: it does not reach the screen edges
       final bar = t.getRect(find.byType(NavigationBar));
       expect(bar.left, greaterThan(0));
+      // 0.74.2: the tabs keep clear of the pill's round ends, so the chosen tab's bubble is never cut off by the curve
+      final pill = t.getRect(find.byType(BackdropFilter));
+      expect(bar.left - pill.left, greaterThanOrEqualTo(navInset));
+      expect(pill.right - bar.right, greaterThanOrEqualTo(navInset));
       expect(bar.bottom, lessThan(1400));
       expect(t.takeException(), isNull);
     });
