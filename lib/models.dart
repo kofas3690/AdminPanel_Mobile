@@ -27,6 +27,21 @@ class PairPayload {
     return h;
   }
 
+  /// 0.75.4: [host] with its port replaced by [port] ("10.0.0.5:8443" and 9443 give "10.0.0.5:9443"; 443 is left
+  /// out, as browsers do). An IPv6 address keeps its brackets.
+  static String withPort(String host, int port) {
+    final h = host.trim();
+    String base;
+    if (h.startsWith('[')) {
+      final end = h.indexOf(']');
+      base = end < 0 ? h : h.substring(0, end + 1);
+    } else {
+      final i = h.lastIndexOf(':');
+      base = i < 0 ? h : h.substring(0, i);
+    }
+    return port == 443 ? base : '$base:$port';
+  }
+
   /// Strips colons and spaces and upper-cases, so "46:2a:..." and "462A..." are the same.
   static String normaliseFingerprint(String s) =>
       s.replaceAll(RegExp(r'[^0-9A-Fa-f]'), '').toUpperCase();
@@ -97,11 +112,12 @@ class Summary {
   final bool alertsKnown, rebootRequired, readOnly;
   final String? backupLine;
   final double? serverTime; // the server's clock, seconds since 1970 (0.75.2: Home compares it with the phone's)
+  final int? movedPort, movedUntil; // 0.75.4 (panel 7.9.76): this phone reached the panel on its old port; the new one, and until when the old works
 
   const Summary({
     required this.hostname, required this.os, required this.role, required this.uptime, this.cpu,
     this.mem, this.disk, required this.critical, required this.warning, required this.alerts,
-    required this.alertsKnown, required this.rebootRequired, required this.readOnly, this.backupLine, this.serverTime,
+    required this.alertsKnown, required this.rebootRequired, required this.readOnly, this.backupLine, this.serverTime, this.movedPort, this.movedUntil,
   });
 
   /// Tolerant of missing parts: the server sends null for a source that failed.
@@ -130,12 +146,15 @@ class Summary {
     }
     final r = j['reboot'];
     final ph = j['phone'];
+    final mv = j['moved'];
+    final mp = mv is Map && mv['port'] is int && (mv['port'] as int) >= 1 && (mv['port'] as int) <= 65535 ? mv['port'] as int : null;
     return Summary(
       hostname: '${j['hostname'] ?? 'server'}', os: '${j['os'] ?? ''}', role: '${j['role'] ?? ''}',
       uptime: (j['uptime'] as num?)?.toInt() ?? 0, cpu: _d(j['cpu_percent']),
       mem: Usage.from(j['mem']), disk: Usage.from(j['disk']), critical: crit, warning: warn, alerts: top,
       alertsKnown: al is Map, rebootRequired: r is Map && r['required'] == true,
       readOnly: ph is Map && ph['read_only'] == true, backupLine: backup, serverTime: _d(j['time']),
+      movedPort: mp, movedUntil: mp != null && mv is Map && mv['until'] is int ? mv['until'] as int : null,
     );
   }
 }

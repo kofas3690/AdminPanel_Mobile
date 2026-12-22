@@ -75,6 +75,8 @@ class _DashboardPageState extends State<DashboardPage> {
   double? _skew; // 0.75.2: seconds the server's clock is behind this phone's (negative: ahead), from the last summary
   bool _skewHidden = false; // Not now: hidden until the app is opened again
   bool _settingClock = false;
+  int? _moveTried; // 0.75.4: the new port this page already tried (once per opening, so a port it cannot reach is not tried every 5 s)
+  int? _moveFailedPort, _moveFailedUntil;
 
   Pairing get _pairing => widget.profile.pairing;
 
@@ -359,6 +361,7 @@ class _DashboardPageState extends State<DashboardPage> {
       final r = await client.summary();
       final skew = clockSkew(sent, DateTime.now().millisecondsSinceEpoch, r.serverTime);
       if (mounted) setState(() => _skew = skew);
+      if (r.movedPort != null && r.movedPort != _moveTried) unawaited(_followMove(r.movedPort!, r.movedUntil));   // panel 7.9.76
       final c = caps;
       final tooOld = c != null && !versionAtLeast(appVersion, c.minAppVersion);
       if (mounted) setState(() { s = r; lastOk = DateTime.now(); error = tooOld ? 'This panel needs AdminPanel Mobile ${c.minAppVersion} or newer. Update the app.' : null; });
@@ -368,6 +371,35 @@ class _DashboardPageState extends State<DashboardPage> {
       if (mounted) setState(() => error = e.message);
       if (e.status == 0) await widget.manager.setStatus(widget.profile.id, 'offline');
     }
+  }
+
+  /// 0.75.4 (panel 7.9.76): the panel moved to another port, and this phone reached it on the old one, which keeps
+  /// answering for a while. Try the same address with the new port, with the certificate this phone trusts; when the
+  /// panel answers there, use it from now on (the page is rebuilt for the new address). Otherwise say so and stay.
+  Future<void> _followMove(int port, int? until) async {
+    _moveTried = port;
+    final p = _pairing;
+    final newHost = PairPayload.withPort(p.host, port);
+    if (newHost.toLowerCase() == p.host.toLowerCase()) return;
+    final c = PanelClient(newHost, p.fingerprint, token: p.token);
+    var reached = false;
+    try {
+      await c.capabilities();
+      reached = true;
+    } on ApiError catch (e) {
+      reached = e.status != 0;   // the panel answered there with the trusted certificate (any answer counts)
+    } catch (_) {
+    } finally {
+      c.close();
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final err = reached ? await widget.manager.moveHost(widget.profile.id, newHost) : 'unreachable';
+    if (err == null) {
+      messenger?.showSnackBar(SnackBar(content: Text('${widget.profile.name} moved to port $port. This phone uses the new address now.')));
+      return;
+    }
+    if (mounted) setState(() { _moveFailedPort = port; _moveFailedUntil = until; });
   }
 
   bool get _canSetClock => (caps?.feature('clock_set') ?? false) && (caps?.clockSet ?? false);
@@ -592,6 +624,13 @@ class _DashboardPageState extends State<DashboardPage> {
           ])),
           const ScreenTip('home'),                                           // 0.72.0
           if (caps?.feature('setup') ?? false) SetupCard(client: client, onOpen: _openSetupScreen),   // panel 7.9.66
+          if (_moveFailedPort != null)                                                               // 0.75.4, panel 7.9.76
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(
+              'This server moved to port $_moveFailedPort, but this phone could not reach it there, so it still uses the old port'
+              '${_moveFailedUntil == null ? '' : ', which works until ${formatWhen(DateTime.fromMillisecondsSinceEpoch(_moveFailedUntil! * 1000))}'}. '
+              'If a router or a cloud firewall lets only the old port through, open port $_moveFailedPort there too. '
+              'Or type the address this phone should use: More, Servers, the menu beside this server, Edit.',
+              color: c.warn)),
           if (clockFarOff(_skew) && !_skewHidden && error == null)                                   // 0.75.2, panel 7.9.74
             ClockSkewCard(
               skew: _skew!, busy: _settingClock,

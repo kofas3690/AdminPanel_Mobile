@@ -134,7 +134,8 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
     if (p == null) return PairPage(onPaired: (x) => mgr.tryAdd(x), check: (x) => mgr.plan(x.host, x.fingerprint).error, notice: mgr.loadError, onReset: mgr.loadError == null || mgr.loadError!.contains('newer version') ? null : mgr.resetStorage);
     if (p.revoked) return RevokedPage(manager: mgr, profile: p);
     return DashboardPage(
-      key: ValueKey('${p.id}/${p.pairing.token.hashCode}'), // a different server or pairing means a fresh page: old timers and client are disposed
+      // a different server, pairing or address (0.75.4: an edited or followed port) means a fresh page: old timers and client are disposed
+      key: ValueKey('${p.id}/${p.pairing.token.hashCode}/${p.pairing.host}'),
       profile: p,
       manager: mgr,
       safety: safety,
