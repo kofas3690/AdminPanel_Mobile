@@ -14,7 +14,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static const light = AppColors(
     bg: Color(0xFFF5F4F8), card: Color(0xFFFFFFFF), border: Color(0xFFE6E3EE), ink: Color(0xFF18181B), muted: Color(0xFF5B5B66),
-    brand: Color(0xFF6D3DF2), ok: Color(0xFF0E7F62), warn: Color(0xFFB45309), bad: Color(0xFFD9381E), code: Color(0xFFF1EFF6),
+    brand: Color(0xFF6D3DF2), ok: Color(0xFF0B6F55), warn: Color(0xFFA14A07), bad: Color(0xFFC2331A), code: Color(0xFFF1EFF6),   // 0.73.3: green, amber and red a shade darker, to read at 4.5:1 on the glass
   );
 
   static const dark = AppColors(

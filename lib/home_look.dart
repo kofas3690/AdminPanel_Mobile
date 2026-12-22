@@ -106,7 +106,7 @@ class GlowButton extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(99),
-          gradient: const LinearGradient(colors: [Color(0xFF6D3DF2), Color(0xFFA57BFF)]),
+          gradient: const LinearGradient(colors: [Color(0xFF5B2BE0), Color(0xFF8257F5)]),   // 0.73.3: deep enough for white text all along (the pale end was 3:1)
           boxShadow: const [BoxShadow(color: Color(0x599B6BFF), blurRadius: 20, offset: Offset(0, 6))],
         ),
         child: Material(

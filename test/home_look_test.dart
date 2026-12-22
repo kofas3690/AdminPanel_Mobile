@@ -88,6 +88,21 @@ void main() {
     expect(GaugeTile.colorFor(c, Glow.teal, null), c.muted);
   });
 
+  test('light theme text colours read at 4.5:1 or better on the palest glass (0.73.3)', () {
+    double ratio(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+    }
+    const c = AppColors.light;
+    const palest = Color(0xFFF1EFF6);
+    for (final col in [c.ok, c.warn, c.bad, c.brand, c.muted, c.ink]) {
+      expect(ratio(col, palest), greaterThanOrEqualTo(4.5), reason: '$col');
+    }
+    for (final end in const [Color(0xFF5B2BE0), Color(0xFF8257F5)]) {   // the main button's gradient, under white text
+      expect(ratio(Colors.white, end), greaterThanOrEqualTo(4.5));
+    }
+  });
+
   test('the glass is see-through in both themes', () {
     for (final b in Brightness.values) {
       expect(glassFill(b).a, lessThan(1.0));
