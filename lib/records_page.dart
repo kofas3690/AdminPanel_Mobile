@@ -132,7 +132,7 @@ class _AuditTabState extends State<_AuditTab> {
   }
 
   Future<void> _pick(String title, List<(String, String)> options, String current, void Function(String) set) async {
-    final v = await showModalBottomSheet<String>(
+    final v = await showAppSheet<String>(
       context: context, showDragHandle: true, isScrollControlled: true, useSafeArea: true,
       builder: (c) => ListView(shrinkWrap: true, children: [
         Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
@@ -151,7 +151,7 @@ class _AuditTabState extends State<_AuditTab> {
         Expanded(child: SelectableText(v, style: TextStyle(color: context.c.ink))),
       ]),
     );
-    showModalBottomSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, useSafeArea: true, builder: (_) => SingleChildScrollView(
+    showAppSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, useSafeArea: true, builder: (_) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Expanded(child: Text(r.label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))), Pill(r.result, _sev(context, r.result))]),
@@ -171,7 +171,7 @@ class _AuditTabState extends State<_AuditTab> {
   Future<void> _export() async {
     var mask = true, asCsv = true, working = false;
     String? note;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context, showDragHandle: true, isScrollControlled: true, useSafeArea: true,
       builder: (sheet) => StatefulBuilder(builder: (sheet, set) => Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(sheet).viewInsets.bottom),
@@ -339,7 +339,7 @@ class _TimelineTabState extends State<_TimelineTab> {
     final t = tl;
     if (t == null) return;
     var asCsv = false;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context, showDragHandle: true, isScrollControlled: true, useSafeArea: true,
       builder: (sheet) => StatefulBuilder(builder: (sheet, set) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),

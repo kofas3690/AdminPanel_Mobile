@@ -155,7 +155,7 @@ class _JournalPageState extends State<JournalPage> {
     try { names = await widget.client.journalSources(); } catch (e) { failed = e is ApiError ? e.message : 'Could not reach the server.'; }
     if (!mounted) return;
     var filter = '';
-    final picked = await showModalBottomSheet<String>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
+    final picked = await showAppSheet<String>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
       builder: (ctx, set) {
         final shown = [for (final n in names ?? const <String>[]) if (filter.isEmpty || n.toLowerCase().contains(filter)) n];
         return SafeArea(child: SizedBox(height: MediaQuery.of(ctx).size.height * 0.7, child: Column(children: [
@@ -177,7 +177,7 @@ class _JournalPageState extends State<JournalPage> {
 
   Future<void> _open(JournalEntry e) async {
     final f = e.c.isEmpty ? null : widget.client.journalEntry(e.c);
-    final go = await showModalBottomSheet<String>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => SafeArea(
+    final go = await showAppSheet<String>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => SafeArea(
       child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85), child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

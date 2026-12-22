@@ -69,6 +69,38 @@ void main() {
       expect(find.byType(ShaderMask), findsOneWidget);
       expect(t.takeException(), isNull);
     });
+
+    testWidgets('every sheet is glass, also a draggable one; dialogs have the light edge (0.75.0, ${b.name})', (t) async {
+      await t.pumpWidget(MaterialApp(
+        theme: buildTheme(b == Brightness.light ? AppColors.light : AppColors.dark, b),
+        home: Scaffold(body: Builder(builder: (context) => Column(children: [
+          TextButton(
+            onPressed: () => showAppSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, useSafeArea: true,
+                builder: (_) => DraggableScrollableSheet(expand: false, initialChildSize: 0.6, maxChildSize: 0.9,
+                    builder: (_, scroll) => ListView(controller: scroll, children: [for (var i = 0; i < 40; i++) Text('line $i')]))),
+            child: const Text('sheet'),
+          ),
+          TextButton(
+            onPressed: () => showDialog<void>(context: context, builder: (_) => const AlertDialog(title: Text('Unpair?'), content: Text('Sure?'))),
+            child: const Text('dialog'),
+          ),
+        ]))),
+      ));
+      await t.tap(find.text('sheet'));
+      await t.pumpAndSettle();
+      expect(find.byType(GlassSheet), findsOneWidget);
+      expect(find.text('line 0'), findsOneWidget);
+      final sheet = t.getRect(find.byType(GlassSheet));
+      expect(sheet.height, lessThan(600 * 0.75));   // the glass wraps the draggable sheet, not the whole screen
+      Navigator.of(t.element(find.text('line 0'))).pop();
+      await t.pumpAndSettle();
+      await t.tap(find.text('dialog'));
+      await t.pumpAndSettle();
+      expect(find.text('Unpair?'), findsOneWidget);
+      final theme = Theme.of(t.element(find.text('Unpair?')));
+      expect(theme.dialogTheme.shape, isA<RoundedRectangleBorder>());
+      expect(t.takeException(), isNull);
+    });
   }
 
   for (final b in Brightness.values) {

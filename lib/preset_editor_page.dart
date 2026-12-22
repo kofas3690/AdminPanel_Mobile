@@ -88,7 +88,7 @@ class _PresetEditorPageState extends State<PresetEditorPage> {
   }
 
   Future<void> _edit(int? index) async {
-    final result = await showModalBottomSheet<ManagedPreset>(
+    final result = await showAppSheet<ManagedPreset>(
       context: context, isScrollControlled: true, showDragHandle: true, useSafeArea: true,
       builder: (_) => _PresetForm(existing: index == null ? null : list[index], taken: [for (final p in list) p.id]),
     );

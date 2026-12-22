@@ -136,14 +136,19 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
         minimumSize: const Size(0, 46), foregroundColor: c.ink, side: BorderSide(color: c.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontWeight: FontWeight.w600))),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true, fillColor: c.card, isDense: true,
+      filled: true, fillColor: glassFill(brightness), isDense: true,   // 0.75.0: glass
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: field(c.border), enabledBorder: field(c.border), focusedBorder: field(c.brand),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: c.card, selectedColor: Palette.tint(c.brand), showCheckmark: false,
-      shape: StadiumBorder(side: BorderSide(color: c.border)),
+      backgroundColor: glassFill(brightness), selectedColor: Palette.tint(c.brand), showCheckmark: false,   // 0.75.0: glass
+      shape: StadiumBorder(side: BorderSide(color: glassEdge(brightness))),
       labelStyle: TextStyle(color: c.ink, fontWeight: FontWeight.w500),
+    ),
+    // 0.75.0: dialogs are nearly solid glass with the light edge (their words must read over anything)
+    dialogTheme: DialogThemeData(
+      backgroundColor: brightness == Brightness.dark ? const Color(0xF21C1C22) : const Color(0xF7FFFFFF), surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: BorderSide(color: glassEdge(brightness))),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.card, showDragHandle: true,
@@ -245,6 +250,27 @@ class GlassSheet extends StatelessWidget {
 Future<T?> showGlassSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(GlassSheet.radius))),
+      builder: (context) => GlassSheet(child: builder(context)),
+    );
+
+/// Every bottom sheet of the app opens through this (0.75.0), so all of them are glass: the same options the app's sheets
+/// used with showModalBottomSheet. [showDragHandle] is kept for the callers; the glass sheet always draws its own handle.
+Future<T?> showAppSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool showDragHandle = true,
+  bool useSafeArea = false,
+}) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      useSafeArea: useSafeArea,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       elevation: 0,

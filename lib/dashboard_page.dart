@@ -332,7 +332,7 @@ class _DashboardPageState extends State<DashboardPage> {
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
       default:
-        showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => Padding(
+        showAppSheet<void>(context: context, showDragHandle: true, builder: (_) => Padding(
           padding: EdgeInsets.fromLTRB(20, 4, 20, 28),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(e.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -400,7 +400,7 @@ class _DashboardPageState extends State<DashboardPage> {
     if (d != null) Navigator.push(context, MaterialPageRoute(builder: (_) => HealthPage(summary: d, serverName: widget.profile.name)));
   }
 
-  void _connectionSheet() => showModalBottomSheet<void>(
+  void _connectionSheet() => showAppSheet<void>(
         context: context, showDragHandle: true, isScrollControlled: true, useSafeArea: true,
         builder: (_) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),

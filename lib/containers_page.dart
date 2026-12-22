@@ -508,7 +508,7 @@ class _ContainerPageState extends State<ContainerPage> {
     var w = jobRetryWaits.contains(sc.retryWait) ? sc.retryWait : 5;
     final extraT = sc.timeout > 0 && !jobTimeouts.contains(sc.timeout) ? sc.timeout : null; // a limit set some other way stays a choice
     if (extraT != null) t = extraT;
-    return showModalBottomSheet<(int, int, int)>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
+    return showAppSheet<(int, int, int)>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -557,7 +557,7 @@ class _ContainerPageState extends State<ContainerPage> {
     final custom = TextEditingController(text: current);
     String? bad;
     String value() => switch (kind) { 'hourly' => 'hourly', 'daily' => '*-*-* $time:00', 'weekly' => '$day *-*-* $time:00', _ => custom.text.trim() };
-    final out = await showModalBottomSheet<String>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
+    final out = await showAppSheet<String>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => Padding(
         padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -184,7 +184,7 @@ class ManageServersPage extends StatelessWidget {
     await manager.remove(s.id);
   }
 
-  void _edit(BuildContext context, ServerProfile s) => showModalBottomSheet<void>(
+  void _edit(BuildContext context, ServerProfile s) => showAppSheet<void>(
         context: context, isScrollControlled: true, showDragHandle: true,
         builder: (_) => _EditSheet(manager: manager, profile: s),
       );

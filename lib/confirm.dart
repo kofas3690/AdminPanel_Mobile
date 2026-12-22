@@ -23,7 +23,7 @@ class ConfirmSpec {
 /// phone's identity check (when switched on in Safety settings). Returns true only when everything passed; false means nothing
 /// was sent and nothing should be.
 Future<bool> confirmAction(BuildContext context, Guard guard, ConfirmSpec spec) async {
-  final r = await showModalBottomSheet<bool>(
+  final r = await showAppSheet<bool>(
     context: context, isScrollControlled: true, showDragHandle: true, useSafeArea: true,
     builder: (_) => ConfirmBody(guard: guard, spec: spec),
   );

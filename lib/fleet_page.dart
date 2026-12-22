@@ -230,7 +230,7 @@ class _FleetPageState extends State<FleetPage> {
     if (!mounted) return;
     if (!may) { _say('Only an administrator on a full phone can change the schedule of ${e.server.name}.'); return; }
     var on = s.enabled, day = s.day, time = s.time;
-    final saved = await showModalBottomSheet<bool>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
+    final saved = await showAppSheet<bool>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => Padding(
         padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

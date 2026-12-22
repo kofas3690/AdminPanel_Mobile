@@ -323,7 +323,7 @@ class _BackupsPageState extends State<BackupsPage> {
         Expanded(child: SelectableText(v, style: TextStyle(color: context.c.ink))),
       ]),
     );
-    showModalBottomSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => SafeArea(child: Padding(
+    showAppSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => SafeArea(child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Backup ${r.outcome.toLowerCase()}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),

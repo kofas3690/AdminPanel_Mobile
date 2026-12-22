@@ -180,7 +180,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
 
   Future<void> _pickRequest() async {
     final pendingActions = {for (final a in ov?.pending ?? <Approval>[]) a.action};
-    final v = await showModalBottomSheet<String>(
+    final v = await showAppSheet<String>(
       context: context, showDragHandle: true, useSafeArea: true,
       builder: (c) => Column(mainAxisSize: MainAxisSize.min, children: [
         const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 8), child: Align(alignment: Alignment.centerLeft, child: Text('Ask for approval to', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)))),

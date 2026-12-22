@@ -100,7 +100,7 @@ class _PresetsPageState extends State<PresetsPage> {
 
   Future<void> _showResult(PresetResult r) async {
     final c = context.c;
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context, isScrollControlled: true, showDragHandle: true, useSafeArea: true,
       builder: (ctx) => DraggableScrollableSheet(
         expand: false, initialChildSize: 0.7, maxChildSize: 0.95,

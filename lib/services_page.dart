@@ -97,7 +97,7 @@ class _ServicesPageState extends State<ServicesPage> {
                             return Card(
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
-                                onTap: () => showModalBottomSheet(
+                                onTap: () => showAppSheet(
                                   context: context, isScrollControlled: true,
                                   builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, guard: widget.guard, dependents: widget.dependents, onChanged: _load),
                                 ),

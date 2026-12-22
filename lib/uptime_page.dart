@@ -43,7 +43,7 @@ class _MaintSpec {
 /// Asks for a name, how long and which monitors, then starts a window now. Returns it, or null.
 Future<UptimeWindow?> startMaintenance(BuildContext context, {required PanelClient client, required Guard guard, required String serverName,
     required List<Monitor> monitors, String? only, required Future<void> Function() onRevoked, required void Function(String) onError}) async {
-  final spec = await showModalBottomSheet<_MaintSpec>(context: context, isScrollControlled: true, showDragHandle: true,
+  final spec = await showAppSheet<_MaintSpec>(context: context, isScrollControlled: true, showDragHandle: true,
       builder: (_) => _MaintSheet(monitors: monitors, only: only));
   if (spec == null || !context.mounted) return null;
   final dur = uptimeMaintDurations.firstWhere((d) => d.$1 == spec.minutes, orElse: () => (spec.minutes, '${spec.minutes} min')).$2;
