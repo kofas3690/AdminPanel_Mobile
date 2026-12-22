@@ -5,6 +5,7 @@ import 'api.dart';
 import 'history.dart';
 import 'models.dart';
 import 'ui.dart';
+import 'home_look.dart';
 import 'tips.dart';
 
 int _nowSec() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -186,6 +187,47 @@ class _PerformancePageState extends State<PerformancePage> {
         color: context.c.warn));
     }
     return const SizedBox.shrink();
+  }
+
+  /// 0.74.0, the new look: the latest reading of CPU, memory or disk (or the one at the moment touched on a chart) on a
+  /// big segmented gauge above the charts, which stay. With any other choice (All, Load, Network...) it shows memory.
+  /// Amber or red past the panel's own alert levels. Nothing is shown when the reading is missing (never a made-up 0).
+  Widget _gauge(MetricsHistory d) {
+    final k = metric == 'cpu' || metric == 'disk' ? metric : 'mem';
+    if (!(d.available[k] ?? false)) return const SizedBox.shrink();
+    final sel = _near(d.points, k, selected, d.step);
+    MetricPoint? p = sel;
+    if (p == null) {
+      for (final x in d.points.reversed) {
+        if (x[k] != null) { p = x; break; }
+      }
+    }
+    final double? v = p == null ? null : p[k];   // (not p?[k]: kept plain, see the 0.70.0 build report)
+    if (v == null) return const SizedBox.shrink();
+    final c = context.c;
+    final th = d.thresholds[k];
+    final crit = th?.critical, warn = th?.warning;
+    final col = crit != null && v >= crit ? c.bad : warn != null && v >= warn ? c.warn : c.brand;
+    final word = k == 'cpu' ? 'Busy' : k == 'disk' ? 'Full' : 'In use';
+    final stat = d.summary[k];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Semantics(
+        label: '${metricTitles[k]} ${v.round()} percent',
+        child: Column(children: [
+          SegmentGauge(
+            fraction: v / 100, color: col,
+            child: ExcludeSemantics(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(metricTitles[k]!, style: TextStyle(color: c.muted, fontSize: 13)),
+              Text('${v.round()}%', style: TextStyle(color: c.ink, fontSize: 40, fontWeight: FontWeight.w700, height: 1.1, letterSpacing: -1)),
+              Text(sel != null ? '$word at the moment touched' : '$word, latest reading', style: TextStyle(color: col, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            ])),
+          ),
+          if (stat != null) Text('lowest ${stat.min.round()}% - average ${stat.avg.round()}% - highest ${stat.max.round()}%',
+              style: TextStyle(color: c.muted, fontSize: 12.5)),
+        ]),
+      ),
+    );
   }
 
   Widget _card(String k, MetricsHistory d) {
@@ -482,6 +524,7 @@ class _PerformancePageState extends State<PerformancePage> {
                 label: Text(k == 'all' ? 'All' : k == 'net' ? 'Network' : k == 'dio' ? 'Disk I/O' : k == 'ctr' ? 'Containers' : k == 'mon' ? 'Monitors' : metricChipTitles[k]!), selected: metric == k, onSelected: (_) => setState(() => metric = k))),
           ])),
           const SizedBox(height: 8),
+          if (d != null && !d.isEmpty) _gauge(d),   // 0.74.0
           if (d == null && loading) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
           if (d == null && !loading && error == null) const SizedBox.shrink(),
           if (d != null && d.isEmpty)

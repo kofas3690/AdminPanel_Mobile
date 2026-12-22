@@ -1,0 +1,55 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:adminpanel_mobile/home_look.dart';
+import 'package:adminpanel_mobile/models.dart';
+import 'package:adminpanel_mobile/notifications_page.dart' show alertGroups;
+import 'package:adminpanel_mobile/ui.dart';
+
+/// The new look, part 2 (0.74.0): the server list's health rings, the Performance gauge and the alert groups.
+void main() {
+  test('a server ring is coloured by the same bands as the health words', () {
+    const c = AppColors.dark;
+    expect(MiniRing.colorFor(c, 92), c.ok);
+    expect(MiniRing.colorFor(c, 85), c.ok);
+    expect(MiniRing.colorFor(c, 71), c.warn);
+    expect(MiniRing.colorFor(c, 40), c.bad);
+    expect(MiniRing.colorFor(c, null), c.muted);
+  });
+
+  test('the gauge lights blocks for its reading, at least one for anything above zero', () {
+    expect(SegmentGaugePainter.lit(0), 0);
+    expect(SegmentGaugePainter.lit(-1), 0);
+    expect(SegmentGaugePainter.lit(0.001), 1);
+    expect(SegmentGaugePainter.lit(0.5), SegmentGaugePainter.segments ~/ 2);
+    expect(SegmentGaugePainter.lit(1), SegmentGaugePainter.segments);
+    expect(SegmentGaugePainter.lit(3), SegmentGaugePainter.segments);
+  });
+
+  test('alerts are grouped as today and earlier, in the order they came, and an empty group is left out', () {
+    final now = DateTime(2026, 12, 22, 10, 30);
+    final t = now.millisecondsSinceEpoch ~/ 1000;
+    AppEvent e(String id, int created) => AppEvent(id: id, type: 'x', severity: 'warning', title: id, created: created);
+    final g = alertGroups([e('a', t - 60), e('b', t - 3600), e('c', t - 13 * 3600), e('d', 0)], now);
+    expect(g.map((x) => x.$1).toList(), ['TODAY', 'EARLIER']);
+    expect(g[0].$2.map((x) => x.id).toList(), ['a', 'b']);
+    expect(g[1].$2.map((x) => x.id).toList(), ['c', 'd']);   // before midnight, and one with no time
+    expect(alertGroups([e('a', t)], now).map((x) => x.$1).toList(), ['TODAY']);
+    expect(alertGroups(const [], now), isEmpty);
+  });
+
+  for (final b in Brightness.values) {
+    testWidgets('the ring and the gauge build in the ${b.name} theme', (t) async {
+      await t.pumpWidget(MaterialApp(
+        theme: buildTheme(b == Brightness.light ? AppColors.light : AppColors.dark, b),
+        home: const Scaffold(body: Column(children: [
+          Row(children: [MiniRing(92), MiniRing(null)]),
+          SegmentGauge(fraction: 0.41, color: Color(0xFF9B6BFF), child: Text('41%')),
+        ])),
+      ));
+      expect(find.text('92'), findsOneWidget);
+      expect(find.text('-'), findsOneWidget);
+      expect(find.text('41%'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
+}

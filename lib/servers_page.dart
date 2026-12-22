@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'home_look.dart';
 import 'models.dart';
 import 'pair_page.dart';
 import 'profiles.dart';
@@ -58,6 +59,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 IconButton(tooltip: 'Check all now', icon: const Icon(Icons.refresh_rounded), onPressed: () => m.refreshAll(force: true)),
               ]),
             ),
+            if (m.servers.length > 1) Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 10), child: _counts(context, m)),   // 0.74.0
             Flexible(
               child: ListView(shrinkWrap: true, padding: EdgeInsets.fromLTRB(12, 0, 12, 8), children: [
                 for (final s in m.servers) _row(context, m, s),
@@ -90,30 +92,66 @@ class _PickerSheetState extends State<_PickerSheet> {
     );
   }
 
+  /// How many servers there are, how many are healthy, and how many need a look (0.74.0).
+  Widget _counts(BuildContext context, ServerManager m) {
+    final c = context.c;
+    final ok = m.servers.where((s) => s.status == 'ok').length;
+    final look = m.servers.where((s) => s.status == 'warning' || s.status == 'critical' || s.status == 'offline' || s.status == 'revoked').length;
+    Widget tile(String k, String v, Color col) => Expanded(child: Card(child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
+            Text(v, style: TextStyle(color: col, fontSize: 22, fontWeight: FontWeight.w700)),
+          ]),
+        )));
+    return Row(children: [
+      tile('Servers', '${m.servers.length}', c.ink),
+      const SizedBox(width: 8),
+      tile('Healthy', '$ok', c.ok),
+      const SizedBox(width: 8),
+      tile('Need a look', '$look', look > 0 ? c.warn : c.ink),
+    ]);
+  }
+
+  /// One server: its logo (or the icon chosen for it), name, system and address, a status pill and a small health ring.
+  /// The server on screen is outlined (0.74.0, the new look).
   Widget _row(BuildContext context, ServerManager m, ServerProfile s) {
+    final c = context.c;
     final isActive = s.id == m.activeId;
     final busy = m.checking.contains(s.id);
+    final logo = m.logos[s.id];
+    final live = s.status == 'ok' || s.status == 'warning' || s.status == 'critical';
+    final sys = m.systems[s.id];
+    final b = Theme.of(context).brightness;
     return Padding(
-      padding: EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: isActive ? Palette.tint(context.c.brand) : context.c.card,
-        borderRadius: BorderRadius.circular(16),
+        color: isActive ? Palette.tint(c.brand) : glassFill(b),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: isActive ? c.brand.withAlpha(170) : glassEdge(b), width: isActive ? 1.5 : 1),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           onTap: () { Navigator.pop(context); m.select(s.id); },
           child: Padding(
-            padding: EdgeInsets.all(12),
+            padding: const EdgeInsets.all(12),
             child: Row(children: [
-              IconBadge(s.iconData, s.tint),
-              SizedBox(width: 12),
+              logo != null ? LogoTile(logo, size: 46) : IconBadge(s.iconData, s.tint, size: 46),
+              const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontWeight: FontWeight.w700, fontSize: 15)),
-                SizedBox(height: 2),
-                Text(busy ? 'Checking...' : '${s.pairing.host}${_checked(s)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+                Row(children: [
+                  Flexible(child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700, fontSize: 15))),
+                  if (isActive) Padding(padding: const EdgeInsets.only(left: 8), child: Text('THIS ONE', style: TextStyle(color: c.brand, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.6))),
+                ]),
+                const SizedBox(height: 2),
+                Text(busy ? 'Checking...' : '${sys == null ? '' : '$sys - '}${s.pairing.host}${_checked(s)}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.muted, fontSize: 12.5)),
+                const SizedBox(height: 6),
+                Pill(statusLabel(s.status), statusColor(context, s.status)),
               ])),
-              SizedBox(width: 8),
-              Pill(statusLabel(s.status), statusColor(context, s.status)),
-              if (isActive) Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_circle_rounded, color: context.c.brand, size: 20)),
+              const SizedBox(width: 8),
+              MiniRing(live ? m.scores[s.id] : null),
             ]),
           ),
         ),

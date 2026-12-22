@@ -213,3 +213,88 @@ class LogoTile extends StatelessWidget {
     );
   }
 }
+
+// ---------- 0.74.0: the new look, part 2 ----------
+
+/// A small ring with a health score in it, for the server list. Grey and dashed when there is no score.
+class MiniRing extends StatelessWidget {
+  final int? score;
+  final double size;
+  const MiniRing(this.score, {super.key, this.size = 44});
+
+  /// The ring's colour for a score: the same bands as the health score's words (Good, Fair, Poor).
+  static Color colorFor(AppColors c, int? s) => s == null ? c.muted : s >= 85 ? c.ok : s >= 60 ? c.warn : c.bad;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final s = score;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      label: s == null ? 'No health score' : 'Health $s',
+      child: SizedBox(
+        width: size, height: size,
+        child: CustomPaint(
+          painter: _SmallRing(s == null ? 0 : s / 100, colorFor(c, s), dark ? const Color(0x1FFFFFFF) : const Color(0x146D3DF2), dark),
+          child: Center(child: Text(s == null ? '-' : '$s', style: TextStyle(color: s == null ? c.muted : c.ink, fontSize: 12.5, fontWeight: FontWeight.w700))),
+        ),
+      ),
+    );
+  }
+}
+
+/// The big gauge of the Performance screen: [segments] blocks on an arc of 240 degrees, lit up to [fraction], purple
+/// (amber or red past the panel's own alert levels), with a soft glow in the dark theme. [child] sits in the middle.
+class SegmentGauge extends StatelessWidget {
+  final double? fraction;
+  final Color color;
+  final Widget child;
+  final double size;
+  const SegmentGauge({super.key, required this.fraction, required this.color, required this.child, this.size = 240});
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SizedBox(
+      width: size, height: size * 0.84,
+      child: CustomPaint(
+        painter: SegmentGaugePainter(fraction ?? 0, color, dark ? const Color(0x1AFFFFFF) : const Color(0x1A6D3DF2), dark),
+        child: Padding(padding: EdgeInsets.only(top: size * 0.16), child: Center(child: child)),
+      ),
+    );
+  }
+}
+
+class SegmentGaugePainter extends CustomPainter {
+  final double fraction;
+  final Color color, track;
+  final bool glow;
+  static const segments = 18;
+  SegmentGaugePainter(this.fraction, this.color, this.track, this.glow);
+
+  /// How many blocks are lit for a fraction: none at 0, all at 1, and at least one for anything above 0.
+  static int lit(double f) => f <= 0 ? 0 : math.max(1, (f.clamp(0.0, 1.0) * segments).round());
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.width / 2);
+    final outer = size.width / 2 - 6, inner = outer - size.width * 0.12;
+    const start = math.pi * 5 / 6, sweep = math.pi * 4 / 3;   // from the lower left, over the top, to the lower right
+    const gap = 0.045;
+    final n = lit(fraction);
+    final light = Color.lerp(color, Colors.white, 0.45)!;
+    for (var i = 0; i < segments; i++) {
+      final a0 = start + sweep * i / segments + gap / 2, a1 = start + sweep * (i + 1) / segments - gap / 2;
+      final path = Path()
+        ..arcTo(Rect.fromCircle(center: centre, radius: outer), a0, a1 - a0, true)
+        ..arcTo(Rect.fromCircle(center: centre, radius: inner), a1, a0 - a1, false)
+        ..close();
+      final on = i < n;
+      final col = on ? Color.lerp(color, light, i / segments)! : track;
+      if (on && glow) canvas.drawPath(path, Paint()..color = col.withAlpha(90)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+      canvas.drawPath(path, Paint()..color = col);
+    }
+  }
+
+  @override
+  bool shouldRepaint(SegmentGaugePainter old) => old.fraction != fraction || old.color != color || old.track != track || old.glow != glow;
+}

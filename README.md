@@ -19,7 +19,7 @@ Light and dark themes. The app follows the phone by default; the **three-dot men
 Run `powershell -ExecutionPolicy Bypass -File tools\verify.ps1` (Windows) or `bash tools/verify.sh` inside the project. It runs pub get, the widget setup, `flutter analyze` and `flutter test`, prints OK or PROBLEM for each, and writes `verify-report.txt`. It does not change your code. Send that one file if anything fails.
 
 ## A new look (0.73.0)
-Purple, teal and ember colours, see-through glass cards over soft coloured lights, light by day and dark by night, and a floating bottom bar. Home shows the server's logo, a big health ring and three small gauges. Details: `docs/release-v0.73.0.md`.
+Purple, teal and ember colours, see-through glass cards over soft coloured lights, light by day and dark by night, and a floating bottom bar. Home shows the server's logo, a big health ring and three small gauges. Details: `docs/release-v0.73.0.md`. Part 2 (0.74.0): the server list with logos and health rings, a big gauge on Performance, and alerts grouped by day (`docs/release-v0.74.0.md`).
 
 ## Help for new users (0.72.0; the setup list needs panel 7.9.66)
 Three welcome slides the first time the app opens; a short tip the first time you open the main screens; and **Set up this server** on the home screen, with a tick for each thing that is done. **More, Tips and setup list** turns them off, or shows them all again. Details: `docs/release-v0.72.0.md`.

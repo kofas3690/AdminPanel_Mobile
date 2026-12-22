@@ -110,6 +110,28 @@ class _NotificationsPageState extends State<NotificationsPage> {
         _ => Icons.notifications_rounded,
       };
 
+  Widget _item(AppEvent e) => InkWell(
+        onTap: () => _open(e),
+        child: Padding(
+          padding: EdgeInsets.all(12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconBadge(_icon(e), e.muted ? context.c.muted : _color(e.severity), size: 38),
+            SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(e.title, style: TextStyle(color: context.c.ink, fontSize: 14.5, fontWeight: e.read ? FontWeight.w500 : FontWeight.w800)),
+              if (e.detail.isNotEmpty) Padding(padding: EdgeInsets.only(top: 2), child: Text(e.detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12.5))),
+            ])),
+            SizedBox(width: 8),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(_when(e), style: TextStyle(color: context.c.muted, fontSize: 11.5)),
+              SizedBox(height: 6),
+              if (e.muted) Pill('Held', context.c.muted),
+              if (!e.read) Container(width: 9, height: 9, decoration: BoxDecoration(color: context.c.brand, shape: BoxShape.circle)),
+            ]),
+          ]),
+        ),
+      );
+
   String _when(AppEvent e) {
     final age = DateTime.now().millisecondsSinceEpoch ~/ 1000 - e.created;
     return e.created == 0 ? '' : age < 172800 ? formatAge(age < 0 ? 0 : age) : formatWhen(DateTime.fromMillisecondsSinceEpoch(e.created * 1000));
@@ -161,32 +183,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         ),
                       ])
                     : ListView(padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + navRoom(context)), children: [
-                        for (final e in items)
+                        // 0.74.0, the new look: under TODAY and EARLIER, each group in one glass card
+                        for (final g in alertGroups(items, DateTime.now())) ...[
                           Padding(
-                            padding: EdgeInsets.only(bottom: 8),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(18),
-                              onTap: () => _open(e),
-                              child: Panel(
-                                padding: EdgeInsets.all(12),
-                                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  IconBadge(_icon(e), e.muted ? context.c.muted : _color(e.severity)),
-                                  SizedBox(width: 12),
-                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Text(e.title, style: TextStyle(color: context.c.ink, fontSize: 14.5, fontWeight: e.read ? FontWeight.w500 : FontWeight.w800)),
-                                    if (e.detail.isNotEmpty) Padding(padding: EdgeInsets.only(top: 2), child: Text(e.detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12.5))),
-                                  ])),
-                                  SizedBox(width: 8),
-                                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                    Text(_when(e), style: TextStyle(color: context.c.muted, fontSize: 11.5)),
-                                    SizedBox(height: 6),
-                                    if (e.muted) Pill('Held', context.c.muted),
-                                    if (!e.read) Container(width: 9, height: 9, decoration: BoxDecoration(color: context.c.brand, shape: BoxShape.circle)),
-                                  ]),
-                                ]),
-                              ),
-                            ),
+                            padding: EdgeInsets.fromLTRB(4, 8, 4, 8),
+                            child: Text(g.$1, style: TextStyle(color: context.c.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
                           ),
+                          Card(
+                            clipBehavior: Clip.antiAlias,
+                            child: Column(children: [
+                              for (var i = 0; i < g.$2.length; i++) ...[
+                                if (i > 0) Divider(height: 1),
+                                _item(g.$2[i]),
+                              ],
+                            ]),
+                          ),
+                          SizedBox(height: 6),
+                        ],
                         if (cursor != null)
                           Padding(
                             padding: EdgeInsets.only(top: 4),
@@ -198,6 +211,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
       ]),
     );
   }
+}
+
+/// The alert list in groups for the new look (0.74.0): ('TODAY', the alerts since midnight on this phone), then
+/// ('EARLIER', the rest), in the order the panel sent them; a group with nothing in it is left out. An alert with no
+/// time (0) counts as earlier.
+List<(String, List<AppEvent>)> alertGroups(List<AppEvent> items, DateTime now) {
+  final midnight = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch ~/ 1000;
+  final today = [for (final e in items) if (e.created >= midnight) e];
+  final earlier = [for (final e in items) if (e.created < midnight) e];
+  return [if (today.isNotEmpty) ('TODAY', today), if (earlier.isNotEmpty) ('EARLIER', earlier)];
 }
 
 /// Whether the phone checks for alerts while the app is closed, and how serious they must be.

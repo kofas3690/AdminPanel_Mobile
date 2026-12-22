@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'api.dart';
+import 'distro.dart';
+import 'health.dart';
 import 'history.dart';
 import 'models.dart';
 import 'profiles.dart';
@@ -27,6 +29,12 @@ class ServerManager extends ChangeNotifier {
   bool loaded = false;
   String? loadError; // set when the saved servers could not be read
   final Set<String> checking = {}; // servers being probed right now
+  // 0.74.0: what the server list shows beside each name, learned while checking it; kept in memory only, so a server
+  // checked again shows fresh values and nothing about a server is written to the phone's storage
+  final Map<String, int> scores = {}; // health score (the same rules as Home)
+  final Map<String, String> systems = {}; // operating system, such as "Ubuntu 24.04.5 LTS"
+  final Map<String, DistroInfo> logos = {}; // the system's logo, asked for once a session
+  final Set<String> _logoTried = {};
   bool _disposed = false;
 
   ServerProfile? byId(String id) {
@@ -218,7 +226,15 @@ class ServerManager extends ChangeNotifier {
     final c = PanelClient(s.pairing.host, s.pairing.fingerprint, token: s.pairing.token);
     try {
       final d = await c.summary();
+      scores[s.id] = healthScore(d).score;
+      if (d.os.isNotEmpty) systems[s.id] = d.os;
       await setStatus(s.id, statusFor(d), hostname: d.hostname);
+      if (_logoTried.add(s.id)) {
+        try {
+          final l = await c.distro();          // panels before 6.63.0 have none: the list shows the server's own icon
+          if (l != null && l.hasLogo) logos[s.id] = l;
+        } catch (_) {}
+      }
     } on ApiError catch (e) {
       if (e.unauthorised) {
         await revoke(s.id);
