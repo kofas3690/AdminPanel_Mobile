@@ -513,11 +513,13 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _overview(Summary? d) {
     final c = context.c;
     final wide = MediaQuery.of(context).size.width >= 700;   // a tablet, or a phone turned sideways
-    return SafeArea(
+    // 0.74.6: the room for the floating bar is read below the Scaffold (this Builder's context). This State's own context
+    // sits above it, where the bar does not count, so Home left only the phone's edge and its last row stayed under the bar.
+    return Builder(builder: (inner) => SafeArea(
       bottom: false,
       child: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + navRoom(context)), children: [
+        child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + navRoom(inner)), children: [
           _topBar(),
           const SizedBox(height: 14),
           // 0.73.0: the server's logo tile beside its name, as in the new look
@@ -543,7 +545,7 @@ class _DashboardPageState extends State<DashboardPage> {
           if (d != null) ..._overviewBody(d, wide),
         ]),
       ),
-    );
+    ));
   }
 
   /// The Overview cards below the status line. On a wide screen (a tablet, or a phone turned sideways) the dials sit
