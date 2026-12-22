@@ -5,6 +5,11 @@ import 'package:adminpanel_mobile/ui.dart';
 
 /// Tablet layout for the other screens (0.76.0): cards two by two when there is room.
 Future<void> place(WidgetTester t, double width, int n) async {
+  // 0.76.1: the test screen is 800 dp wide by default, which squeezed an 808 dp box to 800; give it room
+  t.view.physicalSize = const Size(1200, 900);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.resetPhysicalSize);
+  addTearDown(t.view.resetDevicePixelRatio);
   await t.pumpWidget(MaterialApp(home: Scaffold(body: Align(alignment: Alignment.topLeft, child: SizedBox(width: width, child: SingleChildScrollView(
     child: TwoUp(children: [for (var i = 0; i < n; i++) SizedBox(key: ValueKey('c$i'), height: 100)]),
   ))))));

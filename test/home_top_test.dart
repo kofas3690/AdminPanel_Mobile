@@ -9,6 +9,11 @@ import 'package:adminpanel_mobile/ui.dart';
 const hero = Key('hero'), dials = Key('dials'), side = Key('side');
 
 Future<void> place(WidgetTester t, double width) async {
+  // 0.76.1: room for the full 808 dp (the test screen is 800 dp wide by default)
+  t.view.physicalSize = const Size(1200, 900);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.resetPhysicalSize);
+  addTearDown(t.view.resetDevicePixelRatio);
   await t.pumpWidget(MaterialApp(home: Scaffold(body: Align(alignment: Alignment.topLeft, child: SizedBox(width: width, child: SingleChildScrollView(
     child: HomeTop(
       hero: const SizedBox(key: hero, height: 340, width: 260),
