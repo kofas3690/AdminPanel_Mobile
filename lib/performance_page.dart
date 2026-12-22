@@ -541,16 +541,19 @@ class _PerformancePageState extends State<PerformancePage> {
               const SizedBox(height: 8),
             ])),
           if (d != null && !d.isEmpty) ...[
-            for (final k in shown) _card(k, d),
-            if (showNet) _netCard(d),
-            if (showDisk) _diskCard(d),
-            if (showCtr) ...[
-              _ctrCard(ctrs!, 'cpu', _span(d).$1, _span(d).$2),
-              _ctrCard(ctrs!, 'mem', _span(d).$1, _span(d).$2),
-            ],
-            if (showMons) ...[
-              for (final m in ms) _monCard(m, mons!.step, _span(d).$1, _span(d).$2),
-            ],
+            // 0.76.0: on a tablet the charts go two by two (touching one still reads every chart at that moment)
+            TwoUp(children: [
+              for (final k in shown) _card(k, d),
+              if (showNet) _netCard(d),
+              if (showDisk) _diskCard(d),
+              if (showCtr) ...[
+                _ctrCard(ctrs!, 'cpu', _span(d).$1, _span(d).$2),
+                _ctrCard(ctrs!, 'mem', _span(d).$1, _span(d).$2),
+              ],
+              if (showMons) ...[
+                for (final m in ms) _monCard(m, mons!.step, _span(d).$1, _span(d).$2),
+              ],
+            ]),
             if (metric == 'all') _table(d),
             _notes(d),
           ],

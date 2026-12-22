@@ -382,6 +382,9 @@ class _BackupsPageState extends State<BackupsPage> {
     ]));
   }
 
+  /// A section of the page: its title and its card, kept together so they can sit two by two on a tablet (0.76.0).
+  Widget _section(String title, Widget card) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [SectionTitle(title), card]);
+
   Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -409,41 +412,31 @@ class _BackupsPageState extends State<BackupsPage> {
             const SizedBox(height: 12),
             if (v.busy) ...[_current(v), const SizedBox(height: 12)],
             _runButton(v),
-            const SectionTitle('Overview'),
-            _summary(v),
-            if (widget.canOffsite) ...[
-              const SectionTitle('Copy to another server'),
-              Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: ListTile(
-                leading: const Icon(Icons.cloud_upload_outlined),
-                title: const Text('Copy to another server'),
-                subtitle: const Text('The last copies, and Copy now'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OffsitePage(
-                    client: widget.client, serverName: widget.serverName, guard: widget.guard, onRevoked: widget.onRevoked))),
-              )),
-            ],
-            if (v.config.sources.isNotEmpty) ...[
-              const SectionTitle('What is backed up'),
-              Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                for (final s in v.config.sources) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(s, style: TextStyle(color: context.c.ink, fontSize: 13.5, fontFamily: 'monospace'))),
-              ])),
-            ],
-            if (v.config.hasLeftOut) ...[
-              const SectionTitle('Left out of backups'),
-              BackupLeftOutCard(config: v.config),
-            ],
-            if (v.trend.length >= 2) ...[
-              const SectionTitle('Backup size'),
-              BackupSizeCard(trend: v.trend, growth: v.growth),
-            ],
-            if (widget.canRestore) ...[
-              const SectionTitle('Restore'),
-              Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Tap a good backup in the history, then Browse and restore. A restore only copies files into a protected folder on the server.', style: TextStyle(color: context.c.muted, fontSize: 13.5)),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(onPressed: _openRestored, icon: const Icon(Icons.folder_special_outlined), label: const Text('Restored folders')),
-              ])),
-            ],
+            // 0.76.0: on a tablet these sections go two by two; the history stays full width below
+            TwoUp(children: [
+              _section('Overview', _summary(v)),
+              if (widget.canOffsite)
+                _section('Copy to another server', Panel(padding: const EdgeInsets.symmetric(vertical: 4), child: ListTile(
+                  leading: const Icon(Icons.cloud_upload_outlined),
+                  title: const Text('Copy to another server'),
+                  subtitle: const Text('The last copies, and Copy now'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OffsitePage(
+                      client: widget.client, serverName: widget.serverName, guard: widget.guard, onRevoked: widget.onRevoked))),
+                ))),
+              if (v.config.sources.isNotEmpty)
+                _section('What is backed up', Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final s in v.config.sources) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text(s, style: TextStyle(color: context.c.ink, fontSize: 13.5, fontFamily: 'monospace'))),
+                ]))),
+              if (v.config.hasLeftOut) _section('Left out of backups', BackupLeftOutCard(config: v.config)),
+              if (v.trend.length >= 2) _section('Backup size', BackupSizeCard(trend: v.trend, growth: v.growth)),
+              if (widget.canRestore)
+                _section('Restore', Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Tap a good backup in the history, then Browse and restore. A restore only copies files into a protected folder on the server.', style: TextStyle(color: context.c.muted, fontSize: 13.5)),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(onPressed: _openRestored, icon: const Icon(Icons.folder_special_outlined), label: const Text('Restored folders')),
+                ]))),
+            ]),
             const SectionTitle('History'),
             if (hist == null || hist!.items.isEmpty)
               Panel(child: Text('No backups recorded yet.', style: TextStyle(color: context.c.muted)))

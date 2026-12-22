@@ -712,6 +712,35 @@ class StatusBanner extends StatelessWidget {
       );
 }
 
+/// Cards two by two when there is room (0.76.0): with [minWidth] or more (a tablet, or a phone turned sideways: pages are at
+/// most 840 dp wide), each row holds two of [children], top-aligned, with [gap] between; an odd last one keeps half the
+/// width, so cards never change size from row to row. Narrower, or with fewer than two, they stay one column, as on a
+/// phone. The children keep their own spacing below them.
+class TwoUp extends StatelessWidget {
+  final List<Widget> children;
+  final double gap, minWidth;
+  const TwoUp({super.key, required this.children, this.gap = 12, this.minWidth = TwoUp.wideFrom});
+  static const wideFrom = 760.0;
+
+  /// The rows a list of [n] items takes at [width]: n on a phone, half (rounded up) when two fit side by side.
+  static int rows(int n, double width) => width >= wideFrom && n > 1 ? (n + 1) ~/ 2 : n;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        if (box.maxWidth < minWidth || children.length < 2) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < children.length; i += 2)
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: children[i]),
+              SizedBox(width: gap),
+              Expanded(child: i + 1 < children.length ? children[i + 1] : const SizedBox.shrink()),
+            ]),
+        ]);
+      });
+}
+
 /// A small summary tile: an icon, a number or short word, and a caption. Tap to open the screen it summarises.
 class StatTile extends StatelessWidget {
   final IconData icon;

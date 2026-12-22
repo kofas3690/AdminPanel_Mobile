@@ -15,7 +15,7 @@ Future<void> place(WidgetTester t, double width) async {
       dials: const SizedBox(key: dials, height: 150),
       side: const [SizedBox(key: side, height: 140)],
     ),
-  )))));
+  ))))));
 }
 
 void main() {

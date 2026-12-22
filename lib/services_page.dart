@@ -88,12 +88,32 @@ class _ServicesPageState extends State<ServicesPage> {
                   onRefresh: _load,
                   child: shown.isEmpty
                       ? ListView(children: [Padding(padding: EdgeInsets.all(40), child: Center(child: Text('Nothing to show.', style: TextStyle(color: context.c.muted))))])
-                      : ListView.separated(
+                      // 0.76.0: on a tablet two services to a row (TwoUp.rows); one on a phone, as before
+                      : LayoutBuilder(builder: (context, box) {
+                          final wide = TwoUp.rows(shown.length, box.maxWidth - 32) < shown.length;
+                          return ListView.separated(
                           padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + navRoom(context)),
-                          itemCount: shown.length,
+                          itemCount: TwoUp.rows(shown.length, box.maxWidth - 32),
                           separatorBuilder: (_, __) => SizedBox(height: 8),
                           itemBuilder: (_, i) {
-                            final u = shown[i];
+                            if (wide) {
+                              return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                Expanded(child: _unitCard(shown[i * 2])),
+                                SizedBox(width: 10),
+                                Expanded(child: i * 2 + 1 < shown.length ? _unitCard(shown[i * 2 + 1]) : SizedBox.shrink()),
+                              ]));
+                            }
+                            return _unitCard(shown[i]);
+                          },
+                        );
+                        }),
+                ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _unitCard(UnitInfo u) {
                             return Card(
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
@@ -115,12 +135,6 @@ class _ServicesPageState extends State<ServicesPage> {
                                 ),
                               ),
                             );
-                          },
-                        ),
-                ),
-        ),
-      ]),
-    );
   }
 }
 
