@@ -618,7 +618,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _overview(Summary? d) {
     final c = context.c;
-    final wide = MediaQuery.of(context).size.width >= 700;   // a tablet, or a phone turned sideways
     // 0.74.6: the room for the floating bar is read below the Scaffold (this Builder's context). This State's own context
     // sits above it, where the bar does not count, so Home left only the phone's edge and its last row stayed under the bar.
     return Builder(builder: (inner) => SafeArea(
@@ -667,17 +666,19 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (d == null && error == null) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
-          if (d != null) ..._overviewBody(d, wide),
+          if (d != null) ..._overviewBody(d),
         ]),
       ),
     ));
   }
 
-  /// The Overview cards below the status line. On a wide screen (a tablet, or a phone turned sideways) the dials sit
-  /// beside the tiles; on a narrow one everything is one column, as it always was.
-  List<Widget> _overviewBody(Summary d, bool wide) {
+  /// The Overview cards below the status line, laid out by HomeTop for the room there is (0.75.9: on a tablet the health
+  /// ring beside the dials and tiles).
+  List<Widget> _overviewBody(Summary d) {
     final c = context.c;
-    Widget pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
+    // 0.75.9: the two tiles of a row are the same height (a tile may take two lines now)
+    Widget pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10),
+        child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)])));
     // 0.73.0: three small gauges side by side (CPU purple, memory teal, disk ember), each opening the graphs when it can;
     // 0.74.4: in the dial style of the preview, each with its part's symbol
     final VoidCallback? graphs = _canHistory ? _openPerformance : null;
@@ -720,23 +721,8 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
     ];
     return [
-      _banner(d),
-      const SizedBox(height: 12),
-      if (wide)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 5, child: dials),
-            const SizedBox(width: 12),
-            Expanded(flex: 6, child: Column(children: [if (maintCard != null) ...[maintCard, const SizedBox(height: 12)], ...tiles])),
-          ]),
-        )
-      else ...[
-        dials,
-        const SizedBox(height: 12),
-        if (maintCard != null) ...[maintCard, const SizedBox(height: 12)],
-        ...tiles,
-      ],
+      // 0.75.9: on a tablet in landscape the ring sits beside the dials and tiles (HomeTop picks the layout by its width)
+      HomeTop(hero: _banner(d), dials: dials, side: [if (maintCard != null) ...[maintCard, const SizedBox(height: 12)], ...tiles]),
       const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('QUICK ACTIONS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.6))),
       Wrap(spacing: 8, runSpacing: 8, children: [
         ActionChip(avatar: const Icon(Icons.refresh_rounded, size: 18), label: const Text('Refresh'), onPressed: _load),

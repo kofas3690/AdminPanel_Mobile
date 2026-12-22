@@ -217,12 +217,15 @@ class _PerformancePageState extends State<PerformancePage> {
         child: Column(children: [
           SegmentGauge(
             fraction: v / 100, color: col,
+            // 0.75.9: only the name and the number inside the arc; the line saying which moment it is goes below, where
+            // it has room (inside, it ran into the segments)
             child: ExcludeSemantics(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(metricTitles[k]!, style: TextStyle(color: c.muted, fontSize: 13)),
               Text('${v.round()}%', style: TextStyle(color: c.ink, fontSize: 40, fontWeight: FontWeight.w700, height: 1.1, letterSpacing: -1)),
-              Text(sel != null ? '$word at the moment touched' : '$word, latest reading', style: TextStyle(color: col, fontSize: 12.5, fontWeight: FontWeight.w600)),
             ])),
           ),
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(gaugeCaption(word, p!.t, touched: sel != null),
+              textAlign: TextAlign.center, style: TextStyle(color: col, fontSize: 13, fontWeight: FontWeight.w600))),
           if (stat != null) Text('lowest ${stat.min.round()}% - average ${stat.avg.round()}% - highest ${stat.max.round()}%',
               style: TextStyle(color: c.muted, fontSize: 12.5)),
         ]),
@@ -684,4 +687,12 @@ class _ChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ChartPainter o) =>
       o.segments != segments || o.segments2 != segments2 || o.more != more || o.downs != downs || o.tMin != tMin || o.tMax != tMax || o.selected != selected || o.color != color || o.tailFrom != tailFrom || o.warn != warn || o.crit != crit;
+}
+
+
+/// The line under the gauge (0.75.9): which reading it shows, and from when ("In use at 13:00, the moment touched").
+String gaugeCaption(String word, int t, {required bool touched}) {
+  final d = DateTime.fromMillisecondsSinceEpoch(t * 1000);
+  final hm = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  return touched ? '$word at $hm, the moment touched' : '$word at $hm, the latest reading';
 }

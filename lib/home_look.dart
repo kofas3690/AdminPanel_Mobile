@@ -398,3 +398,46 @@ class SegmentGaugePainter extends CustomPainter {
   @override
   bool shouldRepaint(SegmentGaugePainter old) => old.fraction != fraction || old.color != color || old.track != track || old.glow != glow;
 }
+
+
+/// Home's top part, laid out for the room there is (0.75.9). With 760 dp or more (a tablet, or a phone turned sideways:
+/// pages are at most 840 dp wide, so Home has about 808) the health ring sits on the left and the dials and tiles beside it,
+/// so the top shows without scrolling and the tiles have room for their words. From 600 dp the ring is on top and the dials
+/// beside the tiles; below that, one column. The width is the room this widget is given, not the screen's.
+class HomeTop extends StatelessWidget {
+  final Widget hero, dials;
+  final List<Widget> side;          // the maintenance card and the tile rows, beside or under the dials
+  const HomeTop({super.key, required this.hero, required this.dials, required this.side});
+
+  static const sideBySide = 760.0, twoColumns = 600.0, heroWidth = 300.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final w = box.maxWidth;
+        if (w >= sideBySide) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              SizedBox(width: heroWidth, child: hero),
+              const SizedBox(width: 16),
+              Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [dials, const SizedBox(height: 12), ...side])),
+            ]),
+          );
+        }
+        if (w >= twoColumns) {
+          return Column(children: [
+            hero,
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 5, child: dials),
+                const SizedBox(width: 12),
+                Expanded(flex: 6, child: Column(children: side)),
+              ]),
+            ),
+          ]);
+        }
+        return Column(children: [hero, const SizedBox(height: 12), dials, const SizedBox(height: 12), ...side]);
+      });
+}

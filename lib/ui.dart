@@ -729,8 +729,9 @@ class StatTile extends StatelessWidget {
             IconBadge(icon, color, size: 36),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontSize: 15, fontWeight: FontWeight.w800)),
-              Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12)),
+              // 0.75.9: two lines before cutting a word ("Last backup succeeded", "Install, schedule restart")
+              Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontSize: 15, fontWeight: FontWeight.w800, height: 1.2)),
+              Text(caption, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12)),
             ])),
           ]),
         ),
