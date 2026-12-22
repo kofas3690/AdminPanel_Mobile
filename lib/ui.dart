@@ -152,12 +152,9 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
     // the bar is a dark glass pill in both themes (see FloatingNavBar), so its colours do not follow the theme
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent, shadowColor: Colors.transparent, elevation: 0, height: 64,
-      indicatorColor: const Color(0x669B6BFF),
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontSize: 11, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? Colors.white : const Color(0xFFB4B4BE))),
-      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(size: 22, color: s.contains(WidgetState.selected) ? Colors.white : const Color(0xFFB4B4BE))),
-    ),
+    // 0.74.1: the bar is clear liquid glass (see FloatingNavBar), so its words follow the theme: light on dark pages, dark on
+    // light ones, each with a soft halo so they stay readable over whatever scrolls under the bar
+    navigationBarTheme: _navTheme(brightness == Brightness.dark),
   );
 }
 
@@ -165,11 +162,61 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
 /// so their last item can scroll up above it. It is the bar's height there, and the phone's own bottom edge elsewhere.
 double navRoom(BuildContext context) => MediaQuery.paddingOf(context).bottom;
 
+NavigationBarThemeData _navTheme(bool dark) {
+  final on = dark ? Colors.white : const Color(0xFF18181B);
+  final off = dark ? const Color(0xE6FFFFFF) : const Color(0xFF3F3F46);
+  final halo = [Shadow(color: dark ? const Color(0x99000000) : const Color(0xCCFFFFFF), blurRadius: 6)];
+  return NavigationBarThemeData(
+    backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent, shadowColor: Colors.transparent, elevation: 0, height: 64,
+    // the chosen tab is a small glass bubble of its own, as on iOS
+    indicatorColor: dark ? const Color(0x2EFFFFFF) : const Color(0x80FFFFFF),
+    indicatorShape: StadiumBorder(side: BorderSide(color: dark ? const Color(0x47FFFFFF) : const Color(0xE6FFFFFF))),
+    labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontSize: 11, shadows: halo,
+        fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? on : off)),
+    iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(size: 22, shadows: halo, color: s.contains(WidgetState.selected) ? on : off)),
+  );
+}
+
+/// The bright rim of liquid glass (0.74.1): a thin line round the shape that catches the light at the top left and the
+/// bottom right and fades between them, as on iOS. Drawn over the glass, never over the page.
+class GlassRimPainter extends CustomPainter {
+  final double radius;
+  final bool dark;
+  GlassRimPainter(this.radius, {required this.dark});
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(0.6);
+    final shine = LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: dark
+          ? const [Color(0xCCFFFFFF), Color(0x24FFFFFF), Color(0x14FFFFFF), Color(0x8CFFFFFF)]
+          : const [Color(0xFFFFFFFF), Color(0x99FFFFFF), Color(0x66FFFFFF), Color(0xE6FFFFFF)],
+      stops: const [0, 0.35, 0.65, 1],
+    ).createShader(Offset.zero & size);
+    canvas.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..shader = shine);
+    // a faint second line just inside the top edge: the glass's thickness
+    final inner = r.deflate(1.6);
+    final top = const LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)])
+        .createShader(Offset.zero & size);
+    canvas.drawRRect(inner, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..shader = top);
+  }
+  @override
+  bool shouldRepaint(GlassRimPainter old) => old.radius != radius || old.dark != dark;
+}
+
 /// The see-through fill of a glass card.
-Color glassFill(Brightness b) => b == Brightness.dark ? const Color(0x10FFFFFF) : const Color(0x99FFFFFF);
+Color glassFill(Brightness b) => b == Brightness.dark ? const Color(0x0DFFFFFF) : const Color(0x85FFFFFF);   // 0.74.1: clearer
 
 /// The light edge of a glass card.
 Color glassEdge(Brightness b) => b == Brightness.dark ? const Color(0x1CFFFFFF) : const Color(0xD9FFFFFF);
+
+/// Colours 1.5 times as strong, the "vibrancy" of liquid glass (a standard saturation matrix).
+const List<double> _saturate = [
+  1.3936, -0.3576, -0.036, 0, 0,
+  -0.1064, 1.1424, -0.036, 0, 0,
+  -0.1064, -0.3576, 1.464, 0, 0,
+  0, 0, 0, 1, 0,
+];
 
 /// The bottom bar of the new look (0.73.0): [bar] (a NavigationBar) inside a dark frosted pill that floats above the bottom
 /// of the screen. The blur is the only one in the app, so it stays cheap on slower phones.
@@ -185,21 +232,23 @@ class FloatingNavBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
         child: DecoratedBox(
-          decoration: BoxDecoration(borderRadius: radius, boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))]),
+          decoration: BoxDecoration(borderRadius: radius, boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 22, offset: Offset(0, 8))]),
           child: ClipRRect(
             borderRadius: radius,
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-              child: DecoratedBox(
+              // 0.74.1, liquid glass: only a light blur with stronger colour, so the page under the bar stays visible
+              filter: ImageFilter.compose(outer: ImageFilter.blur(sigmaX: 5, sigmaY: 5), inner: const ColorFilter.matrix(_saturate)),
+              child: CustomPaint(
+                foregroundPainter: GlassRimPainter(32, dark: dark),
+                child: DecoratedBox(
                 decoration: BoxDecoration(
-                  // 0.73.1: more see-through, so the page scrolling under it shows as frosted glass
                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark
-                      ? const [Color(0x7A2A2A30), Color(0x8C16161A)]
-                      : const [Color(0x9E2A2A30), Color(0xB318181B)]),
+                      ? const [Color(0x24FFFFFF), Color(0x0AFFFFFF)]
+                      : const [Color(0x6BFFFFFF), Color(0x38FFFFFF)]),
                   borderRadius: radius,
-                  border: Border.all(color: const Color(0x33FFFFFF)),
                 ),
                 child: MediaQuery.removePadding(context: context, removeBottom: true, child: bar),
+              ),
               ),
             ),
           ),

@@ -37,6 +37,16 @@ void main() {
     expect(alertGroups(const [], now), isEmpty);
   });
 
+  test('liquid glass bar (0.74.1): its words are dark on the light theme and light on the dark one, with a halo', () {
+    Color? word(Brightness b, bool selected) => buildTheme(b == Brightness.light ? AppColors.light : AppColors.dark, b)
+        .navigationBarTheme.labelTextStyle!.resolve(selected ? {WidgetState.selected} : <WidgetState>{})!.color;
+    expect(word(Brightness.dark, true), Colors.white);
+    expect(word(Brightness.light, true), const Color(0xFF18181B));
+    expect(word(Brightness.light, false)!.computeLuminance(), lessThan(0.1));
+    final style = buildTheme(AppColors.light, Brightness.light).navigationBarTheme.labelTextStyle!.resolve(<WidgetState>{})!;
+    expect(style.shadows, isNotEmpty);
+  });
+
   for (final b in Brightness.values) {
     testWidgets('the ring and the gauge build in the ${b.name} theme', (t) async {
       await t.pumpWidget(MaterialApp(
@@ -44,11 +54,15 @@ void main() {
         home: const Scaffold(body: Column(children: [
           Row(children: [MiniRing(92), MiniRing(null)]),
           SegmentGauge(fraction: 0.41, color: Color(0xFF9B6BFF), child: Text('41%')),
+
         ])),
       ));
       expect(find.text('92'), findsOneWidget);
       expect(find.text('-'), findsOneWidget);
       expect(find.text('41%'), findsOneWidget);
+      // the liquid glass rim paints without trouble at the bar's size
+      await t.pumpWidget(Center(child: SizedBox(width: 300, height: 64,
+          child: CustomPaint(foregroundPainter: GlassRimPainter(32, dark: b == Brightness.dark), child: const SizedBox.expand()))));
       expect(t.takeException(), isNull);
     });
   }
