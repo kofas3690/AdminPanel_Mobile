@@ -376,6 +376,14 @@ class PanelClient {
     return o;
   }
 
+  /// Set the server's clock to the phone's own clock (panel 7.9.74, administrators on a full phone), as the web's Fix the
+  /// clock: [nowMs] is this phone's time in milliseconds. Closer than a minute it answers 409 and changes nothing.
+  Future<ClockSet> setClockFromPhone(int nowMs, String key) async {
+    final o = ClockSet.tryParse(await _send('POST', '$_v1/clock/set', headers: {'Idempotency-Key': key}, body: {'now': nowMs}, wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the clock this app does not understand.');
+    return o;
+  }
+
   /// Restart network time (`resync`) or set the clock from the hardware clock (`from-rtc`): operators and administrators on a full phone.
   Future<ClockFixed> fixClock(String action, String key) async {
     final o = ClockFixed.tryParse(await _send('POST', '$_v1/clock/fix', headers: {'Idempotency-Key': key}, body: {'action': action}, wait: const Duration(seconds: 60)));

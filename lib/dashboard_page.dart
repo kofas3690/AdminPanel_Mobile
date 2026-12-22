@@ -16,6 +16,8 @@ import 'fleet_page.dart';
 import 'freespace_page.dart';
 import 'clock.dart' show isClockEvent;
 import 'clock_page.dart';
+import 'clock_skew.dart';
+import 'backups.dart' show newIdempotencyKey;
 import 'uptime_page.dart';
 import 'hangguard_page.dart';
 import 'setup.dart';
@@ -70,6 +72,9 @@ class _DashboardPageState extends State<DashboardPage> {
   int tab = 0; // 0 Home, 1 Services, 2 Alerts, 3 Backups, 4 More
   bool paused = false; // Overview refresh switched off by the person
   DateTime? lastOk; // when the summary last arrived
+  double? _skew; // 0.75.2: seconds the server's clock is behind this phone's (negative: ahead), from the last summary
+  bool _skewHidden = false; // Not now: hidden until the app is opened again
+  bool _settingClock = false;
 
   Pairing get _pairing => widget.profile.pairing;
 
@@ -350,7 +355,10 @@ class _DashboardPageState extends State<DashboardPage> {
     unawaited(_loadMaint());
     unawaited(_loadApprovals());
     try {
+      final sent = DateTime.now().millisecondsSinceEpoch;
       final r = await client.summary();
+      final skew = clockSkew(sent, DateTime.now().millisecondsSinceEpoch, r.serverTime);
+      if (mounted) setState(() => _skew = skew);
       final c = caps;
       final tooOld = c != null && !versionAtLeast(appVersion, c.minAppVersion);
       if (mounted) setState(() { s = r; lastOk = DateTime.now(); error = tooOld ? 'This panel needs AdminPanel Mobile ${c.minAppVersion} or newer. Update the app.' : null; });
@@ -360,6 +368,50 @@ class _DashboardPageState extends State<DashboardPage> {
       if (mounted) setState(() => error = e.message);
       if (e.status == 0) await widget.manager.setStatus(widget.profile.id, 'offline');
     }
+  }
+
+  bool get _canSetClock => (caps?.feature('clock_set') ?? false) && (caps?.clockSet ?? false);
+
+  /// 0.75.2 (panel 7.9.74): set the server's clock to this phone's, as the web panel's Fix the clock does with the browser's.
+  Future<void> _setClock() async {
+    final skew = _skew;
+    if (skew == null) return;
+    final ok = await confirmAction(context, _guard, ConfirmSpec(
+      title: 'Set the clock of ${widget.profile.name} to your phone\'s time?',
+      action: 'Fix the clock',
+      authReason: 'Set the clock of ${widget.profile.name}',
+      needs: (c) => c.clockSet,
+      impacts: [
+        '${skewSentence(skew)} It moves ${skew > 0 ? 'forward' : 'back'} by about ${skewAmount(skew)}.',
+        'Network time is turned on where a time service is installed, and the time is saved to the hardware clock, so it stays right after a restart.',
+        'Programs that wait on the clock (timers, sign-in codes) see the jump. Nothing is restarted.',
+      ],
+    ));
+    if (!ok || !mounted) return;
+    setState(() => _settingClock = true);
+    String msg;
+    try {
+      final r = await client.setClockFromPhone(DateTime.now().millisecondsSinceEpoch, newIdempotencyKey());
+      msg = 'Clock set: moved ${r.offset >= 0 ? 'forward' : 'back'} ${skewAmount(r.offset)}.'
+          '${r.ntp == 'on' ? ' Network time is on${r.service.isEmpty ? '' : ' (${r.service})'}.' : ' No time service is installed: install chrony to keep it right.'}'
+          '${r.rtc ? ' Saved to the hardware clock.' : ''}';
+      if (mounted) setState(() => _skew = null);
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await _revoked(); return; }
+      if (e.status == 409) {
+        msg = 'The server\'s clock is already right.';
+        if (mounted) setState(() => _skew = null);
+      } else {
+        msg = e.message;
+      }
+    } catch (_) {
+      msg = 'Could not reach the server.';
+    } finally {
+      if (mounted) setState(() => _settingClock = false);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    unawaited(_load());
   }
 
   Future<void> _signOut() async {
@@ -540,6 +592,13 @@ class _DashboardPageState extends State<DashboardPage> {
           ])),
           const ScreenTip('home'),                                           // 0.72.0
           if (caps?.feature('setup') ?? false) SetupCard(client: client, onOpen: _openSetupScreen),   // panel 7.9.66
+          if (clockFarOff(_skew) && !_skewHidden && error == null)                                   // 0.75.2, panel 7.9.74
+            ClockSkewCard(
+              skew: _skew!, busy: _settingClock,
+              onFix: _canSetClock ? _setClock : null,
+              onOpen: _canClock ? _openClock : null,
+              onHide: () => setState(() => _skewHidden = true),
+            ),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (d == null && error == null) const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
           if (d != null) ..._overviewBody(d, wide),

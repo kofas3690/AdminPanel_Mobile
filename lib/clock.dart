@@ -179,6 +179,24 @@ class ClockFixed {
   }
 }
 
+/// The server's clock set from the phone's own clock (panel 7.9.74): how far it moved (seconds, positive: forward), whether
+/// network time is on now ('on', or empty when no time service is installed), which service, and whether the time was
+/// saved to the hardware clock.
+class ClockSet {
+  final int offset;
+  final String ntp, service;
+  final bool rtc;
+  final ClockHealth? clock;
+  const ClockSet(this.offset, this.ntp, this.service, this.rtc, this.clock);
+
+  static ClockSet? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['offset'] is! int) return null;
+    return ClockSet(d['offset'] as int, _s(d['ntp'], 10), _s(d['service'], 32), d['rtc'] == true,
+        d['clock'] is Map ? ClockHealth.tryParse({'ok': true, 'data': d['clock']}) : null);
+  }
+}
+
 /// More than this many seconds apart, sign-in codes fail (the panel uses the same 2 minutes).
 const clockFar = 120;
 

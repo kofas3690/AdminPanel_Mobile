@@ -79,11 +79,12 @@ class Summary {
   final List<AlertItem> alerts;
   final bool alertsKnown, rebootRequired, readOnly;
   final String? backupLine;
+  final double? serverTime; // the server's clock, seconds since 1970 (0.75.2: Home compares it with the phone's)
 
   const Summary({
     required this.hostname, required this.os, required this.role, required this.uptime, this.cpu,
     this.mem, this.disk, required this.critical, required this.warning, required this.alerts,
-    required this.alertsKnown, required this.rebootRequired, required this.readOnly, this.backupLine,
+    required this.alertsKnown, required this.rebootRequired, required this.readOnly, this.backupLine, this.serverTime,
   });
 
   /// Tolerant of missing parts: the server sends null for a source that failed.
@@ -117,7 +118,7 @@ class Summary {
       uptime: (j['uptime'] as num?)?.toInt() ?? 0, cpu: _d(j['cpu_percent']),
       mem: Usage.from(j['mem']), disk: Usage.from(j['disk']), critical: crit, warning: warn, alerts: top,
       alertsKnown: al is Map, rebootRequired: r is Map && r['required'] == true,
-      readOnly: ph is Map && ph['read_only'] == true, backupLine: backup,
+      readOnly: ph is Map && ph['read_only'] == true, backupLine: backup, serverTime: _d(j['time']),
     );
   }
 }
@@ -299,6 +300,7 @@ class Capabilities {
   final bool containerSchedule; // change or end a container's schedule (panel 7.9.27, admins on a full phone)
   final bool containerRecreate; // Recreate a container with the newest image (panel 7.9.28, admins on a full phone)
   final bool clockServers; // time servers beside the system's own (panel 7.9.36, admins on a full phone)
+  final bool clockSet; // set the server's clock from the phone's own clock (panel 7.9.74, admins on a full phone)
   final bool uptimeManage; // check now, pause and resume an uptime monitor (panel 7.9.42, admins on a full phone)
   final bool hangguardManage; // the Hang guard's switches (panel 7.9.57, admins on a full phone)
   final bool containerUpdateAll; // Update all: every container and stack with a newer image (panel 7.9.33, admins on a full phone)
@@ -312,7 +314,7 @@ class Capabilities {
     this.view = true, this.serviceActions = false, this.updatesRun = false, this.restartSchedule = false,
     this.backupRun = false, this.rebootNow = false, this.auditView = false, this.maintenance = false, this.features = const {},
     this.approvalRequest = false, this.approvalDecide = false, this.approvalNeededUpdates = false, this.approvalNeededBackup = false,
-    this.presetsRun = false, this.tempAccess = false, this.pushInfo = false, this.snippets = false, this.fleetSchedule = false, this.clockFix = false, this.containerActions = false, this.stacksView = false, this.stackActions = false, this.templates = false, this.powerNow = false, this.containerBackups = false, this.offsite = false, this.containerSchedule = false, this.containerRecreate = false, this.containerUpdateAll = false, this.clockServers = false, this.uptimeManage = false, this.hangguardManage = false, this.presetsEdit = false, this.restore = false, this.backupDelete = false, this.packagesChange = false,
+    this.presetsRun = false, this.tempAccess = false, this.pushInfo = false, this.snippets = false, this.fleetSchedule = false, this.clockFix = false, this.containerActions = false, this.stacksView = false, this.stackActions = false, this.templates = false, this.powerNow = false, this.containerBackups = false, this.offsite = false, this.containerSchedule = false, this.containerRecreate = false, this.containerUpdateAll = false, this.clockServers = false, this.clockSet = false, this.uptimeManage = false, this.hangguardManage = false, this.presetsEdit = false, this.restore = false, this.backupDelete = false, this.packagesChange = false,
     this.serverEpoch, this.legacy = false, this.packageTool = 'apt',
   });
 
@@ -341,7 +343,7 @@ class Capabilities {
       view: c['view'] != false, serviceActions: b('service_actions'), updatesRun: b('updates_run'),
       restartSchedule: b('restart_schedule'), backupRun: b('backup_run'), rebootNow: b('reboot_now'), auditView: b('audit_view'), maintenance: b('maintenance'),
       approvalRequest: b('approval_request'), approvalDecide: b('approval_decide'), approvalNeededUpdates: b('approval_needed_updates'), approvalNeededBackup: b('approval_needed_backup'),
-      presetsRun: b('presets_run'), tempAccess: b('temp_access'), pushInfo: b('push_info'), snippets: b('snippets'), fleetSchedule: b('fleet_schedule'), clockFix: b('clock_fix'), containerActions: b('container_actions'), stacksView: b('stacks_view'), stackActions: b('stack_actions'), templates: b('templates'), powerNow: b('power_now'), containerBackups: b('container_backups'), offsite: b('offsite'), containerSchedule: b('container_schedule'), containerRecreate: b('container_recreate'), containerUpdateAll: b('container_update_all'), clockServers: b('clock_servers'), uptimeManage: b('uptime_manage'), hangguardManage: b('hangguard_manage'), presetsEdit: b('presets_edit'), restore: b('restore'), backupDelete: b('backup_delete'), packagesChange: b('packages_change'),
+      presetsRun: b('presets_run'), tempAccess: b('temp_access'), pushInfo: b('push_info'), snippets: b('snippets'), fleetSchedule: b('fleet_schedule'), clockFix: b('clock_fix'), containerActions: b('container_actions'), stacksView: b('stacks_view'), stackActions: b('stack_actions'), templates: b('templates'), powerNow: b('power_now'), containerBackups: b('container_backups'), offsite: b('offsite'), containerSchedule: b('container_schedule'), containerRecreate: b('container_recreate'), containerUpdateAll: b('container_update_all'), clockServers: b('clock_servers'), clockSet: b('clock_set'), uptimeManage: b('uptime_manage'), hangguardManage: b('hangguard_manage'), presetsEdit: b('presets_edit'), restore: b('restore'), backupDelete: b('backup_delete'), packagesChange: b('packages_change'),
       features: {for (final e in f.entries) '${e.key}': e.value == true},
       serverEpoch: t is Map && t['epoch'] is int ? t['epoch'] as int : null,
       packageTool: sys['package_tool'] == 'dnf' ? 'dnf' : 'apt',
