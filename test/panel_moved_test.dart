@@ -26,8 +26,11 @@ void main() {
   });
 
   test('a new address gives a fresh Home, so it talks to the new port at once', () {
-    final main = File('lib/main.dart').readAsStringSync();
-    expect(main, contains(r"ValueKey('${p.id}/${p.pairing.token.hashCode}/${p.pairing.host}')"));
+    // the line with Home's key: it must change with the address (0.75.4) and with a proved new certificate (0.75.6)
+    final key = File('lib/main.dart').readAsLinesSync().firstWhere((l) => l.contains('key: ValueKey('), orElse: () => '');
+    expect(key, contains(r'${p.id}'));
+    expect(key, contains(r'${p.pairing.host}'));
+    expect(key, contains(r'${p.pairing.fingerprint}'));
     final dash = File('lib/dashboard_page.dart').readAsStringSync();
     expect(dash, contains('r.movedPort != _moveTried'));   // tried once per opening, not every 5 seconds
   });
