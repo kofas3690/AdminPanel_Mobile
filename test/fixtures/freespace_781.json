@@ -1,0 +1,78 @@
+{
+ "body": {
+  "data": {
+   "disk": {
+    "free": 2147483648,
+    "percent": 90.0,
+    "total": 21474836480,
+    "used": 19327352832
+   },
+   "ideas": [
+    {
+     "available": true,
+     "bytes": 524288000,
+     "cleanable": true,
+     "detail": "AdminPanel's own update kits, unpacked when they were applied. Unpacked again whenever needed.",
+     "id": "kits",
+     "title": "Unpacked update kits",
+     "where": "Storage, Free up space"
+    },
+    {
+     "available": true,
+     "bytes": 314572800,
+     "cleanable": true,
+     "detail": "Downloaded installer files. Safe to empty; nothing installed is touched.",
+     "id": "apt_cache",
+     "title": "Package cache",
+     "where": "Storage, Free up space"
+    },
+    {
+     "available": true,
+     "bytes": 73400320,
+     "cleanable": false,
+     "detail": "Previous versions snapd keeps of each snap. The ones in use stay.",
+     "id": "old_snaps",
+     "title": "Old snap versions",
+     "where": "Storage, Free up space"
+    },
+    {
+     "available": false,
+     "bytes": 52428800,
+     "cleanable": false,
+     "detail": "Old system log entries. Trim them by size or age.",
+     "id": "journal",
+     "title": "System journal",
+     "where": "Logs, Log cleanup"
+    },
+    {
+     "available": false,
+     "bytes": 0,
+     "cleanable": false,
+     "detail": "Nothing to remove.",
+     "examples": [],
+     "id": "unused_packages",
+     "title": "Unused packages and old kernels",
+     "where": "Storage, Free up space"
+    },
+    {
+     "available": false,
+     "bytes": 0,
+     "cleanable": false,
+     "detail": "The main disk is not on LVM.",
+     "id": "grow_root",
+     "title": "Grow the root volume",
+     "where": "Storage, Free up space"
+    }
+   ],
+   "removable_error": null
+  },
+  "ok": true,
+  "request_id": "05f9b2cffdec48c8ab0acf97f7ca7f44",
+  "server_time": {
+   "epoch": 1797968007,
+   "iso": "2026-12-22T19:33:27Z"
+  }
+ },
+ "request_id_header": "05f9b2cffdec48c8ab0acf97f7ca7f44",
+ "status": 200
+}

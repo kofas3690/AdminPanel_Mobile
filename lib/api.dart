@@ -221,6 +221,14 @@ class PanelClient {
     return o;
   }
 
+  /// 0.75.8 (panel 7.9.81): one of the safe clean-ups (apt_cache, kits or crash), for administrators on a full phone.
+  Future<FreeSpaceCleaned> cleanFreeSpace(String what, String key) async {
+    final o = FreeSpaceCleaned.tryParse(await _send('POST', '$_v1/freespace/clean', headers: {'Idempotency-Key': key}, body: {'what': what},
+        wait: const Duration(seconds: 200)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the clean-up this app does not understand.');
+    return o;
+  }
+
   /// The server's Quick VPN: on or off, connected devices and servers, and what is wrong (panel 6.39.0). Read only.
   Future<VpnStatus> vpn() async {
     final o = VpnStatus.tryParse(await _send('GET', '$_v1/vpn'));

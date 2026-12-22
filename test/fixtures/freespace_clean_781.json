@@ -1,0 +1,17 @@
+{
+ "body": {
+  "data": {
+   "free": 2684354560,
+   "freed_bytes": 524288000,
+   "result": "Removed 2 unpacked update kits."
+  },
+  "ok": true,
+  "request_id": "1f35b4ccf9224f95afccfeee05d47185",
+  "server_time": {
+   "epoch": 1797968007,
+   "iso": "2026-12-22T19:33:27Z"
+  }
+ },
+ "request_id_header": "1f35b4ccf9224f95afccfeee05d47185",
+ "status": 200
+}
