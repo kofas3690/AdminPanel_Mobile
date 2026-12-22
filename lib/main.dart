@@ -135,7 +135,7 @@ class _GateState extends State<Gate> with WidgetsBindingObserver {
     if (p.revoked) return RevokedPage(manager: mgr, profile: p);
     return DashboardPage(
       // a different server, pairing or address (0.75.4: an edited or followed port) means a fresh page: old timers and client are disposed
-      key: ValueKey('${p.id}/${p.pairing.token.hashCode}/${p.pairing.host}'),
+      key: ValueKey('${p.id}/${p.pairing.token.hashCode}/${p.pairing.host}/${p.pairing.fingerprint}'),   // 0.75.6: and a proved new certificate
       profile: p,
       manager: mgr,
       safety: safety,

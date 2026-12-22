@@ -18,6 +18,7 @@ import 'clock.dart' show isClockEvent;
 import 'clock_page.dart';
 import 'clock_skew.dart';
 import 'signin.dart';
+import 'cert_proof.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'uptime_page.dart';
 import 'hangguard_page.dart';
@@ -78,6 +79,7 @@ class _DashboardPageState extends State<DashboardPage> {
   bool _settingClock = false;
   int? _moveTried; // 0.75.4: the new port this page already tried (once per opening, so a port it cannot reach is not tried every 5 s)
   int? _moveFailedPort, _moveFailedUntil;
+  bool _certTried = false, _certUnproved = false; // 0.75.6: a new certificate was asked for its proof (once per opening), and none came
 
   Pairing get _pairing => widget.profile.pairing;
 
@@ -373,9 +375,23 @@ class _DashboardPageState extends State<DashboardPage> {
       await widget.manager.setStatus(widget.profile.id, statusFor(r), hostname: r.hostname);
     } on ApiError catch (e) {
       if (e.unauthorised) { await _revoked(); return; }   // revoked, expired or person removed
+      if (e.status == 0 && client.certChangedTo != null && !_certTried) { unawaited(_proveCert()); }   // panel 7.9.79
       if (mounted) setState(() => error = e.message);
       if (e.status == 0) await widget.manager.setStatus(widget.profile.id, 'offline');
     }
+  }
+
+  /// 0.75.6 (panel 7.9.79): the panel showed another certificate than the one this phone paired with. Ask it to prove
+  /// that the new one is its own (cert_proof.dart); with a valid proof, trust it from now on (the page is rebuilt).
+  Future<void> _proveCert() async {
+    _certTried = true;
+    final p = _pairing;
+    final fp = await proveNewCertificate(host: p.host, phoneId: p.phoneId, token: p.token);
+    if (!mounted) return;
+    if (fp == null) { setState(() => _certUnproved = true); return; }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await widget.manager.repin(widget.profile.id, fp);
+    messenger?.showSnackBar(SnackBar(content: Text('${widget.profile.name} has a new certificate. It proved it is the same panel, so this phone trusts the new one.')));
   }
 
   /// 0.75.4 (panel 7.9.76): the panel moved to another port, and this phone reached it on the old one, which keeps
@@ -629,6 +645,11 @@ class _DashboardPageState extends State<DashboardPage> {
           ])),
           const ScreenTip('home'),                                           // 0.72.0
           if (caps?.feature('setup') ?? false) SetupCard(client: client, onOpen: _openSetupScreen),   // panel 7.9.66
+          if (_certUnproved)                                                                         // 0.75.6, panel 7.9.79
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(
+              'This server now shows a different certificate, and it could not prove it is the same panel. That happens after a new '
+              'certificate on a panel older than 7.9.79, or when someone is in between. Check the fingerprint on the server '
+              '(sudo openssl x509 -in /etc/ssl/certs/adminpanel.crt -noout -fingerprint -sha256), then use Re-pair: More, Servers, the menu beside this server.')),
           if (_moveFailedPort != null)                                                               // 0.75.4, panel 7.9.76
             Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(
               'This server moved to port $_moveFailedPort, but this phone could not reach it there, so it still uses the old port'

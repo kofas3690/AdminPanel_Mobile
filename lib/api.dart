@@ -73,6 +73,13 @@ class PanelClient {
       };
   }
 
+  /// 0.75.6: the fingerprint the panel presented when it was not the pinned one (a new certificate, or someone in
+  /// between), else null. Nothing is trusted because of it: see cert_proof.dart.
+  String? get certChangedTo {
+    final s = _seen;
+    return s != null && s != PairPayload.normaliseFingerprint(fingerprint) ? s : null;
+  }
+
   static String _short(String? f) => f == null || f.length < 16 ? '?' : '${f.substring(0, 16)}...';
 
   Future<dynamic> _send(String method, String path, {Object? body, bool auth = true, Map<String, String>? headers, Duration wait = const Duration(seconds: 30)}) async {

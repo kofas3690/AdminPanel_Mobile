@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'cert_proof.dart';
 import 'home_look.dart';
 import 'models.dart';
 import 'pair_page.dart';
@@ -282,7 +283,7 @@ class _EditSheetState extends State<_EditSheet> {
       if (clash != null) { setState(() => addressError = clash); return; }
       setState(() { checking = true; addressError = null; });
       final c = PanelClient(typed, p.fingerprint, token: p.token);
-      String? problem;
+      String? problem, proved;
       try {
         await c.capabilities();
       } on ApiError catch (e) {
@@ -292,6 +293,11 @@ class _EditSheetState extends State<_EditSheet> {
       } finally {
         c.close();
       }
+      // 0.75.6 (panel 7.9.79): another certificate there. Keep the address only if the panel proves it is its own.
+      if (problem != null && c.certChangedTo != null) {
+        proved = await proveNewCertificate(host: typed, phoneId: p.phoneId, token: p.token);
+        if (proved != null) problem = null;
+      }
       if (!mounted) return;
       if (problem != null) {
         setState(() { checking = false; addressError = '$problem The address was not changed.'; });
@@ -300,6 +306,7 @@ class _EditSheetState extends State<_EditSheet> {
       final err = await widget.manager.moveHost(widget.profile.id, typed);
       if (!mounted) return;
       if (err != null) { setState(() { checking = false; addressError = err; }); return; }
+      if (proved != null) await widget.manager.repin(widget.profile.id, proved);
     }
     await widget.manager.rename(widget.profile.id, name.text);
     await widget.manager.restyle(widget.profile.id, color: color, icon: icon);

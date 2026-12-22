@@ -181,6 +181,15 @@ class ServerManager extends ChangeNotifier {
     return null;
   }
 
+  /// 0.75.6: the panel proved that its new certificate is its own (cert_proof.dart): trust that one from now on. Only
+  /// ever called with a fingerprint that came with a valid proof.
+  Future<void> repin(String id, String fingerprint) async {
+    final s = byId(id);
+    if (s == null) return;
+    final p = s.pairing;
+    await _update(id, (x) => x.copyWith(pairing: Pairing(p.host, PairPayload.normaliseFingerprint(fingerprint), p.token, p.user, p.role, p.phoneId, p.readOnly), status: 'unknown', checkedAt: 0));
+  }
+
   Future<void> restyle(String id, {required int color, required int icon}) =>
       _update(id, (s) => s.copyWith(color: color % serverColors.length, icon: icon % serverIcons.length));
 
