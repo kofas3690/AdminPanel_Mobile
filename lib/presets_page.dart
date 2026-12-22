@@ -112,7 +112,7 @@ class _PresetsPageState extends State<PresetsPage> {
           Padding(padding: const EdgeInsets.only(top: 4, bottom: 12), child: Text('Took ${r.seconds.toStringAsFixed(1)} s', style: TextStyle(color: c.muted, fontSize: 12.5))),
           Container(
             width: double.infinity, padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.border)),
+            decoration: glassBox(context),
             child: SelectableText(r.output.isEmpty ? '(no output)' : r.output, style: TextStyle(color: c.ink, fontSize: 12.5, fontFamily: 'monospace', height: 1.35)),
           ),
           const SizedBox(height: 12),

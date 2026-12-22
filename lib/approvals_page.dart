@@ -263,7 +263,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
         const SizedBox(height: 10),
         Container(
           width: double.infinity, padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(12)),
+          decoration: glassBox(context),
           child: Text(
             expired ? 'This request has run out of time. Pull down to refresh.' : a.canApprove ? 'Expires in ${leftText(left)}. You can approve it because you did not ask for it.' : a.mine ? 'Expires in ${leftText(left)}. Needs a second administrator to approve. You can\'t approve your own request.' : 'Expires in ${leftText(left)}. Only an administrator with a full phone can approve.',
             style: TextStyle(color: c.muted, fontSize: 12.5),

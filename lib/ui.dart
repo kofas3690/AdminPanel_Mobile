@@ -154,6 +154,23 @@ ThemeData buildTheme(AppColors c, Brightness brightness) {
       backgroundColor: c.card, showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     ),
+    // 0.75.1: pushed screens in glass. While a screen slides in or out, it carries the lights itself, so the screen under it
+    // never shows through (pages are see-through); once still, the lights behind the whole app show again.
+    pageTransitionsTheme: PageTransitionsTheme(builders: {
+      for (final e in const PageTransitionsTheme().builders.entries) e.key: GlassPageTransitions(e.value),
+    }),
+    // 0.75.1: the back arrow sits in a small glass circle, as on iOS
+    actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (context) => GlassBackIcon(dark: brightness == Brightness.dark)),
+    // 0.75.1: segmented buttons and pop-up menus in glass
+    segmentedButtonTheme: SegmentedButtonThemeData(style: ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Palette.tint(c.brand) : glassFill(brightness)),
+      foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.brand : c.ink),
+      side: WidgetStatePropertyAll(BorderSide(color: glassEdge(brightness))),
+    )),
+    popupMenuTheme: PopupMenuThemeData(
+      color: brightness == Brightness.dark ? const Color(0xF21C1C22) : const Color(0xF7FFFFFF), surfaceTintColor: Colors.transparent, elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: glassEdge(brightness))),
+    ),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
     // the bar is a dark glass pill in both themes (see FloatingNavBar), so its colours do not follow the theme
@@ -180,6 +197,62 @@ NavigationBarThemeData _navTheme(bool dark) {
         fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? on : off)),
     iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(size: 22, shadows: halo, color: s.contains(WidgetState.selected) ? on : off)),
   );
+}
+
+/// Page transitions for the glass look (0.75.1). Pages are see-through over the lights behind the whole app, so while one
+/// screen slides over another both would show at once. This wraps the platform's own transition (so the motion and the
+/// back gesture stay as they were) and, only while the screen moves, paints the lights behind it.
+class GlassPageTransitions extends PageTransitionsBuilder {
+  final PageTransitionsBuilder inner;
+  const GlassPageTransitions(this.inner);
+
+  @override
+  Duration get transitionDuration => inner.transitionDuration;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition => inner.delegatedTransition;
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+      Animation<double> secondaryAnimation, Widget child) {
+    final backed = AnimatedBuilder(
+      animation: Listenable.merge([animation, secondaryAnimation]),
+      child: child,
+      builder: (context, page) => moving(animation, secondaryAnimation)
+          ? Stack(fit: StackFit.expand, children: [
+              RepaintBoundary(child: _Lights(dark: Theme.of(context).brightness == Brightness.dark, base: context.c.bg)),
+              page!,
+            ])
+          : page!,
+    );
+    return inner.buildTransitions<T>(route, context, animation, secondaryAnimation, backed);
+  }
+
+  /// True while the screen slides in or out, or while another screen slides over it.
+  static bool moving(Animation<double> animation, Animation<double> secondary) =>
+      animation.status != AnimationStatus.completed || secondary.status != AnimationStatus.dismissed;
+}
+
+/// The back arrow in a small glass circle (0.75.1).
+class GlassBackIcon extends StatelessWidget {
+  final bool dark;
+  const GlassBackIcon({super.key, required this.dark});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 36, height: 36,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: dark ? const Color(0x1FFFFFFF) : const Color(0x99FFFFFF),
+          border: Border.all(color: glassEdge(dark ? Brightness.dark : Brightness.light)),
+        ),
+        child: Icon(Icons.arrow_back_rounded, size: 20, color: context.c.ink),
+      );
+}
+
+/// A glass box inside a card or sheet (0.75.1): for command output, notes and the like, in place of a solid grey box.
+BoxDecoration glassBox(BuildContext context, {double radius = 12}) {
+  final b = Theme.of(context).brightness;
+  return BoxDecoration(color: glassFill(b), borderRadius: BorderRadius.circular(radius), border: Border.all(color: glassEdge(b)));
 }
 
 /// The bright rim of liquid glass (0.74.1): a thin line round the shape that catches the light at the top left and the

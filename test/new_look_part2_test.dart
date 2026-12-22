@@ -101,7 +101,51 @@ void main() {
       expect(theme.dialogTheme.shape, isA<RoundedRectangleBorder>());
       expect(t.takeException(), isNull);
     });
+
+    testWidgets('a pushed screen slides in over its own lights and has the glass back arrow (0.75.1, ${b.name})', (t) async {
+      await t.pumpWidget(MaterialApp(
+        theme: buildTheme(b == Brightness.light ? AppColors.light : AppColors.dark, b),
+        home: Scaffold(body: Builder(builder: (context) => TextButton(
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
+              builder: (_) => Scaffold(appBar: AppBar(), body: const Text('second screen')))),
+          child: const Text('open'),
+        ))),
+      ));
+      await t.tap(find.text('open'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));   // half way: both screens carry the lights
+      expect(find.text('second screen'), findsOneWidget);
+      await t.pumpAndSettle();
+      expect(find.byType(GlassBackIcon), findsOneWidget);
+      await t.tap(find.byType(GlassBackIcon));
+      await t.pumpAndSettle();
+      expect(find.text('second screen'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
   }
+
+  test('a screen carries the lights only while it moves', () {
+    AnimationController at(double v) => AnimationController(vsync: const TestVSync(), value: v);
+    final still = at(1), gone = at(0), halfIn = at(0.5);
+    expect(GlassPageTransitions.moving(still, gone), isFalse);   // on top and still: the app's own lights show through
+    expect(GlassPageTransitions.moving(halfIn, gone), isTrue);   // sliding in
+    expect(GlassPageTransitions.moving(still, halfIn), isTrue);  // another screen slides over it
+    expect(GlassPageTransitions.moving(still, kAlwaysDismissedAnimation), isFalse);   // what a screen on top really gets
+    for (final a in [still, gone, halfIn]) {
+      a.dispose();
+    }
+  });
+
+  test('every platform keeps its own transition, wrapped for the glass look', () {
+    final theme = buildTheme(AppColors.dark, Brightness.dark);
+    final builders = theme.pageTransitionsTheme.builders;
+    expect(builders, isNotEmpty);
+    for (final e in const PageTransitionsTheme().builders.entries) {
+      final w = builders[e.key];
+      expect(w, isA<GlassPageTransitions>());
+      expect((w as GlassPageTransitions).inner.runtimeType, e.value.runtimeType);
+    }
+  });
 
   for (final b in Brightness.values) {
     testWidgets('the ring and the gauge build in the ${b.name} theme', (t) async {

@@ -255,7 +255,7 @@ class _TempAccessPageState extends State<TempAccessPage> {
           Pill('read-only', c.ok),
         ]),
         const SizedBox(height: 12),
-        if (gone) Container(width: 240, height: 240, alignment: Alignment.center, decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(12)), child: Text('This QR has expired.\nMake a new one.', textAlign: TextAlign.center, style: TextStyle(color: c.muted)))
+        if (gone) Container(width: 240, height: 240, alignment: Alignment.center, decoration: glassBox(context), child: Text('This QR has expired.\nMake a new one.', textAlign: TextAlign.center, style: TextStyle(color: c.muted)))
         else QrGridView(m.qr),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 6, alignment: WrapAlignment.center, children: [
