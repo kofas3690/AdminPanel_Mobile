@@ -551,14 +551,15 @@ class _DashboardPageState extends State<DashboardPage> {
   List<Widget> _overviewBody(Summary d, bool wide) {
     final c = context.c;
     Widget pair(Widget a, Widget b) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [Expanded(child: a), const SizedBox(width: 10), Expanded(child: b)]));
-    // 0.73.0: three small gauges side by side (CPU purple, memory teal, disk ember), each opening the graphs when it can
+    // 0.73.0: three small gauges side by side (CPU purple, memory teal, disk ember), each opening the graphs when it can;
+    // 0.74.4: in the dial style of the preview, each with its part's symbol
     final VoidCallback? graphs = _canHistory ? _openPerformance : null;
     final dials = IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [   // 0.73.2: the three tiles the same height
-      Expanded(child: GaugeTile(percent: d.cpu, label: 'CPU', caption: Dial.busyWord(d.cpu), color: c.brand, onTap: graphs)),
+      Expanded(child: GaugeTile(percent: d.cpu, label: 'CPU', caption: Dial.busyWord(d.cpu), part: GaugePart.cpu, onTap: graphs)),
       const SizedBox(width: 10),
-      Expanded(child: GaugeTile(percent: d.mem?.percent, label: 'Memory', caption: _usageWords(d.mem), color: Glow.teal, onTap: graphs)),
+      Expanded(child: GaugeTile(percent: d.mem?.percent, label: 'Memory', caption: _usageWords(d.mem), part: GaugePart.mem, onTap: graphs)),
       const SizedBox(width: 10),
-      Expanded(child: GaugeTile(percent: d.disk?.percent, label: 'Disk', caption: _usageWords(d.disk), color: Glow.ember, onTap: graphs)),
+      Expanded(child: GaugeTile(percent: d.disk?.percent, label: 'Disk', caption: _usageWords(d.disk), part: GaugePart.disk, onTap: graphs)),
     ]));
     final Widget? maintCard = maint?.active == null ? null :
           InkWell(

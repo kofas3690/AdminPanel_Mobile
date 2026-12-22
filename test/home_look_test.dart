@@ -11,11 +11,11 @@ Widget host(Brightness b, VoidCallback onWhy, ValueChanged<int> onTab) => Materi
           const Row(children: [LogoTile(null), SizedBox(width: 12), Text('kofi-server')]),
           HealthHero(score: 92, title: 'All systems healthy', color: const Color(0xFF0E7F62), note: 'Checked 5 s ago', onWhy: onWhy),
           const Row(children: [
-            Expanded(child: GaugeTile(percent: 18, label: 'CPU', caption: 'Low', color: Glow.purple)),
+            Expanded(child: GaugeTile(percent: 18, label: 'CPU', caption: 'Low', part: GaugePart.cpu)),
             SizedBox(width: 10),
-            Expanded(child: GaugeTile(percent: 41.4, label: 'Memory', caption: '3.1 GB\nof 7.6 GB', color: Glow.teal)),
+            Expanded(child: GaugeTile(percent: 41.4, label: 'Memory', caption: '3.1 GB\nof 7.6 GB', part: GaugePart.mem)),
             SizedBox(width: 10),
-            Expanded(child: GaugeTile(percent: null, label: 'Disk', caption: '-', color: Glow.ember)),
+            Expanded(child: GaugeTile(percent: null, label: 'Disk', caption: '-', part: GaugePart.disk)),
           ]),
         ]),
         bottomNavigationBar: FloatingNavBar(bar: NavigationBar(
@@ -47,10 +47,11 @@ void main() {
       final ring = t.getRect(find.descendant(of: find.byType(HealthHero), matching: find.byType(CustomPaint)).first);
       expect(t.getRect(find.text('ALL SYSTEMS HEALTHY')).top, greaterThanOrEqualTo(ring.bottom));
       expect(find.text('Checked 5 s ago'), findsOneWidget);
-      expect(find.text('18%'), findsOneWidget);
-      expect(find.text('41%'), findsOneWidget);   // rounded
+      expect(find.text('18'), findsOneWidget);   // 0.74.4: the number, with a small % under it
+      expect(find.text('41'), findsOneWidget);   // rounded
       expect(find.text('3.1 GB\nof 7.6 GB'), findsOneWidget);   // on two lines, not cut off
-      expect(find.text('-'), findsNWidgets(2));    // the unknown disk: ring and caption
+      expect(find.text('-'), findsNWidgets(2));    // the unknown disk: dial and caption
+      expect(find.text('%'), findsNWidgets(3));
       expect(find.byIcon(Icons.dns_rounded), findsOneWidget);   // no logo: the server icon
       await t.tap(find.text('Why 92? See what lowers it'));
       expect(why, 1);
@@ -85,11 +86,22 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  test('a gauge turns to the danger colour when nearly full, and grey when unknown', () {
-    const c = AppColors.light;
-    expect(GaugeTile.colorFor(c, Glow.teal, 50), Glow.teal);
-    expect(GaugeTile.colorFor(c, Glow.teal, 95), c.bad);
-    expect(GaugeTile.colorFor(c, Glow.teal, null), c.muted);
+  test('a gauge keeps its own colours, turns red when nearly full, and grey when unknown (0.74.4)', () {
+    expect(GaugeTile.colorsFor(GaugePart.cpu, false, 50).$1, const Color(0xFF6D3DF2));
+    expect(GaugeTile.colorsFor(GaugePart.mem, true, 50).$2, const Color(0xFF4FE3D0));
+    expect(GaugeTile.colorsFor(GaugePart.disk, false, 40).$1, const Color(0xFFD9381E));
+    for (final part in GaugePart.values) {
+      expect(GaugeTile.colorsFor(part, false, 93).$1, const Color(0xFFC2331A));
+      expect(GaugeTile.colorsFor(part, true, 93).$1, const Color(0xFFFF5A3C));
+    }
+    expect(GaugeTile.colorsFor(GaugePart.cpu, true, null), GaugeTile.colorsFor(GaugePart.disk, true, null));
+  });
+
+  test('the dial lights its dots as far as the arc reaches', () {
+    expect(DialArcPainter.litDots(0), 0);
+    expect(DialArcPainter.litDots(1), DialArcPainter.dots);
+    expect(DialArcPainter.litDots(0.5), DialArcPainter.dots ~/ 2);
+    expect(DialArcPainter.litDots(0.01), 1);   // the first dot sits at the start
   });
 
   test('light theme text colours read at 4.5:1 or better on the palest glass (0.73.3)', () {
