@@ -38,6 +38,7 @@ import 'signin.dart' show NotMeResult;
 import 'panel_port.dart' show PanelPortInfo;
 import 'service_memory.dart' show ServiceMemory, ServiceMemoryHistory;
 import 'signin_known.dart' show KnownSignins;
+import 'disk_forecast.dart' show DiskForecast;
 
 class ApiError implements Exception {
   final int status;
@@ -218,6 +219,13 @@ class PanelClient {
   static const _push = '/api/mobile/v1/push';
 
   /// What could give disk space back, and how full the disk is (panel 6.27.0). Read only.
+  /// When the main disk would be full at last week's rate (panel 7.9.90, contract section 21).
+  Future<DiskForecast> diskForecast() async {
+    final o = DiskForecast.tryParse(await _send('GET', '$_v1/freespace/forecast'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the disk this app does not understand.');
+    return o;
+  }
+
   Future<FreeSpace> freeSpace() async {
     final o = FreeSpace.tryParse(await _send('GET', '$_v1/freespace'));
     if (o == null) throw const ApiError(0, 'The panel sent a free-space answer this app does not understand.');

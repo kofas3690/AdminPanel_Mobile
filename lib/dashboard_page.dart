@@ -177,7 +177,8 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canFreeSpace => caps?.feature('freespace') ?? false;
   void _openFreeSpace() => Navigator.push(context, MaterialPageRoute(builder: (_) => FreeSpacePage(
       client: client, serverName: widget.profile.name, onRevoked: _revoked, onHistory: _canHistory ? () => _openPerformance('disk') : null,
-      guard: _guard, canClean: (caps?.freespaceClean ?? false) && (caps?.feature('freespace_clean') ?? false))));   // 0.75.8
+      guard: _guard, canClean: (caps?.freespaceClean ?? false) && (caps?.feature('freespace_clean') ?? false),   // 0.75.8
+      forecast: caps?.feature('freespace_forecast') ?? false)));   // 0.76.11
   bool get _canPackages => (caps?.feature('packages') ?? false) && (caps?.view ?? false);
   bool get _canDisks => (caps?.feature('disk_health') ?? false) && (caps?.view ?? false);
   bool get _canClock => (caps?.feature('clock') ?? false) && (caps?.view ?? false);

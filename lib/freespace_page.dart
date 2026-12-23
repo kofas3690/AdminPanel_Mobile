@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'disk_forecast.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
 import 'freespace.dart';
@@ -17,7 +18,9 @@ class FreeSpacePage extends StatefulWidget {
   final VoidCallback? onHistory; // opens the disk history chart, when this phone may see it
   final Guard? guard; // with [canClean]: confirm a clean-up with fingerprint or PIN
   final bool canClean;
-  const FreeSpacePage({super.key, required this.client, required this.serverName, required this.onRevoked, this.onHistory, this.guard, this.canClean = false});
+  final bool forecast; // 0.76.11: when the disk would be full at last week's rate (panel 7.9.90)
+  const FreeSpacePage({super.key, required this.client, required this.serverName, required this.onRevoked, this.onHistory, this.guard, this.canClean = false,
+      this.forecast = false});
   @override
   State<FreeSpacePage> createState() => _FreeSpacePageState();
 }
@@ -26,6 +29,7 @@ class _FreeSpacePageState extends State<FreeSpacePage> {
   FreeSpace? data;
   String? error;
   bool loading = true, _inflight = false;
+  int _loads = 0; // a pull to refresh loads the forecast again too
   String? cleaning; // the idea being cleaned
   final Map<String, String> _keys = {}; // one Idempotency-Key per idea until it succeeds: a retry is not a second clean-up
 
@@ -74,7 +78,7 @@ class _FreeSpacePageState extends State<FreeSpacePage> {
     try {
       final d = await widget.client.freeSpace();
       if (!mounted) return;
-      setState(() { data = d; error = null; loading = false; });
+      setState(() { data = d; error = null; loading = false; _loads++; });
     } on ApiError catch (e) {
       if (e.unauthorised) { await widget.onRevoked(); return; }
       if (!mounted) return;
@@ -100,6 +104,7 @@ class _FreeSpacePageState extends State<FreeSpacePage> {
           PageHeading('Free up space', subtitle: widget.serverName),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (loading && d == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
+          if (widget.forecast && d != null) DiskForecastLoader(key: ValueKey(_loads), client: widget.client),
           if (d != null) FreeSpaceView(data: d, onHistory: widget.onHistory, cleaning: cleaning,
               onClean: widget.canClean && widget.guard != null ? _clean : null),
         ]),
