@@ -92,3 +92,18 @@ String fleetHeadline(List<FleetEntry> l) {
   final base = '$good of ${l.length} ${l.length == 1 ? 'server is' : 'servers are'} healthy';
   return down == 0 ? base : '$base, $down unreachable';
 }
+
+/// 0.76.13: the reachable servers whose main disk would be full within a month (panel 7.9.91), soonest first.
+List<FleetEntry> diskSoon(List<FleetEntry> l) =>
+    [...l.where((e) => e.reachable && e.summary!.diskFullWords != null)]..sort((a, b) => a.summary!.diskFullDays!.compareTo(b.summary!.diskFullDays!));
+
+/// "2 servers' disks would be full within a month. Web first, in ~12 days." or null when none.
+String? diskSoonLine(List<FleetEntry> l) {
+  final s = diskSoon(l);
+  if (s.isEmpty) return null;
+  final first = s.first;
+  final when = 'in ~${fullInWords(first.summary!.diskFullDays!)}';
+  return s.length == 1
+      ? '${first.server.name}\'s disk would be full $when at last week\'s rate.'
+      : '${s.length} servers\' disks would be full within a month. ${first.server.name} first, $when.';
+}

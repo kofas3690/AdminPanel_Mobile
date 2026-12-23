@@ -365,6 +365,7 @@ class _FleetPageState extends State<FleetPage> {
     final newest = newestPanel(entries.map((e) => e.update));
     final behind = entries.where((e) => panelBehind(e.update, newest)).length;
     final clockOff = entries.where((e) => e.clockLine != null).length;
+    final diskLine = diskSoonLine(entries); // 0.76.13
     return Scaffold(
       appBar: AppBar(title: const Text('Fleet overview')),
       body: RefreshIndicator(
@@ -386,6 +387,8 @@ class _FleetPageState extends State<FleetPage> {
             Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(
                 '$clockOff server${clockOff == 1 ? ' has a clock' : 's have clocks'} that ${clockOff == 1 ? 'is' : 'are'} wrong or more than ${clockFar ~/ 60} minutes from this phone\'s. Sign-in codes fail there.',
                 color: c.warn)),
+          if (diskLine != null)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(diskLine, color: c.warn)),
           ..._batchParts(context, newest),
           if (loading && entries.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
           for (final e in entries) _card(context, e, newest),
@@ -458,6 +461,11 @@ class _FleetPageState extends State<FleetPage> {
                     panelBehind(e.update, newest) ? 'AdminPanel ${e.update!.current} - behind $newest' : 'AdminPanel ${e.update!.current}',
                     style: TextStyle(color: panelBehind(e.update, newest) ? c.warn : c.muted, fontSize: 12.5, fontWeight: panelBehind(e.update, newest) ? FontWeight.w700 : FontWeight.w400))),
               if (h != null && h.reasons.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(h.reasons.take(3).join('. '), style: TextStyle(color: c.muted, fontSize: 12.5))),
+              if (e.reachable && e.summary!.diskFullWords != null) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [   // 0.76.13
+                Icon(Icons.storage_rounded, size: 18, color: c.warn),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Disk ${e.summary!.diskFullWords!}', style: TextStyle(color: c.warn, fontSize: 12.5, fontWeight: FontWeight.w600))),
+              ])),
               ..._updateParts(context, e, newest),
               if (e.clockLine != null) Padding(padding: const EdgeInsets.only(top: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.update_disabled_rounded, size: 18, color: c.warn),
