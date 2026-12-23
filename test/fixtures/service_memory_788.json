@@ -1,0 +1,28 @@
+{
+ "body": {
+  "every": 600,
+  "services": [
+   {
+    "bytes": 1111490560,
+    "growing": true,
+    "share": 0.132,
+    "unit": "leaky.service"
+   },
+   {
+    "bytes": 314572800,
+    "growing": false,
+    "share": 0.037,
+    "unit": "steady.service"
+   },
+   {
+    "bytes": 67108864,
+    "growing": false,
+    "share": 0.008,
+    "unit": "gappy.service"
+   }
+  ],
+  "total": 8413274112
+ },
+ "request_id_header": null,
+ "status": 200
+}

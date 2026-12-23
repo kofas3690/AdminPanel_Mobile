@@ -3,6 +3,7 @@ import 'api.dart';
 import 'confirm.dart';
 import 'models.dart';
 import 'safety.dart';
+import 'service_memory.dart';
 import 'ui.dart';
 
 class ServicesPage extends StatefulWidget {
@@ -12,7 +13,8 @@ class ServicesPage extends StatefulWidget {
   final Guard guard;
   final bool dependents; // the panel can say what depends on a service
   final Widget? topBar; // set when shown as the Services tab: the server chip and bell row, with a large title instead of an app bar
-  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.dependents = false, this.initialQuery = '', this.topBar});
+  final bool memory; // 0.76.5: the panel reads each service's memory (7.9.88)
+  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.dependents = false, this.initialQuery = '', this.topBar, this.memory = false});
   @override
   State<ServicesPage> createState() => _ServicesPageState();
 }
@@ -24,6 +26,8 @@ class _ServicesPageState extends State<ServicesPage> {
   UnitFilter filter = UnitFilter.services;
   String? error;
   bool loading = true;
+  Map<String, ServiceMemory> mem = const {};
+  bool byMemory = false; // 0.76.5: biggest memory first
 
   @override
   void initState() {
@@ -39,7 +43,11 @@ class _ServicesPageState extends State<ServicesPage> {
   Future<void> _load() async {
     try {
       final r = await widget.client.units();
-      if (mounted) setState(() { all = r; error = null; loading = false; });
+      Map<String, ServiceMemory> m = const {};
+      if (widget.memory) {
+        try { m = await widget.client.serviceMemory(); } catch (_) {} // the list works without it
+      }
+      if (mounted) setState(() { all = r; mem = m; error = null; loading = false; });
     } on ApiError catch (e) {
       if (mounted) setState(() { error = e.message; loading = false; });
     }
@@ -52,6 +60,7 @@ class _ServicesPageState extends State<ServicesPage> {
   @override
   Widget build(BuildContext context) {
     final shown = filterUnits(all, query, filter);
+    if (byMemory) shown.sort((a, b) => (mem[b.name]?.bytes ?? 0).compareTo(mem[a.name]?.bytes ?? 0));
     final failedCount = all.where((u) => u.failed).length;
     final embedded = widget.topBar != null;
     return Scaffold(
@@ -78,6 +87,8 @@ class _ServicesPageState extends State<ServicesPage> {
                   onSelected: (_) => setState(() => filter = f),
                 ),
               ),
+            if (mem.isNotEmpty)
+              FilterChip(label: const Text('Biggest memory first'), selected: byMemory, onSelected: (v) => setState(() => byMemory = v)),
           ]),
         ),
         if (error != null) Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 8), child: Notice(error!)),
@@ -119,7 +130,8 @@ class _ServicesPageState extends State<ServicesPage> {
                               child: InkWell(
                                 onTap: () => showAppSheet(
                                   context: context, isScrollControlled: true,
-                                  builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, guard: widget.guard, dependents: widget.dependents, onChanged: _load),
+                                  builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, guard: widget.guard, dependents: widget.dependents, onChanged: _load,
+                                      memory: widget.memory && u.type == 'service'),
                                 ),
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -128,6 +140,9 @@ class _ServicesPageState extends State<ServicesPage> {
                                       Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.ink, fontSize: 15, fontWeight: FontWeight.w600)),
                                       if (u.description.isNotEmpty)
                                         Text(u.description, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+                                      if (mem[u.name] != null)
+                                        Text('Memory ${mem[u.name]!.words}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(color: mem[u.name]!.notable ? context.c.warn : context.c.muted, fontSize: 12.5)),
                                     ])),
                                     SizedBox(width: 10),
                                     unitPill(context, u.active, u.sub),
@@ -145,7 +160,8 @@ class _UnitSheet extends StatefulWidget {
   final Guard guard;
   final bool dependents;
   final Future<void> Function() onChanged;
-  const _UnitSheet({required this.unit, required this.client, required this.canChange, required this.guard, required this.dependents, required this.onChanged});
+  final bool memory;
+  const _UnitSheet({required this.unit, required this.client, required this.canChange, required this.guard, required this.dependents, required this.onChanged, this.memory = false});
   @override
   State<_UnitSheet> createState() => _UnitSheetState();
 }
@@ -230,6 +246,7 @@ class _UnitSheetState extends State<_UnitSheet> {
         else
           Notice('Look only: this phone cannot change services.', color: context.c.muted),
         if (busy) Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
+        if (widget.memory) ServiceMemoryCard(client: widget.client, unit: u.name),
         SectionTitle('Recent log lines'),
         Container(
           padding: EdgeInsets.all(12),

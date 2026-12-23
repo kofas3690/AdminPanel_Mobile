@@ -36,6 +36,7 @@ import 'records.dart';
 import 'models.dart';
 import 'signin.dart' show NotMeResult;
 import 'panel_port.dart' show PanelPortInfo;
+import 'service_memory.dart' show ServiceMemory, ServiceMemoryHistory;
 
 class ApiError implements Exception {
   final int status;
@@ -891,6 +892,13 @@ class PanelClient {
     if (d is! List) return const [];
     return [for (final u in d) if (u is Map) UnitInfo.fromJson(Map<String, dynamic>.from(u))];
   }
+
+  /// Each service's own memory, by name (panel 7.9.88; services of 32 MB and up). Empty when the panel cannot say.
+  Future<Map<String, ServiceMemory>> serviceMemory() async => ServiceMemory.listFrom(await _send('GET', '/api/units/memory'));
+
+  /// One service's memory over the last 24 hours (panel 7.9.88).
+  Future<ServiceMemoryHistory?> serviceMemoryHistory(String name) async =>
+      ServiceMemoryHistory.tryParse(await _send('GET', '/api/units/memory/history?name=${Uri.encodeQueryComponent(name)}'));
 
   Future<String> unitLogs(String name, {int lines = 100}) async {
     final d = await _send('GET', '/api/units/logs?name=${Uri.encodeQueryComponent(name)}&lines=$lines');
