@@ -24,13 +24,16 @@ class KnownItem {
 class KnownSignins {
   final String user;
   final List<KnownItem> addresses, browsers;
-  const KnownSignins({required this.user, this.addresses = const [], this.browsers = const []});
+  final List<String>? accounts; // 0.76.14 (panel 7.9.92): whose lists this administrator may open; null for others
+  const KnownSignins({required this.user, this.addresses = const [], this.browsers = const [], this.accounts});
 
   static KnownSignins? tryParse(Object? json) {
     final d = envelopeData(json);
     if (d == null || d['user'] is! String) return null;
     List<KnownItem> list(Object? v) => v is List ? v.map(KnownItem.tryParse).whereType<KnownItem>().toList() : const [];
-    return KnownSignins(user: d['user'] as String, addresses: list(d['addresses']), browsers: list(d['browsers']));
+    final acc = d['accounts'];
+    return KnownSignins(user: d['user'] as String, addresses: list(d['addresses']), browsers: list(d['browsers']),
+        accounts: acc is List ? acc.whereType<String>().toList() : null);
   }
 
   bool get isEmpty => addresses.isEmpty && browsers.isEmpty;
@@ -50,6 +53,7 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
   KnownSignins? k;
   String? error, done;
   bool busy = false;
+  String? account; // 0.76.14: another account an administrator opened; null: this phone's own
 
   @override
   void initState() {
@@ -60,7 +64,7 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
 
   Future<void> _load() async {
     try {
-      final x = await widget.client.knownSignins();
+      final x = await widget.client.knownSignins(account: account);
       if (mounted) setState(() { k = x; error = null; });
     } on ApiError catch (e) {
       if (e.unauthorised) { await widget.onRevoked(); return; }
@@ -72,7 +76,7 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
 
   Future<void> _forget(String kind, KnownItem it) async {
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text('Forget ${it.value}?'),
+      title: Text('Forget ${it.value}${account != null ? ' for $account' : ''}?'),
       content: Text('The next sign-in to ${widget.serverName} from this $kind counts as new: you get a notice, '
           'and paired phones get Not me. Nothing is signed out.'),
       actions: [
@@ -83,7 +87,7 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
     if (ok != true || !mounted) return;
     setState(() { busy = true; error = null; done = null; });
     try {
-      final x = await widget.client.forgetKnownSignin(kind, it.value, newIdempotencyKey());
+      final x = await widget.client.forgetKnownSignin(kind, it.value, newIdempotencyKey(), account: account);
       if (mounted) setState(() { k = x; done = 'Forgotten: ${it.value}'; });
     } on ApiError catch (e) {
       if (e.unauthorised) { await widget.onRevoked(); return; }
@@ -113,13 +117,29 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
     final c = context.c;
     final d = k;
     return Scaffold(
-      appBar: AppBar(title: const Text('Where I signed in from')),
+      appBar: AppBar(title: Text(account == null ? 'Where I signed in from' : 'Where $account signed in from')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
           Text('The addresses and browsers ${d?.user ?? 'your account'} has signed in to the web panel from. A sign-in from one '
               'not in these lists gets a notice, with Not me. Forget one you no longer use, such as a lost laptop.',
               style: TextStyle(color: c.muted, fontSize: 13)),
+          if (d != null && d.accounts != null && d.accounts!.length > 1) Padding(   // 0.76.14: an administrator opens another person's lists
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              Text('Account', style: TextStyle(color: c.muted)),
+              const SizedBox(width: 12),
+              DropdownButton<String>(
+                value: d.accounts!.contains(d.user) ? d.user : null,
+                items: [for (final a in d.accounts!) DropdownMenuItem(value: a, child: Text(a))],
+                onChanged: busy ? null : (v) {
+                  if (v == null || v == d.user) return;
+                  setState(() { account = v; k = null; done = null; error = null; });
+                  _load();
+                },
+              ),
+            ]),
+          ),
           const SizedBox(height: 8),
           if (done != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Notice(done!, color: c.ok)),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Notice(error!)),

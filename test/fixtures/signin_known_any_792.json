@@ -1,0 +1,43 @@
+{
+ "body": {
+  "data": {
+   "accounts": [
+    "ama",
+    "boss"
+   ],
+   "addresses": [
+    {
+     "first": 1798043918,
+     "last": 1798043918,
+     "value": "203.0.113.7"
+    },
+    {
+     "first": 1798043917,
+     "last": 1798043917,
+     "value": "192.0.2.50"
+    },
+    {
+     "first": 1798043917,
+     "last": 1798043917,
+     "value": "198.51.100.20"
+    }
+   ],
+   "browsers": [
+    {
+     "first": 1798043917,
+     "last": 1798043917,
+     "value": "Firefox on Windows"
+    }
+   ],
+   "user": "ama"
+  },
+  "ok": true,
+  "request_id": "6f1286d6ceb74390ab66c5ec6861f35d",
+  "server_time": {
+   "epoch": 1798043918,
+   "iso": "2026-12-23T16:38:38Z"
+  }
+ },
+ "request_id_header": "6f1286d6ceb74390ab66c5ec6861f35d",
+ "status": 200
+}

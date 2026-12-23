@@ -418,15 +418,16 @@ class PanelClient {
   }
 
   /// Where this phone's account has signed in from (panel 7.9.89, contract section 54).
-  Future<KnownSignins> knownSignins() async {
-    final o = KnownSignins.tryParse(await _send('GET', '$_v1/signins/known'));
+  Future<KnownSignins> knownSignins({String? account}) async {
+    final o = KnownSignins.tryParse(await _send('GET', '$_v1/signins/known${account == null ? '' : '?account=${Uri.encodeQueryComponent(account)}'}'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
     return o;
   }
 
   /// Forget one address or browser ([kind] 'address' or 'browser'): the next sign-in from it gets a notice again.
-  Future<KnownSignins> forgetKnownSignin(String kind, String value, String key) async {
-    final o = KnownSignins.tryParse(await _send('POST', '$_v1/signins/known/forget', headers: {'Idempotency-Key': key}, body: {'kind': kind, 'value': value}));
+  Future<KnownSignins> forgetKnownSignin(String kind, String value, String key, {String? account}) async {
+    final o = KnownSignins.tryParse(await _send('POST', '$_v1/signins/known/forget', headers: {'Idempotency-Key': key},
+        body: {'kind': kind, 'value': value, if (account != null) 'account': account}));
     if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
     return o;
   }
