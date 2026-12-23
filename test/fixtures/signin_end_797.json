@@ -1,0 +1,93 @@
+{
+ "body": {
+  "data": {
+   "addresses": [
+    {
+     "first": 1798056831,
+     "last": 1798056831,
+     "value": "198.51.100.20"
+    },
+    {
+     "first": 1798056829,
+     "last": 1798056829,
+     "value": "192.0.2.50"
+    }
+   ],
+   "browsers": [
+    {
+     "first": 1798056831,
+     "last": 1798056831,
+     "value": "Chrome on Linux"
+    },
+    {
+     "first": 1798056829,
+     "last": 1798056829,
+     "value": "Firefox on Windows"
+    }
+   ],
+   "recent": [
+    {
+     "browser": "Firefox on Windows",
+     "first": false,
+     "id": "efc4abb8001a36d6",
+     "ip": "192.0.2.50",
+     "new_address": false,
+     "new_browser": false,
+     "recovery": false,
+     "session": "active",
+     "t": 1798056831
+    },
+    {
+     "browser": "Chrome on Linux",
+     "first": false,
+     "ip": "198.51.100.20",
+     "new_address": false,
+     "new_browser": false,
+     "recovery": false,
+     "session": "ended",
+     "t": 1798056831
+    },
+    {
+     "browser": "Chrome on Linux",
+     "first": false,
+     "ip": "198.51.100.20",
+     "new_address": false,
+     "new_browser": false,
+     "recovery": false,
+     "session": "ended",
+     "t": 1798056831
+    },
+    {
+     "browser": "Chrome on Linux",
+     "first": false,
+     "ip": "198.51.100.20",
+     "new_address": true,
+     "new_browser": true,
+     "recovery": false,
+     "session": "ended",
+     "t": 1798056831
+    },
+    {
+     "browser": "Firefox on Windows",
+     "first": true,
+     "id": "e5ce8523441de5bc",
+     "ip": "192.0.2.50",
+     "new_address": false,
+     "new_browser": false,
+     "recovery": false,
+     "session": "active",
+     "t": 1798056829
+    }
+   ],
+   "user": "ama"
+  },
+  "ok": true,
+  "request_id": "a75ed6857c7b4c8c922b1e259ee6047e",
+  "server_time": {
+   "epoch": 1798056832,
+   "iso": "2026-12-23T20:13:52Z"
+  }
+ },
+ "request_id_header": "a75ed6857c7b4c8c922b1e259ee6047e",
+ "status": 200
+}

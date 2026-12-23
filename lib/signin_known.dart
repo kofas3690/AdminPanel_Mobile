@@ -25,15 +25,17 @@ class KnownItem {
 class RecentSignin {
   final int t;
   final String ip, browser, session; // session: active (still signed in), ended
+  final String? id; // 0.76.18 (panel 7.9.97): an active session's id, to end it
   final bool newAddress, newBrowser, first, recovery;
   const RecentSignin({required this.t, this.ip = '', this.browser = '', this.session = 'ended', this.newAddress = false, this.newBrowser = false,
-      this.first = false, this.recovery = false});
+      this.first = false, this.recovery = false, this.id});
 
   static RecentSignin? tryParse(Object? j) {
     if (j is! Map || j['t'] is! int) return null;
     String s(Object? v) => v is String ? v : '';
     return RecentSignin(t: j['t'] as int, ip: s(j['ip']), browser: s(j['browser']), session: s(j['session']).isEmpty ? 'ended' : s(j['session']),
-        newAddress: j['new_address'] == true, newBrowser: j['new_browser'] == true, first: j['first'] == true, recovery: j['recovery'] == true);
+        newAddress: j['new_address'] == true, newBrowser: j['new_browser'] == true, first: j['first'] == true, recovery: j['recovery'] == true,
+        id: j['id'] is String && RegExp(r'^[0-9a-f]{16}$').hasMatch(j['id'] as String) ? j['id'] as String : null);
   }
 
   /// "new address, new browser", "recovery code", "first sign-in" or ''
@@ -122,6 +124,34 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
     }
   }
 
+  /// 0.76.18: end a session that is still signed in (that browser is signed out at once).
+  Future<void> _end(RecentSignin s) async {
+    final who = account ?? k?.user ?? '';
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('End this session?'),
+      content: Text('${s.browser.isEmpty ? 'The browser' : s.browser} at ${s.ip} is signed out of ${widget.serverName} at once'
+          '${who.isNotEmpty ? ' ($who)' : ''}. If you do not know it, change the password too.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('End it')),
+      ],
+    ));
+    if (ok != true || !mounted) return;
+    setState(() { busy = true; error = null; done = null; });
+    try {
+      final x = await widget.client.endSignin(s.id!, newIdempotencyKey(), account: account);
+      if (mounted) setState(() { k = x; done = 'Session ended: ${s.browser} at ${s.ip}.'; });
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() => error = e.message);
+      if (e.status == 404) await _load();
+    } catch (_) {
+      if (mounted) setState(() => error = 'Could not reach the server.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Widget _row(String kind, KnownItem it) {
     final c = context.c;
     return ListTile(
@@ -186,6 +216,7 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
                   title: Text('${formatWhen(DateTime.fromMillisecondsSinceEpoch(s.t * 1000))} · ${s.ip}', style: TextStyle(color: c.ink, fontSize: 14)),
                   subtitle: Text([s.browser.isEmpty ? 'unknown browser' : s.browser, if (s.notes.isNotEmpty) s.notes, s.session == 'active' ? 'still signed in' : 'ended'].join(' · '),
                       style: TextStyle(color: s.unusual ? c.warn : c.muted, fontSize: 12.5)),
+                  trailing: s.session == 'active' && s.id != null ? TextButton(onPressed: busy ? null : () => _end(s), child: const Text('End it')) : null,
                 ),
             ])),
           ],

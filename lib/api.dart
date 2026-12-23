@@ -455,6 +455,13 @@ class PanelClient {
     return o;
   }
 
+  /// End a web session that is still signed in, from the recent sign-ins (panel 7.9.97, contract section 54).
+  Future<KnownSignins> endSignin(String id, String key, {String? account}) async {
+    final o = KnownSignins.tryParse(await _send('POST', '$_v1/signins/end', headers: {'Idempotency-Key': key}, body: {'id': id, if (account != null) 'account': account}));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
   /// "Not me" for a new sign-in (panel 7.9.77, contract section 51): signs that session out.
   Future<NotMeResult> notMe(String eventId, String key) async {
     final o = NotMeResult.tryParse(await _send('POST', '$_v1/signins/not-me', headers: {'Idempotency-Key': key}, body: {'event': eventId}));
