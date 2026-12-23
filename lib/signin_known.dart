@@ -21,11 +21,32 @@ class KnownItem {
   }
 }
 
+/// One sign-in to the web panel (panel 7.9.95; app 0.76.16).
+class RecentSignin {
+  final int t;
+  final String ip, browser, session; // session: active (still signed in), ended
+  final bool newAddress, newBrowser, first, recovery;
+  const RecentSignin({required this.t, this.ip = '', this.browser = '', this.session = 'ended', this.newAddress = false, this.newBrowser = false,
+      this.first = false, this.recovery = false});
+
+  static RecentSignin? tryParse(Object? j) {
+    if (j is! Map || j['t'] is! int) return null;
+    String s(Object? v) => v is String ? v : '';
+    return RecentSignin(t: j['t'] as int, ip: s(j['ip']), browser: s(j['browser']), session: s(j['session']).isEmpty ? 'ended' : s(j['session']),
+        newAddress: j['new_address'] == true, newBrowser: j['new_browser'] == true, first: j['first'] == true, recovery: j['recovery'] == true);
+  }
+
+  /// "new address, new browser", "recovery code", "first sign-in" or ''
+  String get notes => [if (first) 'first sign-in', if (newAddress) 'new address', if (newBrowser) 'new browser', if (recovery) 'recovery code'].join(', ');
+  bool get unusual => !first && (newAddress || newBrowser || recovery);
+}
+
 class KnownSignins {
   final String user;
   final List<KnownItem> addresses, browsers;
   final List<String>? accounts; // 0.76.14 (panel 7.9.92): whose lists this administrator may open; null for others
-  const KnownSignins({required this.user, this.addresses = const [], this.browsers = const [], this.accounts});
+  final List<RecentSignin> recent; // 0.76.16 (panel 7.9.95): the newest sign-ins
+  const KnownSignins({required this.user, this.addresses = const [], this.browsers = const [], this.accounts, this.recent = const []});
 
   static KnownSignins? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -33,7 +54,8 @@ class KnownSignins {
     List<KnownItem> list(Object? v) => v is List ? v.map(KnownItem.tryParse).whereType<KnownItem>().toList() : const [];
     final acc = d['accounts'];
     return KnownSignins(user: d['user'] as String, addresses: list(d['addresses']), browsers: list(d['browsers']),
-        accounts: acc is List ? acc.whereType<String>().toList() : null);
+        accounts: acc is List ? acc.whereType<String>().toList() : null,
+        recent: d['recent'] is List ? (d['recent'] as List).map(RecentSignin.tryParse).whereType<RecentSignin>().toList() : const []);
   }
 
   bool get isEmpty => addresses.isEmpty && browsers.isEmpty;
@@ -152,6 +174,20 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
           if (d != null && d.browsers.isNotEmpty) ...[
             const SectionTitle('Browsers'),
             Panel(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: Column(children: [for (final b in d.browsers) _row('browser', b)])),
+          ],
+          if (d != null && d.recent.isNotEmpty) ...[       // 0.76.16
+            const SectionTitle('Recent sign-ins'),
+            Panel(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: Column(children: [
+              for (final s in d.recent)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(s.session == 'active' ? Icons.login_rounded : Icons.history_rounded, color: s.unusual ? c.warn : c.muted, size: 20),
+                  title: Text('${formatWhen(DateTime.fromMillisecondsSinceEpoch(s.t * 1000))} · ${s.ip}', style: TextStyle(color: c.ink, fontSize: 14)),
+                  subtitle: Text([s.browser.isEmpty ? 'unknown browser' : s.browser, if (s.notes.isNotEmpty) s.notes, s.session == 'active' ? 'still signed in' : 'ended'].join(' · '),
+                      style: TextStyle(color: s.unusual ? c.warn : c.muted, fontSize: 12.5)),
+                ),
+            ])),
           ],
         ]),
       ),
