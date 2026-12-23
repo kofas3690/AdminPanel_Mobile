@@ -37,6 +37,7 @@ import 'models.dart';
 import 'signin.dart' show NotMeResult;
 import 'panel_port.dart' show PanelPortInfo;
 import 'service_memory.dart' show ServiceMemory, ServiceMemoryHistory;
+import 'signin_known.dart' show KnownSignins;
 
 class ApiError implements Exception {
   final int status;
@@ -405,6 +406,20 @@ class PanelClient {
   Future<PanelPortInfo> closeOldPanelPort(String key) async {
     final o = PanelPortInfo.tryParse(await _send('POST', '$_v1/panelport/close-old', headers: {'Idempotency-Key': key}, body: const {}, wait: const Duration(seconds: 120)));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about its port this app does not understand.');
+    return o;
+  }
+
+  /// Where this phone's account has signed in from (panel 7.9.89, contract section 54).
+  Future<KnownSignins> knownSignins() async {
+    final o = KnownSignins.tryParse(await _send('GET', '$_v1/signins/known'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// Forget one address or browser ([kind] 'address' or 'browser'): the next sign-in from it gets a notice again.
+  Future<KnownSignins> forgetKnownSignin(String kind, String value, String key) async {
+    final o = KnownSignins.tryParse(await _send('POST', '$_v1/signins/known/forget', headers: {'Idempotency-Key': key}, body: {'kind': kind, 'value': value}));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
     return o;
   }
 

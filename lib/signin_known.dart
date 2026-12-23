@@ -1,0 +1,140 @@
+import 'package:material_ui/material_ui.dart';
+import 'api.dart';
+import 'backups.dart' show newIdempotencyKey;
+import 'models.dart';
+import 'panel_port.dart' show agoText;
+import 'ui.dart';
+
+/// Where the phone's account has signed in to the web panel from (panel 7.9.89, contract section 54; app 0.76.6): the
+/// addresses and browsers it knows, each with when it was first and last seen. Forget one (a lost laptop, an old
+/// office), and the next sign-in from it gets a notice again, with Not me. Any phone of the account may, also a
+/// look-only one: it only makes the notices more watchful.
+
+class KnownItem {
+  final String value;
+  final int first, last;
+  const KnownItem(this.value, this.first, this.last);
+  static KnownItem? tryParse(Object? j) {
+    if (j is! Map || j['value'] is! String) return null;
+    final f = j['first'] is int ? j['first'] as int : 0;
+    return KnownItem(j['value'] as String, f, j['last'] is int ? j['last'] as int : f);
+  }
+}
+
+class KnownSignins {
+  final String user;
+  final List<KnownItem> addresses, browsers;
+  const KnownSignins({required this.user, this.addresses = const [], this.browsers = const []});
+
+  static KnownSignins? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['user'] is! String) return null;
+    List<KnownItem> list(Object? v) => v is List ? v.map(KnownItem.tryParse).whereType<KnownItem>().toList() : const [];
+    return KnownSignins(user: d['user'] as String, addresses: list(d['addresses']), browsers: list(d['browsers']));
+  }
+
+  bool get isEmpty => addresses.isEmpty && browsers.isEmpty;
+}
+
+class SigninKnownPage extends StatefulWidget {
+  final PanelClient client;
+  final String serverName;
+  final Future<void> Function() onRevoked;
+  final KnownSignins? initial; // tests
+  const SigninKnownPage({super.key, required this.client, required this.serverName, required this.onRevoked, this.initial});
+  @override
+  State<SigninKnownPage> createState() => _SigninKnownPageState();
+}
+
+class _SigninKnownPageState extends State<SigninKnownPage> {
+  KnownSignins? k;
+  String? error, done;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    k = widget.initial;
+    if (k == null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final x = await widget.client.knownSignins();
+      if (mounted) setState(() { k = x; error = null; });
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() => error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => error = 'Could not reach the server.');
+    }
+  }
+
+  Future<void> _forget(String kind, KnownItem it) async {
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('Forget ${it.value}?'),
+      content: Text('The next sign-in to ${widget.serverName} from this $kind counts as new: you get a notice, '
+          'and paired phones get Not me. Nothing is signed out.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Forget')),
+      ],
+    ));
+    if (ok != true || !mounted) return;
+    setState(() { busy = true; error = null; done = null; });
+    try {
+      final x = await widget.client.forgetKnownSignin(kind, it.value, newIdempotencyKey());
+      if (mounted) setState(() { k = x; done = 'Forgotten: ${it.value}'; });
+    } on ApiError catch (e) {
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() => error = e.message);
+      if (e.status == 404) await _load();
+    } catch (_) {
+      if (mounted) setState(() => error = 'Could not reach the server.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget _row(String kind, KnownItem it) {
+    final c = context.c;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(kind == 'address' ? Icons.public_rounded : Icons.devices_rounded, color: c.muted),
+      title: Text(it.value, style: TextStyle(color: c.ink, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text('Last ${agoText(it.last)} · first ${formatWhen(DateTime.fromMillisecondsSinceEpoch(it.first * 1000))}',
+          style: TextStyle(color: c.muted, fontSize: 12.5)),
+      trailing: TextButton(onPressed: busy ? null : () => _forget(kind, it), child: const Text('Forget')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final d = k;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Where I signed in from')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+          Text('The addresses and browsers ${d?.user ?? 'your account'} has signed in to the web panel from. A sign-in from one '
+              'not in these lists gets a notice, with Not me. Forget one you no longer use, such as a lost laptop.',
+              style: TextStyle(color: c.muted, fontSize: 13)),
+          const SizedBox(height: 8),
+          if (done != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Notice(done!, color: c.ok)),
+          if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Notice(error!)),
+          if (d == null && error == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
+          if (d != null && d.isEmpty) Panel(child: Text('Nothing learned yet: the next sign-in is remembered.', style: TextStyle(color: c.muted))),
+          if (d != null && d.addresses.isNotEmpty) ...[
+            const SectionTitle('Addresses'),
+            Panel(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: Column(children: [for (final a in d.addresses) _row('address', a)])),
+          ],
+          if (d != null && d.browsers.isNotEmpty) ...[
+            const SectionTitle('Browsers'),
+            Panel(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: Column(children: [for (final b in d.browsers) _row('browser', b)])),
+          ],
+        ]),
+      ),
+    );
+  }
+}

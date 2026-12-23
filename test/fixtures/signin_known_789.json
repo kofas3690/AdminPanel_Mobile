@@ -1,0 +1,39 @@
+{
+ "body": {
+  "data": {
+   "addresses": [
+    {
+     "first": 1798029642,
+     "last": 1798029642,
+     "value": "198.51.100.20"
+    },
+    {
+     "first": 1700000000,
+     "last": 1798029641,
+     "value": "192.0.2.50"
+    }
+   ],
+   "browsers": [
+    {
+     "first": 1798029642,
+     "last": 1798029642,
+     "value": "Chrome on Linux"
+    },
+    {
+     "first": 1700000000,
+     "last": 1798029641,
+     "value": "Firefox on Windows"
+    }
+   ],
+   "user": "ama"
+  },
+  "ok": true,
+  "request_id": "b212d20d585846d6b0745481a4b72f4f",
+  "server_time": {
+   "epoch": 1798029642,
+   "iso": "2026-12-23T12:40:42Z"
+  }
+ },
+ "request_id_header": "b212d20d585846d6b0745481a4b72f4f",
+ "status": 200
+}

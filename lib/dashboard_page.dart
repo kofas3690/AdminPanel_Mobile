@@ -20,6 +20,7 @@ import 'clock_skew.dart';
 import 'signin.dart';
 import 'cert_proof.dart';
 import 'panel_port.dart';
+import 'signin_known.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'uptime_page.dart';
 import 'hangguard_page.dart';
@@ -562,6 +563,8 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canMaintenance) MoreItem(Icons.construction_rounded, 'Maintenance mode', maint?.active != null ? 'In progress' : 'Plan work, hold alerts', _openMaintenance, color: context.c.warn),
         if (_canApprovals) MoreItem(Icons.how_to_reg_rounded, 'Approvals', (approvalsWaiting ?? 0) > 0 ? '$approvalsWaiting waiting' : 'Two people must agree', _openApprovals, color: (approvalsWaiting ?? 0) > 0 ? context.c.warn : context.c.brand),
         if (_canTemp) MoreItem(Icons.qr_code_2_rounded, 'Temporary access', 'Read-only QR for another phone', _openTemp, color: context.c.brand),
+        if (caps?.feature('signin_known') ?? false) MoreItem(Icons.devices_rounded, 'Where I signed in from', 'Known addresses and browsers; forget one', // 0.76.6, panel 7.9.89
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => SigninKnownPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)))),
       ]),
       MoreSection('Alerts and records', [
         if (_canPush) MoreItem(Icons.notifications_active_outlined, 'Push alerts', 'Instant alerts through the ntfy app', _openPush, color: context.c.warn),
