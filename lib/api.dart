@@ -35,6 +35,7 @@ import 'temp_access.dart';
 import 'records.dart';
 import 'models.dart';
 import 'signin.dart' show NotMeResult;
+import 'panel_port.dart' show PanelPortInfo;
 
 class ApiError implements Exception {
   final int status;
@@ -389,6 +390,20 @@ class PanelClient {
   Future<ClockServersSet> setClockServers(List<String> servers, String key) async {
     final o = ClockServersSet.tryParse(await _send('POST', '$_v1/clock/servers', headers: {'Idempotency-Key': key}, body: {'servers': servers}, wait: const Duration(seconds: 60)));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the time servers this app does not understand.');
+    return o;
+  }
+
+  /// The panel's own port, and the old one after a move (panel 7.9.83, contract section 53).
+  Future<PanelPortInfo> panelPort() async {
+    final o = PanelPortInfo.tryParse(await _send('GET', '$_v1/panelport'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about its port this app does not understand.');
+    return o;
+  }
+
+  /// Close the panel's old port now (administrators on a full phone; never from the old port itself).
+  Future<PanelPortInfo> closeOldPanelPort(String key) async {
+    final o = PanelPortInfo.tryParse(await _send('POST', '$_v1/panelport/close-old', headers: {'Idempotency-Key': key}, body: const {}, wait: const Duration(seconds: 120)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about its port this app does not understand.');
     return o;
   }
 

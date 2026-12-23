@@ -19,6 +19,7 @@ import 'clock_page.dart';
 import 'clock_skew.dart';
 import 'signin.dart';
 import 'cert_proof.dart';
+import 'panel_port.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'uptime_page.dart';
 import 'hangguard_page.dart';
@@ -520,6 +521,11 @@ class _DashboardPageState extends State<DashboardPage> {
             SelectableText(_pairing.fingerprint, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
             const SizedBox(height: 10),
             Text('The app only talks to a panel that shows exactly this certificate.', style: TextStyle(color: context.c.muted, fontSize: 12.5)),
+            if (caps?.feature('panel_port') ?? false) ...[                       // 0.76.2, panel 7.9.83
+              const SizedBox(height: 14),
+              PanelPortSection(client: client, guard: _guard, serverName: widget.profile.name, onRevoked: _revoked,
+                  canClose: caps?.panelportClose ?? false),
+            ],
           ]),
         ),
       );

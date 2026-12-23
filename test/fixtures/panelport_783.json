@@ -1,0 +1,19 @@
+{
+ "body": {
+  "data": {
+   "here": 9443,
+   "moved": null,
+   "old": 8443,
+   "port": 9443,
+   "until": 1799203613
+  },
+  "ok": true,
+  "request_id": "042874183ccd43868c7062c4e448a28a",
+  "server_time": {
+   "epoch": 1797994013,
+   "iso": "2026-12-23T02:46:53Z"
+  }
+ },
+ "request_id_header": "042874183ccd43868c7062c4e448a28a",
+ "status": 200
+}
