@@ -314,7 +314,7 @@ class _DashboardPageState extends State<DashboardPage> {
     if (isClockEvent(e.type) && _canClock) { _openClock(); return; } // panel 6.65.0 sends no screen; 6.66.0 sends 'clock'
     switch (e.screen) {
       case 'service':
-        Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, dependents: _canDependents, memory: caps?.feature('service_memory') ?? false, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}')));
+        Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesPage(client: client, canChange: _canServices, guard: _guard, dependents: _canDependents, memory: caps?.feature('service_memory') ?? false, initialQuery: '${e.params['name'] ?? e.targetName ?? ''}', openUnit: '${e.params['name'] ?? e.targetName ?? ''}')));
       case 'performance':
         if (_canHistory) _openPerformance('${e.params['metric'] ?? ''}');
       case 'backups':

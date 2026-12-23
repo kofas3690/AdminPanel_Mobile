@@ -14,7 +14,10 @@ class ServicesPage extends StatefulWidget {
   final bool dependents; // the panel can say what depends on a service
   final Widget? topBar; // set when shown as the Services tab: the server chip and bell row, with a large title instead of an app bar
   final bool memory; // 0.76.5: the panel reads each service's memory (7.9.88)
-  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.dependents = false, this.initialQuery = '', this.topBar, this.memory = false});
+  final String openUnit; // 0.76.7: opened from an alert: show this unit's sheet at once (Restart, its memory), when it is there
+  final List<UnitInfo>? initialUnits; // tests: skip loading
+  const ServicesPage({super.key, required this.client, required this.canChange, required this.guard, this.dependents = false, this.initialQuery = '', this.topBar, this.memory = false,
+      this.openUnit = '', this.initialUnits});
   @override
   State<ServicesPage> createState() => _ServicesPageState();
 }
@@ -27,6 +30,7 @@ class _ServicesPageState extends State<ServicesPage> {
   String? error;
   bool loading = true;
   Map<String, ServiceMemory> mem = const {};
+  bool _opened = false; // the alert's unit is opened once, not again after a refresh
   bool byMemory = false; // 0.76.5: biggest memory first
 
   @override
@@ -34,8 +38,30 @@ class _ServicesPageState extends State<ServicesPage> {
     super.initState();
     query = widget.initialQuery;
     if (query.isNotEmpty) filter = UnitFilter.all;   // the unit from an alert may not be a plain service
-    _load();
+    final given = widget.initialUnits;
+    if (given != null) {
+      all = given;
+      loading = false;
+      _openFromAlert();
+    } else {
+      _load();
+    }
   }
+
+  /// 0.76.7: an alert about one service opens straight into its sheet; the list stays behind it, filtered to that name.
+  void _openFromAlert() {
+    if (_opened || widget.openUnit.isEmpty) return;
+    final hit = all.where((u) => u.name == widget.openUnit).firstOrNull;
+    if (hit == null) return; // not there (renamed, removed): the filtered list says so
+    _opened = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _openSheet(hit); });
+  }
+
+  void _openSheet(UnitInfo u) => showAppSheet(
+        context: context, isScrollControlled: true,
+        builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, guard: widget.guard, dependents: widget.dependents, onChanged: _load,
+            memory: widget.memory && u.type == 'service'),
+      );
 
   @override
   void dispose() { _search.dispose(); super.dispose(); }
@@ -48,6 +74,7 @@ class _ServicesPageState extends State<ServicesPage> {
         try { m = await widget.client.serviceMemory(); } catch (_) {} // the list works without it
       }
       if (mounted) setState(() { all = r; mem = m; error = null; loading = false; });
+      if (mounted) _openFromAlert();
     } on ApiError catch (e) {
       if (mounted) setState(() { error = e.message; loading = false; });
     }
@@ -128,11 +155,7 @@ class _ServicesPageState extends State<ServicesPage> {
                             return Card(
                               clipBehavior: Clip.antiAlias,
                               child: InkWell(
-                                onTap: () => showAppSheet(
-                                  context: context, isScrollControlled: true,
-                                  builder: (_) => _UnitSheet(unit: u, client: widget.client, canChange: widget.canChange, guard: widget.guard, dependents: widget.dependents, onChanged: _load,
-                                      memory: widget.memory && u.type == 'service'),
-                                ),
+                                onTap: () => _openSheet(u),
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                   child: Row(children: [
@@ -179,6 +202,8 @@ class _UnitSheetState extends State<_UnitSheet> {
       if (mounted) setState(() => logs = t.trim().isEmpty ? 'No log lines.' : t);
     } on ApiError catch (e) {
       if (mounted) setState(() => logs = e.message);
+    } catch (_) {
+      if (mounted) setState(() => logs = 'Could not load the log.');
     }
   }
 
