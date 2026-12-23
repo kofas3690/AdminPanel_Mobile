@@ -227,8 +227,10 @@ class PanelClient {
     return o;
   }
 
-  Future<WeeklyReport> setWeeklyReport(bool enabled, int day, int hour, String key) async {
-    final o = WeeklyReport.tryParse(await _send('PUT', '$_v1/weeklyreport', headers: {'Idempotency-Key': key}, body: {'enabled': enabled, 'day': day, 'hour': hour}));
+  /// [parts]: the chosen parts (panel 7.9.96); null keeps them.
+  Future<WeeklyReport> setWeeklyReport(bool enabled, int day, int hour, String key, {List<String>? parts}) async {
+    final o = WeeklyReport.tryParse(await _send('PUT', '$_v1/weeklyreport', headers: {'Idempotency-Key': key},
+        body: {'enabled': enabled, 'day': day, 'hour': hour, if (parts != null) 'parts': parts}));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the weekly report this app does not understand.');
     return o;
   }

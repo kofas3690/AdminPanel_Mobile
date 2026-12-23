@@ -13,8 +13,10 @@ class WeeklyReport {
   final List<String> days, channels;
   final int? last;
   final String subject, text;
+  final List<String> parts; // 0.76.17 (panel 7.9.96): the chosen parts, in order
+  final Map<String, String> partNames; // every part: key -> name; empty on older panels (no choice offered)
   const WeeklyReport({required this.enabled, required this.day, required this.hour, this.days = const [], this.channels = const [], this.last,
-      this.subject = '', this.text = ''});
+      this.subject = '', this.text = '', this.parts = const [], this.partNames = const {}});
 
   static WeeklyReport? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -23,7 +25,8 @@ class WeeklyReport {
     final day = (d['day'] as int).clamp(0, 6), hour = (d['hour'] as int).clamp(0, 23);
     return WeeklyReport(enabled: d['enabled'] as bool, day: day, hour: hour, days: strs(d['days']), channels: strs(d['channels']),
         last: d['last'] is int ? d['last'] as int : null, subject: d['subject'] is String ? d['subject'] as String : '',
-        text: d['text'] is String ? d['text'] as String : '');
+        text: d['text'] is String ? d['text'] as String : '', parts: strs(d['parts']),
+        partNames: d['part_names'] is Map ? {for (final e in (d['part_names'] as Map).entries) if (e.key is String && e.value is String) e.key as String: e.value as String} : const {});
   }
 
   String dayName(int i) => i >= 0 && i < days.length ? days[i] : const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i.clamp(0, 6)];
@@ -74,10 +77,10 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
         if (mounted) setState(() => r = x);
       });
 
-  Future<void> _save({bool? enabled, int? day, int? hour}) {
+  Future<void> _save({bool? enabled, int? day, int? hour, List<String>? parts}) {
     final cur = r!;
     return _run(() async {
-      final x = await widget.client.setWeeklyReport(enabled ?? cur.enabled, day ?? cur.day, hour ?? cur.hour, newIdempotencyKey());
+      final x = await widget.client.setWeeklyReport(enabled ?? cur.enabled, day ?? cur.day, hour ?? cur.hour, newIdempotencyKey(), parts: parts);
       if (mounted) setState(() { r = x; done = x.enabled ? 'Saved: ${x.when}.' : 'The weekly report is off.'; });
     });
   }
@@ -119,6 +122,19 @@ class _WeeklyReportPageState extends State<WeeklyReportPage> {
               DropdownButton<int>(value: d.hour, onChanged: busy ? null : (v) { if (v != null) _save(hour: v); },
                   items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))]),
             ])),
+            if (can && d.partNames.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Wrap(spacing: 8, runSpacing: 6, children: [   // 0.76.17
+              for (final e in d.partNames.entries)
+                FilterChip(
+                  label: Text(e.value),
+                  selected: d.parts.contains(e.key),
+                  onSelected: busy ? null : (on) {
+                    final next = [for (final k in d.partNames.keys) if (k == e.key ? on : d.parts.contains(k)) k];
+                    _save(parts: next);
+                  },
+                ),
+            ])),
+            if (!can && d.partNames.isNotEmpty && d.parts.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6),
+                child: Text('Parts: ${d.parts.map((p) => d.partNames[p] ?? p).join(', ')}.', style: TextStyle(color: c.muted, fontSize: 12.5))),
             if (can) Padding(padding: const EdgeInsets.only(top: 8), child: FilledButton.tonalIcon(
                 onPressed: busy || d.channels.isEmpty ? null : _sendNow, icon: const Icon(Icons.send_rounded, size: 18), label: const Text('Send now'))),
             if (!widget.canManage) Padding(padding: const EdgeInsets.only(top: 6),
