@@ -1,0 +1,61 @@
+{
+ "body": {
+  "data": {
+   "here": 9443,
+   "moved": null,
+   "old": 8443,
+   "old_users": [
+    {
+     "count": 2,
+     "first": 1797994891,
+     "ip": "198.51.100.20",
+     "kind": "browser",
+     "last": 1797994891,
+     "name": "Firefox on Windows",
+     "user": "ops",
+     "vpn": false
+    },
+    {
+     "count": 1,
+     "first": 1797994891,
+     "ip": "10.77.0.9",
+     "kind": "phone",
+     "last": 1797994891,
+     "name": "Kofi's phone",
+     "user": "boss",
+     "vpn": true
+    },
+    {
+     "count": 1,
+     "first": 1797994891,
+     "ip": "10.77.0.5",
+     "kind": "server",
+     "last": 1797994891,
+     "name": "Another AdminPanel server (Fleet or Quick VPN)",
+     "user": "",
+     "vpn": true
+    },
+    {
+     "count": 1,
+     "first": 1797994891,
+     "ip": "192.0.2.50",
+     "kind": "browser",
+     "last": 1797994891,
+     "name": "Firefox on Windows",
+     "user": "",
+     "vpn": false
+    }
+   ],
+   "port": 9443,
+   "until": 1799204490
+  },
+  "ok": true,
+  "request_id": "6a7d9928149e40279b8876d41ffd4976",
+  "server_time": {
+   "epoch": 1797994891,
+   "iso": "2026-12-23T03:01:31Z"
+  }
+ },
+ "request_id_header": "6a7d9928149e40279b8876d41ffd4976",
+ "status": 200
+}
