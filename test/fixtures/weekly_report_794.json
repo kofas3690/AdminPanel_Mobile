@@ -1,0 +1,32 @@
+{
+ "body": {
+  "data": {
+   "channels": [
+    "email"
+   ],
+   "day": 0,
+   "days": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+   ],
+   "enabled": false,
+   "hour": 8,
+   "last": null,
+   "subject": "[vm] AdminPanel weekly report",
+   "text": "Weekly report for vm, 23 Dec 2026.\n\nDisk\n  57% full, of 100.0 GB.\n  At the rate of the last week (about 1.0 GB a day), the disk would be full in about 43 days.\n\nServices by memory\n  polkit.service: 2.2 GB (28%), keeps growing\n  Growing like a leak: polkit.service. Restarting it frees the memory.\n\nAlerts\n  None open.\n\nBackups\n  Last backup Fri 15 Jan 08:00: succeeded.\n\nRestart\n  No restart waiting.\n\nSent by the AdminPanel once a week. Switch it off on the Alerts page, Weekly report."
+  },
+  "ok": true,
+  "request_id": "7b40c1e2da47442bbb10a1e23caea194",
+  "server_time": {
+   "epoch": 1798048124,
+   "iso": "2026-12-23T17:48:44Z"
+  }
+ },
+ "request_id_header": "7b40c1e2da47442bbb10a1e23caea194",
+ "status": 200
+}

@@ -1,0 +1,18 @@
+{
+ "body": {
+  "data": {
+   "last": 1798048124,
+   "sent_to": [
+    "email"
+   ]
+  },
+  "ok": true,
+  "request_id": "bbaae78f6ddc4fe8939ff26a9ce5d071",
+  "server_time": {
+   "epoch": 1798048124,
+   "iso": "2026-12-23T17:48:44Z"
+  }
+ },
+ "request_id_header": "bbaae78f6ddc4fe8939ff26a9ce5d071",
+ "status": 200
+}

@@ -21,6 +21,7 @@ import 'signin.dart';
 import 'cert_proof.dart';
 import 'panel_port.dart';
 import 'signin_known.dart';
+import 'weekly_report.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'uptime_page.dart';
 import 'hangguard_page.dart';
@@ -570,6 +571,9 @@ class _DashboardPageState extends State<DashboardPage> {
       MoreSection('Alerts and records', [
         if (_canPush) MoreItem(Icons.notifications_active_outlined, 'Push alerts', 'Instant alerts through the ntfy app', _openPush, color: context.c.warn),
         if (_canRecords) MoreItem(Icons.fact_check_outlined, 'Activity', 'Audit log and incident timeline', _openRecords),
+        if ((caps?.feature('weekly_report') ?? false) && (caps?.view ?? false)) MoreItem(Icons.summarize_outlined, 'Weekly report', 'Disk, memory, alerts and backups, once a week', // 0.76.15
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => WeeklyReportPage(client: client, canManage: caps?.weeklyReportManage ?? false, onRevoked: _revoked))),
+            color: context.c.brand),
       ]),
     ];
   }

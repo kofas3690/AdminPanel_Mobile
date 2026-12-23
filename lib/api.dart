@@ -39,6 +39,7 @@ import 'panel_port.dart' show PanelPortInfo;
 import 'service_memory.dart' show ServiceMemory, ServiceMemoryHistory;
 import 'signin_known.dart' show KnownSignins;
 import 'disk_forecast.dart' show DiskForecast;
+import 'weekly_report.dart' show WeeklyReport;
 
 class ApiError implements Exception {
   final int status;
@@ -219,6 +220,26 @@ class PanelClient {
   static const _push = '/api/mobile/v1/push';
 
   /// What could give disk space back, and how full the disk is (panel 6.27.0). Read only.
+  /// The weekly report: its settings and what it would say now (panel 7.9.94, contract section 55).
+  Future<WeeklyReport> weeklyReport() async {
+    final o = WeeklyReport.tryParse(await _send('GET', '$_v1/weeklyreport'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the weekly report this app does not understand.');
+    return o;
+  }
+
+  Future<WeeklyReport> setWeeklyReport(bool enabled, int day, int hour, String key) async {
+    final o = WeeklyReport.tryParse(await _send('PUT', '$_v1/weeklyreport', headers: {'Idempotency-Key': key}, body: {'enabled': enabled, 'day': day, 'hour': hour}));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the weekly report this app does not understand.');
+    return o;
+  }
+
+  /// Sends it now; the channels it went to.
+  Future<List<String>> sendWeeklyReport(String key) async {
+    final d = envelopeData(await _send('POST', '$_v1/weeklyreport/send', headers: {'Idempotency-Key': key}, body: const {}, wait: const Duration(seconds: 90)));
+    final s = d?['sent_to'];
+    return s is List ? s.whereType<String>().toList() : const [];
+  }
+
   /// When the main disk would be full at last week's rate (panel 7.9.90, contract section 21).
   Future<DiskForecast> diskForecast() async {
     final o = DiskForecast.tryParse(await _send('GET', '$_v1/freespace/forecast'));
