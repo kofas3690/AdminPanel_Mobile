@@ -95,6 +95,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Color _color(String sev) => switch (sev) { 'critical' => context.c.bad, 'warning' => context.c.warn, 'ok' => context.c.ok, _ => context.c.brand };
   IconData _icon(AppEvent e) => switch (e.type) {
         'service_failed' => Icons.cancel_rounded, 'service_recovered' => Icons.check_circle_rounded,
+        final t when isServiceMemoryEvent(t) => Icons.memory_rounded, // panel 7.9.87: one service holds much of the memory, or keeps growing
         'backup_failed' || 'backup_overdue' || 'backup_succeeded' || 'backup_grew' || 'backup_missing' || 'backup_damaged' => Icons.backup_rounded,
         'disk_high' || 'disk_health' => Icons.storage_rounded, 'memory_high' || 'cpu_high' => Icons.memory_rounded,
         'security_updates' || 'updates_installed' => Icons.system_update_alt_rounded, 'reboot_required' => Icons.restart_alt_rounded,

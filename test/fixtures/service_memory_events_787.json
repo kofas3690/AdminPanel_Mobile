@@ -1,0 +1,80 @@
+{
+ "body": {
+  "data": {
+   "events": [
+    {
+     "actor": null,
+     "created": 1797998574,
+     "deep_link": {
+      "params": {
+       "name": "polkit.service"
+      },
+      "screen": "service"
+     },
+     "detail": "One service holds a large share of the memory. If it is not meant to, restart it (it often frees the memory at once) and look for an update that fixes a leak.",
+     "id": "evt_000001",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "critical",
+     "target": {
+      "kind": "service",
+      "name": "polkit.service"
+     },
+     "title": "polkit.service uses 6.1 GB of memory (76%)",
+     "type": "service_memory_high"
+    },
+    {
+     "actor": null,
+     "created": 1797998574,
+     "deep_link": {
+      "params": {
+       "name": "polkit.service"
+      },
+      "screen": "service"
+     },
+     "detail": "One service holds a large share of the memory. If it is not meant to, restart it (it often frees the memory at once) and look for an update that fixes a leak.",
+     "id": "evt_000002",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "warning",
+     "target": {
+      "kind": "service",
+      "name": "polkit.service"
+     },
+     "title": "polkit.service uses 6.1 GB of memory (76%)",
+     "type": "service_memory_high"
+    },
+    {
+     "actor": null,
+     "created": 1797998574,
+     "deep_link": {
+      "params": {
+       "name": "polkit.service"
+      },
+      "screen": "service"
+     },
+     "detail": "Cleared: polkit.service uses 6.1 GB of memory (76%)",
+     "id": "evt_000003",
+     "muted": false,
+     "read": false,
+     "request_id": null,
+     "result": null,
+     "severity": "ok",
+     "target": {
+      "kind": "service",
+      "name": "polkit.service"
+     },
+     "title": "polkit.service is back to a normal size",
+     "type": "service_memory_normal"
+    }
+   ]
+  },
+  "ok": true
+ },
+ "request_id_header": null,
+ "status": 200
+}

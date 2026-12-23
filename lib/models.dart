@@ -546,3 +546,7 @@ String deliveryLine(DeviceReg? d, {required bool android}) {
   if (!android || !d.panelCanInstant) return every;
   return '$every For instant alerts install the free ntfy app, then close and open AdminPanel.';
 }
+
+/// Panel 7.9.87: a system service holds a large share of the memory or keeps growing (service_memory_high), or it
+/// cleared (service_memory_normal). Both open that service, where it can be restarted.
+bool isServiceMemoryEvent(String type) => type == 'service_memory_high' || type == 'service_memory_normal';
