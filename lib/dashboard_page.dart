@@ -697,7 +697,8 @@ class _DashboardPageState extends State<DashboardPage> {
       const SizedBox(width: 10),
       Expanded(child: GaugeTile(percent: d.mem?.percent, label: 'Memory', caption: _usageWords(d.mem), part: GaugePart.mem, onTap: graphs)),
       const SizedBox(width: 10),
-      Expanded(child: GaugeTile(percent: d.disk?.percent, label: 'Disk', caption: _usageWords(d.disk), part: GaugePart.disk, onTap: graphs)),
+      Expanded(child: GaugeTile(percent: d.disk?.percent, label: 'Disk', caption: _usageWords(d.disk), part: GaugePart.disk,
+          note: d.diskFullWords, onTap: d.diskFullWords != null && _canFreeSpace ? _openFreeSpace : graphs)), // 0.76.12: full soon: what could give space back
     ]));
     final Widget? maintCard = maint?.active == null ? null :
           InkWell(

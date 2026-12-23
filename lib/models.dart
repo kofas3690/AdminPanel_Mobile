@@ -113,12 +113,17 @@ class Summary {
   final String? backupLine;
   final double? serverTime; // the server's clock, seconds since 1970 (0.75.2: Home compares it with the phone's)
   final int? movedPort, movedUntil; // 0.75.4 (panel 7.9.76): this phone reached the panel on its old port; the new one, and until when the old works
+  final double? diskFullDays; // 0.76.12 (panel 7.9.91): the main disk would be full in this many days at last week's rate
 
   const Summary({
     required this.hostname, required this.os, required this.role, required this.uptime, this.cpu,
     this.mem, this.disk, required this.critical, required this.warning, required this.alerts,
     required this.alertsKnown, required this.rebootRequired, required this.readOnly, this.backupLine, this.serverTime, this.movedPort, this.movedUntil,
+    this.diskFullDays,
   });
+
+  /// "full in ~12 days" for Home and the home-screen widget, when within [diskSoonDays]; null otherwise.
+  String? get diskFullWords => diskFullDays == null || diskFullDays! > diskSoonDays ? null : 'full in ~${fullInWords(diskFullDays!)}';
 
   /// Tolerant of missing parts: the server sends null for a source that failed.
   factory Summary.fromJson(Map<String, dynamic> j) {
@@ -155,8 +160,28 @@ class Summary {
       alertsKnown: al is Map, rebootRequired: r is Map && r['required'] == true,
       readOnly: ph is Map && ph['read_only'] == true, backupLine: backup, serverTime: _d(j['time']),
       movedPort: mp, movedUntil: mp != null && mv is Map && mv['until'] is int ? mv['until'] as int : null,
+      diskFullDays: _fullDays(j['disk_forecast']),
     );
   }
+}
+
+/// Within this many days, Home and the widget say when the disk would be full (0.76.12).
+const diskSoonDays = 30;
+
+double? _fullDays(Object? f) {
+  if (f is! Map || f['state'] != 'filling') return null;
+  final d = f['days_left'];
+  return d is num && d >= 0 ? d.toDouble() : null;
+}
+
+/// "9 hours", "12 days", "3 months"
+String fullInWords(double days) {
+  if (days < 1.5) {
+    final h = (days * 24).round().clamp(1, 36);
+    return '$h hour${h == 1 ? '' : 's'}';
+  }
+  if (days < 60) return '${days.round()} days';
+  return '${(days / 30.4).round()} months';
 }
 
 String formatUptime(int s) {

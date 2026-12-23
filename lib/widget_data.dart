@@ -58,7 +58,9 @@ Map<String, String> buildWidgetData(List<FleetEntry> entries, {String? activeId,
   return {
     'rs_cpu': s?.cpu == null ? '-1' : '${s!.cpu!.round().clamp(0, 100)}', 'rs_cpu_text': s == null ? '' : _cpuWord(s.cpu),
     'rs_mem': s?.mem == null ? '-1' : '${s!.mem!.percent.round().clamp(0, 100)}', 'rs_mem_text': usageText(s?.mem),
-    'rs_disk': s?.disk == null ? '-1' : '${s!.disk!.percent.round().clamp(0, 100)}', 'rs_disk_text': usageText(s?.disk),
+    'rs_disk': s?.disk == null ? '-1' : '${s!.disk!.percent.round().clamp(0, 100)}',
+    // 0.76.12: within a month of full, the widget says so instead of the sizes (one short line fits under the dial)
+    'rs_disk_text': s?.diskFullDays != null && s!.diskFullDays! <= diskSoonDays ? 'Full in ${fullInWords(s.diskFullDays!)}' : usageText(s?.disk),
     'hw_name': name, 'hw_score': '$score', 'hw_level': level,
     'fl_total': '${c.total}', 'fl_healthy': '${c.healthy}', 'fl_warning': '${c.warning}', 'fl_offline': '${c.offline}', 'fl_alerts': '${c.alerts}',
     'fl_time': '$nowEpoch',

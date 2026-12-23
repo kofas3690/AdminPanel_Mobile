@@ -143,7 +143,8 @@ class GaugeTile extends StatelessWidget {
   final String caption;
   final GaugePart part;
   final VoidCallback? onTap;
-  const GaugeTile({super.key, required this.percent, required this.label, required this.caption, required this.part, this.onTap});
+  final String? note; // 0.76.12: one more line in the warning colour ("full in ~12 days")
+  const GaugeTile({super.key, required this.percent, required this.label, required this.caption, required this.part, this.onTap, this.note});
 
   /// The arc's two colours (start, end) for a part: its own pair, a red pair when it is 90% or more, grey when unknown.
   static (Color, Color) colorsFor(GaugePart part, bool dark, double? p) {
@@ -189,6 +190,9 @@ class GaugeTile extends StatelessWidget {
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.ink, fontSize: 13, fontWeight: FontWeight.w700)),
             // 0.73.2: two lines, so "211 MB of 411 MB" is not cut off on a narrow phone
             Text(caption, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 11.5, height: 1.25)),
+            if (note != null)
+              Text(note!, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: c.warn, fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),

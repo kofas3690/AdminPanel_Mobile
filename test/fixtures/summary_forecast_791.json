@@ -1,0 +1,71 @@
+{
+ "body": {
+  "alerts": {
+   "critical": 0,
+   "top": [
+    {
+     "detail": "25 MB free of 0.4 GB on /dev/vdc. Backups and updates stop below 500 MB.",
+     "link": "/storage.html",
+     "severity": "warning",
+     "title": "/opt/claude-code is 93% full"
+    }
+   ],
+   "warning": 1
+  },
+  "backup": null,
+  "cpu_cores": 2,
+  "cpu_percent": 0.0,
+  "disk": {
+   "percent": 57.1,
+   "total": 270553174016,
+   "used": 25846411264
+  },
+  "disk_forecast": {
+   "days_left": 43.0,
+   "full_at": 1801756470,
+   "state": "filling"
+  },
+  "hostname": "vm",
+  "ips": [
+   {
+    "addr": "192.0.2.2",
+    "iface": "eth0"
+   }
+  ],
+  "load": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "mem": {
+   "percent": 4.8,
+   "total": 8413274112,
+   "used": 407179264
+  },
+  "moved": null,
+  "net": {
+   "rx": 207595,
+   "tx": 173714
+  },
+  "os": "Ubuntu 24.04.5 LTS",
+  "phone": {
+   "id": "a52178f79e1d",
+   "read_only": true
+  },
+  "reboot": {
+   "days": null,
+   "packages": [],
+   "required": false
+  },
+  "role": "viewer",
+  "swap": {
+   "percent": 0.0,
+   "total": 0,
+   "used": 0
+  },
+  "time": 1798041259.8065505,
+  "uptime": 42
+ },
+ "request_id_header": null,
+ "status": 200
+}
