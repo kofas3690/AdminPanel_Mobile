@@ -5,6 +5,7 @@ import 'package:adminpanel_mobile/models.dart';
 import 'package:adminpanel_mobile/safety.dart';
 import 'package:adminpanel_mobile/services_page.dart';
 import 'package:adminpanel_mobile/store.dart';
+import 'package:adminpanel_mobile/ui.dart';
 import 'safety_test.dart' show MemKv, FakeAuth;
 
 /// 0.76.7: an alert about one service opens straight into its sheet (Restart, its memory), not only a filtered list.
@@ -13,7 +14,7 @@ UnitInfo unit(String name) => UnitInfo.fromJson({'name': name, 'description': 'd
 void main() {
   late Guard g;
   late PanelClient c;
-  Future<void> show(WidgetTester t, {String open = '', String query = ''}) => t.pumpWidget(MaterialApp(home: ServicesPage(
+  Future<void> show(WidgetTester t, {String open = '', String query = ''}) => t.pumpWidget(MaterialApp(theme: buildTheme(AppColors.light, Brightness.light), home: ServicesPage(
       key: UniqueKey(), client: c, canChange: true, guard: g, initialQuery: query, openUnit: open,
       initialUnits: [unit('cron.service'), unit('polkit.service'), unit('ssh.service')])));
 
