@@ -30,7 +30,8 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Recent log lines'), findsOneWidget);
     expect(find.text('Restart'), findsOneWidget);
-    expect(find.text('polkit.service'), findsNWidgets(2)); // the list row behind, and the sheet's title
+    // the sheet's title (its large name); the name is also in the search box and the list row behind it
+    expect(find.byWidgetPredicate((w) => w is Text && w.data == 'polkit.service' && w.style?.fontSize == 20), findsOneWidget);
 
     await show(t, open: 'gone.service', query: 'gone.service');
     await t.pump();
