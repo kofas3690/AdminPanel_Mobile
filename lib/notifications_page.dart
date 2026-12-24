@@ -103,6 +103,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         'server_stopped' => Icons.health_and_safety_rounded, // panel 7.9.57: the last boot ended without shutting down
         'apt_held' => Icons.lock_outline_rounded, 'apt_free' => Icons.lock_open_rounded, // panel 6.58.0
         'signin_new' => Icons.login_rounded, // panel 7.9.77: a new sign-in, with Not me
+        'signin_password_known' => Icons.password_rounded, // panel 7.9.101: the right password with a wrong code
         final t when isClockEvent(t) || isFleetClockEvent(t) => Icons.update_disabled_rounded, // panel 6.65.0 and 6.67.0
         'maintenance_started' || 'maintenance_ended' => Icons.construction_rounded,
         final t when isVpnEvent(t) => Icons.vpn_lock_rounded,

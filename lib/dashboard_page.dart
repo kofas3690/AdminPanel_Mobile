@@ -346,12 +346,25 @@ class _DashboardPageState extends State<DashboardPage> {
         showAppSheet<void>(context: context, showDragHandle: true, builder: (_) => SigninSheet(
           client: client, event: e, guard: _guard, onRevoked: _revoked,
           mine: (e.targetName ?? '') == _pairing.user, canAny: (caps?.signinEndAny ?? false) && (caps?.feature('signin_alerts') ?? false)));
+      case 'signins': // panel 7.9.101: the right password with a wrong code; opens that account's sign-ins and failed attempts
+        if (caps?.feature('signin_known') ?? false) {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => SigninKnownPage(client: client, serverName: widget.profile.name, onRevoked: _revoked,
+              account: passwordKnownAccount(e, me: _pairing.user, canAny: true)))); // only administrators get others' alerts
+        } else {
+          _openEventText(e);
+        }
       case 'fleet': // panel 6.67.0: another server's clock is off
         Navigator.push(context, MaterialPageRoute(builder: (_) => FleetPage(manager: widget.manager, safety: widget.safety)));
       case 'updates':
         Navigator.push(context, MaterialPageRoute(builder: (_) => UpdatesPage(client: client, canRunUpdates: _canRunUpdates, canScheduleRestart: _canScheduleRestart, guard: _guard, onRequestApproval: _updatesApproval)));
       default:
-        showAppSheet<void>(context: context, showDragHandle: true, builder: (_) => Padding(
+        _openEventText(e);
+    }
+  }
+
+  /// An alert with no screen of its own (or one this panel cannot open): its words in a sheet.
+  void _openEventText(AppEvent e) {
+    showAppSheet<void>(context: context, showDragHandle: true, builder: (_) => Padding(
           padding: EdgeInsets.fromLTRB(20, 4, 20, 28),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(e.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -360,7 +373,6 @@ class _DashboardPageState extends State<DashboardPage> {
             if (e.detail.isNotEmpty) Padding(padding: EdgeInsets.only(top: 10), child: Text(e.detail)),
           ]),
         ));
-    }
   }
 
   Future<void> _load() async {

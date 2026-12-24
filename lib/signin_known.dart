@@ -88,12 +88,25 @@ class KnownSignins {
   bool get isEmpty => addresses.isEmpty && browsers.isEmpty;
 }
 
+/// 0.76.20 (panel 7.9.101): the alert "Someone has the password of <account>": the right password with a wrong code.
+bool isPasswordKnownEvent(String type) => type == 'signin_password_known';
+
+/// Whose sign-ins the alert opens: null for this phone's own account (or when this phone may not open another's),
+/// the account's name for an administrator's phone looking at someone else's.
+String? passwordKnownAccount(AppEvent e, {required String me, required bool canAny}) {
+  final p = e.params['user'];
+  final who = p is String && p.isNotEmpty ? p : (e.targetName ?? '');
+  if (who.isEmpty || who == me || !canAny) return null;
+  return who.length > 64 ? who.substring(0, 64) : who;
+}
+
 class SigninKnownPage extends StatefulWidget {
   final PanelClient client;
   final String serverName;
   final Future<void> Function() onRevoked;
   final KnownSignins? initial; // tests
-  const SigninKnownPage({super.key, required this.client, required this.serverName, required this.onRevoked, this.initial});
+  final String? account; // 0.76.20: open another account's lists (an administrator, from a "Someone has the password" alert)
+  const SigninKnownPage({super.key, required this.client, required this.serverName, required this.onRevoked, this.initial, this.account});
   @override
   State<SigninKnownPage> createState() => _SigninKnownPageState();
 }
@@ -107,6 +120,7 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
   @override
   void initState() {
     super.initState();
+    account = widget.account;
     k = widget.initial;
     if (k == null) _load();
   }
