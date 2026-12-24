@@ -43,12 +43,36 @@ class RecentSignin {
   bool get unusual => !first && (newAddress || newBrowser || recovery);
 }
 
+/// Failed sign-in tries from one place (panel 7.9.99; app 0.76.19): an hour's tries from the same address and browser.
+class FailedSignin {
+  final int first, last, count;
+  final String ip, browser, kind; // kind: password (wrong password), code (right password, wrong code)
+  final bool locked;
+  const FailedSignin({required this.first, required this.last, this.count = 1, this.ip = '', this.browser = '', this.kind = 'password', this.locked = false});
+
+  static FailedSignin? tryParse(Object? j) {
+    if (j is! Map || j['last'] is! int) return null;
+    String s(Object? v) => v is String ? v : '';
+    final last = j['last'] as int;
+    return FailedSignin(first: j['first'] is int ? j['first'] as int : last, last: last, count: j['count'] is int ? j['count'] as int : 1,
+        ip: s(j['ip']), browser: s(j['browser']), kind: s(j['kind']) == 'code' ? 'code' : 'password', locked: j['locked'] == true);
+  }
+
+  /// The password was right: someone has it.
+  bool get passwordKnown => kind == 'code';
+  String get what => '${passwordKnown ? 'Right password, wrong code' : 'Wrong password'}${count > 1 ? ' ×$count' : ''}${locked ? ', locked out' : ''}';
+}
+
 class KnownSignins {
   final String user;
   final List<KnownItem> addresses, browsers;
   final List<String>? accounts; // 0.76.14 (panel 7.9.92): whose lists this administrator may open; null for others
   final List<RecentSignin> recent; // 0.76.16 (panel 7.9.95): the newest sign-ins
-  const KnownSignins({required this.user, this.addresses = const [], this.browsers = const [], this.accounts, this.recent = const []});
+  final List<FailedSignin> failed; // 0.76.19 (panel 7.9.99): failed tries, newest first
+  const KnownSignins({required this.user, this.addresses = const [], this.browsers = const [], this.accounts, this.recent = const [], this.failed = const []});
+
+  /// Someone got the password right but not the code.
+  bool get passwordKnown => failed.any((f) => f.passwordKnown);
 
   static KnownSignins? tryParse(Object? json) {
     final d = envelopeData(json);
@@ -57,7 +81,8 @@ class KnownSignins {
     final acc = d['accounts'];
     return KnownSignins(user: d['user'] as String, addresses: list(d['addresses']), browsers: list(d['browsers']),
         accounts: acc is List ? acc.whereType<String>().toList() : null,
-        recent: d['recent'] is List ? (d['recent'] as List).map(RecentSignin.tryParse).whereType<RecentSignin>().toList() : const []);
+        recent: d['recent'] is List ? (d['recent'] as List).map(RecentSignin.tryParse).whereType<RecentSignin>().toList() : const [],
+        failed: d['failed'] is List ? (d['failed'] as List).map(FailedSignin.tryParse).whereType<FailedSignin>().toList() : const []);
   }
 
   bool get isEmpty => addresses.isEmpty && browsers.isEmpty;
@@ -204,6 +229,23 @@ class _SigninKnownPageState extends State<SigninKnownPage> {
           if (d != null && d.browsers.isNotEmpty) ...[
             const SectionTitle('Browsers'),
             Panel(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: Column(children: [for (final b in d.browsers) _row('browser', b)])),
+          ],
+          if (d != null && d.failed.isNotEmpty) ...[       // 0.76.19: failed attempts
+            const SectionTitle('Failed attempts'),
+            if (d.passwordKnown)
+              Padding(padding: const EdgeInsets.only(bottom: 8), child: Notice('Someone got the password right but not the code. Change the password '
+                  'on the web panel (Panel access).', color: c.bad)),
+            Panel(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: Column(children: [
+              for (final f in d.failed)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(f.passwordKnown ? Icons.lock_open_rounded : Icons.block_rounded, color: f.passwordKnown ? c.bad : f.locked ? c.warn : c.muted, size: 20),
+                  title: Text('${formatWhen(DateTime.fromMillisecondsSinceEpoch(f.last * 1000))} · ${f.ip}', style: TextStyle(color: c.ink, fontSize: 14)),
+                  subtitle: Text('${f.what} · ${f.browser.isEmpty ? 'unknown browser' : f.browser}',
+                      style: TextStyle(color: f.passwordKnown ? c.bad : f.locked ? c.warn : c.muted, fontSize: 12.5)),
+                ),
+            ])),
           ],
           if (d != null && d.recent.isNotEmpty) ...[       // 0.76.16
             const SectionTitle('Recent sign-ins'),
