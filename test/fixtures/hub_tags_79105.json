@@ -1,0 +1,52 @@
+{
+ "body": {
+  "data": {
+   "arch": "amd64",
+   "image": "docker.io/library/nginx",
+   "more": true,
+   "page": 1,
+   "repo": "nginx",
+   "tags": [
+    {
+     "archs": [
+      "amd64",
+      "arm64"
+     ],
+     "here": true,
+     "image": "docker.io/library/nginx:latest",
+     "name": "latest",
+     "size": 72000000,
+     "updated": "2026-12-18T10:00:00Z"
+    },
+    {
+     "archs": [
+      "amd64"
+     ],
+     "here": true,
+     "image": "docker.io/library/nginx:1.29.4-alpine",
+     "name": "1.29.4-alpine",
+     "size": 21000000,
+     "updated": "2026-12-18T09:00:00Z"
+    },
+    {
+     "archs": [
+      "arm64"
+     ],
+     "here": false,
+     "image": "docker.io/library/nginx:arm-only",
+     "name": "arm-only",
+     "size": 1,
+     "updated": "2026-10-01T00:00:00Z"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "da00f45a2cff4c2782b730e8da31157d",
+  "server_time": {
+   "epoch": 1798215295,
+   "iso": "2026-12-25T16:14:55Z"
+  }
+ },
+ "request_id_header": "da00f45a2cff4c2782b730e8da31157d",
+ "status": 200
+}

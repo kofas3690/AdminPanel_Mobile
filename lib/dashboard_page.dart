@@ -214,7 +214,8 @@ class _DashboardPageState extends State<DashboardPage> {
       guard: _guard, onRevoked: _revoked, canBackups: _canCBackups)));
   bool get _canTemplates => (caps?.feature('templates') ?? false) && (caps?.templates ?? false);   // panel 6.90.0: administrators on a full phone
   void _openTemplates() => Navigator.push(context, MaterialPageRoute(builder: (_) => TemplatesPage(
-      client: client, serverName: widget.profile.name, canActContainers: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked)));
+      client: client, serverName: widget.profile.name, canActContainers: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked,
+      hub: caps?.feature('app_store') ?? false)));
   void _openDisks() => Navigator.push(context, MaterialPageRoute(builder: (_) => DisksPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canSnippets => (caps?.feature('snippets') ?? false) && (caps?.snippets ?? false);
   void _openSnippets() => Navigator.push(context, MaterialPageRoute(builder: (_) => SnippetsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
@@ -561,7 +562,8 @@ class _DashboardPageState extends State<DashboardPage> {
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
         if (_canContainers) MoreItem(Icons.view_in_ar_rounded, 'Containers', 'Docker: what runs, its log, start and stop', _openContainers, color: context.c.brand),
         if (_canStacks) MoreItem(Icons.layers_rounded, 'Stacks', 'Compose stacks: deploy, update, take down', _openStacks, color: context.c.brand),
-        if (_canTemplates) MoreItem(Icons.add_box_rounded, 'App templates', 'Start an app, or make it a stack', _openTemplates, color: context.c.brand),
+        if (_canTemplates) MoreItem(Icons.add_box_rounded, (caps?.feature('app_store') ?? false) ? 'App store' : 'App templates',
+            (caps?.feature('app_store') ?? false) ? 'Templates, LinuxServer.io and Docker Hub' : 'Start an app, or make it a stack', _openTemplates, color: context.c.brand),
         if (_canDisks) MoreItem(Icons.storage_rounded, 'Disk health', 'SMART health, temperature and wear of each disk', _openDisks, color: context.c.ok),
         if (_canUptime) MoreItem(Icons.monitor_heart_outlined, 'Uptime', 'Websites, ports and services: up or down', _openUptime, color: context.c.ok),
         if (_canJournal) MoreItem(Icons.receipt_long_outlined, 'Logs', 'The system journal: errors over time, search, details', _openJournal),

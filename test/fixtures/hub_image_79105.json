@@ -1,0 +1,44 @@
+{
+ "body": {
+  "data": {
+   "base": "/srv/apps",
+   "downloaded": true,
+   "image": "docker.io/library/nginx:1.29.4-alpine",
+   "name": "nginx-2",
+   "ports": [
+    {
+     "container": 80,
+     "proto": "tcp"
+    },
+    {
+     "container": 443,
+     "proto": "tcp"
+    },
+    {
+     "container": 8443,
+     "proto": "udp"
+    }
+   ],
+   "volumes": [
+    {
+     "folder": "nginx",
+     "target": "/var/cache/nginx"
+    },
+    {
+     "folder": "conf.d",
+     "target": "/etc/nginx/conf.d"
+    }
+   ],
+   "vpn": true,
+   "vpn_address": "10.77.0.130"
+  },
+  "ok": true,
+  "request_id": "e03c21d9548845e5b6619f7585a5e483",
+  "server_time": {
+   "epoch": 1798215295,
+   "iso": "2026-12-25T16:14:55Z"
+  }
+ },
+ "request_id_header": "e03c21d9548845e5b6619f7585a5e483",
+ "status": 200
+}

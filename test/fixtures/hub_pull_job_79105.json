@@ -1,0 +1,23 @@
+{
+ "body": {
+  "data": {
+   "container": null,
+   "error": "",
+   "id": "da4f3c40b4ee4862",
+   "lines": [
+    "latest: Pulling from library/nginx",
+    "Status: Downloaded newer image for docker.io/library/nginx:1.29.4-alpine"
+   ],
+   "status": "done",
+   "title": "Download docker.io/library/nginx:1.29.4-alpine"
+  },
+  "ok": true,
+  "request_id": "2f7ae84cc1014016b79cecddd69f41c7",
+  "server_time": {
+   "epoch": 1798215295,
+   "iso": "2026-12-25T16:14:55Z"
+  }
+ },
+ "request_id_header": "2f7ae84cc1014016b79cecddd69f41c7",
+ "status": 200
+}

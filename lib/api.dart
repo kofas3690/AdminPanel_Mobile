@@ -22,6 +22,7 @@ import 'setup.dart';
 import 'journal.dart';
 import 'containers.dart';
 import 'stacks.dart';
+import 'hub.dart';
 import 'templates.dart';
 import 'power.dart';
 import 'cbackups.dart';
@@ -705,6 +706,57 @@ class PanelClient {
 
   Future<TemplateJob> templateJob(String id) async {
     final o = TemplateJob.tryParse(await _send('GET', '$_v1/templates/jobs/${Uri.encodeComponent(id)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
+    return o;
+  }
+
+  // ---- the app store's Docker Hub (panel 7.9.105, contract section 56): administrators on a full phone ----
+  Future<HubBrowse> hubBrowse() async {
+    final o = HubBrowse.tryParse(await _send('GET', '$_v1/hub/browse', wait: const Duration(seconds: 75)));
+    if (o == null) throw const ApiError(0, 'The panel sent Docker Hub images this app does not understand.');
+    return o;
+  }
+
+  Future<HubSearch> hubSearch(String q, {int page = 1}) async {
+    final o = HubSearch.tryParse(await _send('GET', '$_v1/hub/search?q=${Uri.encodeQueryComponent(q)}&page=$page', wait: const Duration(seconds: 40)));
+    if (o == null) throw const ApiError(0, 'The panel sent search results this app does not understand.');
+    return o;
+  }
+
+  Future<HubTags> hubTags(String repo, {int page = 1}) async {
+    final o = HubTags.tryParse(await _send('GET', '$_v1/hub/tags?repo=${Uri.encodeQueryComponent(repo)}&page=$page', wait: const Duration(seconds: 40)));
+    if (o == null) throw const ApiError(0, 'The panel sent versions this app does not understand.');
+    return o;
+  }
+
+  /// Download one version ([image] is docker.io/NAME:TAG); the job to follow with [templateJob]-like [hubJob].
+  Future<TemplateStarted> hubPull(String image, String key) async {
+    if (!hubImageRe.hasMatch(image)) throw const ApiError(0, 'Not an image from Docker Hub.');
+    final o = TemplateStarted.tryParse(await _send('POST', '$_v1/hub/pull', headers: {'Idempotency-Key': key}, body: {'image': image}, wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  /// What the downloaded image declares (its ports and folders), and a free name.
+  Future<HubImageInfo> hubImage(String image) async {
+    final o = HubImageInfo.tryParse(await _send('GET', '$_v1/hub/image?image=${Uri.encodeQueryComponent(image)}', wait: const Duration(seconds: 90)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about the image this app does not understand.');
+    return o;
+  }
+
+  /// Start it: [ports] (host, container, proto, who can reach it), [volumes] the folders inside the container to keep.
+  Future<TemplateStarted> hubRun(String image, String name, List<(int, int, String, String)> ports, List<String> volumes, Map<String, String> env, String key) async {
+    if (!hubImageRe.hasMatch(image)) throw const ApiError(0, 'Not an image from Docker Hub.');
+    final o = TemplateStarted.tryParse(await _send('POST', '$_v1/hub/run', headers: {'Idempotency-Key': key}, body: {
+      'image': image, 'name': name, 'volumes': volumes, 'env': env,
+      'ports': [for (final p in ports) {'host': p.$1, 'container': p.$2, 'proto': p.$3, 'ip': p.$4}],
+    }, wait: const Duration(seconds: 60)));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return o;
+  }
+
+  Future<TemplateJob> hubJob(String id) async {
+    final o = TemplateJob.tryParse(await _send('GET', '$_v1/hub/jobs/${Uri.encodeComponent(id)}'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
     return o;
   }

@@ -1,0 +1,45 @@
+{
+ "body": {
+  "data": {
+   "count": 2,
+   "more": false,
+   "page": 1,
+   "results": [
+    {
+     "categories": [],
+     "description": "Official build of Nginx.",
+     "icon": "nginx",
+     "image": "docker.io/library/nginx",
+     "name": "nginx",
+     "official": true,
+     "page": "https://hub.docker.com/_/nginx",
+     "publisher": "Docker",
+     "pulls": 12000000000,
+     "stars": 21000,
+     "updated": ""
+    },
+    {
+     "categories": [],
+     "description": "Proxy hosts made easy",
+     "icon": "nginx",
+     "image": "docker.io/jc21/nginx-proxy-manager",
+     "name": "jc21/nginx-proxy-manager",
+     "official": false,
+     "page": "https://hub.docker.com/r/jc21/nginx-proxy-manager",
+     "publisher": "jc21",
+     "pulls": 900000000,
+     "stars": 1200,
+     "updated": ""
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "1c688bca290b47288ad6a0c7e1ac7301",
+  "server_time": {
+   "epoch": 1798215295,
+   "iso": "2026-12-25T16:14:55Z"
+  }
+ },
+ "request_id_header": "1c688bca290b47288ad6a0c7e1ac7301",
+ "status": 200
+}

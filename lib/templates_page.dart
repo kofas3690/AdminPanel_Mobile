@@ -6,6 +6,7 @@ import 'api.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
 import 'containers_page.dart';
+import 'hub_page.dart';
 import 'safety.dart';
 import 'templates.dart';
 import 'ui.dart';
@@ -20,7 +21,10 @@ class TemplatesPage extends StatefulWidget {
   final bool canActContainers;
   final Guard guard;
   final Future<void> Function() onRevoked;
-  const TemplatesPage({super.key, required this.client, required this.serverName, required this.canActContainers, required this.guard, required this.onRevoked});
+  final bool hub; // 0.76.21 (panel 7.9.105): the app store's Docker Hub tab
+  final TemplateList? initial; // tests
+  const TemplatesPage({super.key, required this.client, required this.serverName, required this.canActContainers, required this.guard, required this.onRevoked,
+      this.hub = false, this.initial});
   @override
   State<TemplatesPage> createState() => _TemplatesPageState();
 }
@@ -30,11 +34,13 @@ class _TemplatesPageState extends State<TemplatesPage> {
   String? error;
   bool loading = true;
   String q = '', kind = '';
+  bool onHub = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    list = widget.initial;
+    if (list == null) { _load(); } else { loading = false; }
   }
 
   Future<void> _load() async {
@@ -62,10 +68,21 @@ class _TemplatesPageState extends State<TemplatesPage> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
-          PageHeading('App templates', subtitle: x == null ? widget.serverName : '${widget.serverName} - ${x.templates.length} apps'),
-          if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
-          if (loading && x == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
-          if (x != null) ...[
+          PageHeading(widget.hub ? 'App store' : 'App templates',
+              subtitle: x == null || onHub ? widget.serverName : '${widget.serverName} - ${x.templates.length} apps'),
+          // 0.76.21: templates (the panel's own and LinuxServer.io) or Docker Hub, as the web's app store
+          if (widget.hub) Padding(padding: const EdgeInsets.only(bottom: 12), child: SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Templates'), icon: Icon(Icons.apps_rounded)),
+              ButtonSegment(value: true, label: Text('Docker Hub'), icon: Icon(Icons.cloud_download_rounded)),
+            ],
+            selected: {onHub}, showSelectedIcon: false,
+            onSelectionChanged: (v) => setState(() => onHub = v.first),
+          )),
+          if (onHub) HubView(client: widget.client, serverName: widget.serverName, canActContainers: widget.canActContainers, guard: widget.guard, onRevoked: widget.onRevoked),
+          if (!onHub && error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
+          if (!onHub && loading && x == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
+          if (!onHub && x != null) ...[
             TextField(
               onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.search,
               decoration: const InputDecoration(hintText: 'Search apps', prefixIcon: Icon(Icons.search_rounded)),

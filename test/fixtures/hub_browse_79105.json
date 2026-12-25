@@ -1,0 +1,67 @@
+{
+ "body": {
+  "data": {
+   "categories": [
+    [
+     "Monitoring & observability",
+     1
+    ],
+    [
+     "Web servers",
+     1
+    ]
+   ],
+   "missing": 0,
+   "publishers": [
+    [
+     "Docker",
+     1
+    ],
+    [
+     "grafana",
+     1
+    ]
+   ],
+   "results": [
+    {
+     "categories": [
+      "Web servers"
+     ],
+     "description": "Official build of Nginx.",
+     "icon": "nginx",
+     "image": "docker.io/library/nginx",
+     "name": "nginx",
+     "official": true,
+     "page": "https://hub.docker.com/_/nginx",
+     "publisher": "Docker",
+     "pulls": 12000000000,
+     "stars": 21000,
+     "updated": "2026-12-23T00:00:00Z"
+    },
+    {
+     "categories": [
+      "Monitoring & observability"
+     ],
+     "description": "Dashboards",
+     "icon": null,
+     "image": "docker.io/grafana/grafana",
+     "name": "grafana/grafana",
+     "official": false,
+     "page": "https://hub.docker.com/r/grafana/grafana",
+     "publisher": "grafana",
+     "pulls": 3000000000,
+     "stars": 3200,
+     "updated": "2026-12-22T00:00:00Z"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "8055d30755ff46639b2a09af11711a9f",
+  "server_time": {
+   "epoch": 1798215295,
+   "iso": "2026-12-25T16:14:55Z"
+  }
+ },
+ "request_id_header": "8055d30755ff46639b2a09af11711a9f",
+ "status": 200
+}
