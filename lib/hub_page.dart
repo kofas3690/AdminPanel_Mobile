@@ -511,9 +511,9 @@ class _HubRunPageState extends State<HubRunPage> {
           Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('The image\'s own variables apply already. Add any its page asks for.', style: TextStyle(color: c.muted, fontSize: 12.5)),
             for (final (i, e) in env.indexed) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
-              Expanded(child: TextField(controller: e.name, onTapOutside: (_) => hideKeyboard(), autocorrect: false, decoration: const InputDecoration(labelText: 'Name'))),
+              Expanded(child: TextField(controller: e.name, onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.next, autocorrect: false, decoration: const InputDecoration(labelText: 'Name'))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: e.value, onTapOutside: (_) => hideKeyboard(), autocorrect: false, decoration: const InputDecoration(labelText: 'Value'))),
+              Expanded(child: TextField(controller: e.value, onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.done, autocorrect: false, decoration: const InputDecoration(labelText: 'Value'))),
               IconButton(tooltip: 'Remove', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() { final r = env.removeAt(i); r.name.dispose(); r.value.dispose(); })),
             ])),
             if (env.length < 50) Align(alignment: Alignment.centerLeft, child: TextButton.icon(

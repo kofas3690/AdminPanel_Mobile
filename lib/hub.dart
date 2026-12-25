@@ -2,7 +2,7 @@ import 'models.dart';
 
 /// The app store's Docker Hub (panel 7.9.105, contract section 56; app 0.76.21). Tolerant parsers: an odd value is left
 /// out, never invented. Only docker.io/NAME:TAG names are ever sent back to the panel.
-final _part = r'[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*';
+const _part = r'[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*';
 final hubRepoRe = RegExp('^(?:$_part/)?$_part\$');
 final hubTagRe = RegExp(r'^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$');
 final hubImageRe = RegExp('^docker\\.io/(?:library/)?(?:$_part/)?$_part:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}\$');
