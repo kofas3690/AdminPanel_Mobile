@@ -10,6 +10,8 @@ import 'container_history_view.dart';
 import 'container_runs_view.dart';
 import 'update_all_view.dart';
 import 'containers.dart';
+import 'versions.dart';
+import 'versions_view.dart';
 import 'safety.dart';
 import 'ui.dart';
 
@@ -27,11 +29,12 @@ class ContainersPage extends StatefulWidget {
   final bool canLimits; // panel 7.9.37: a job's time limit and retries (administrators on a full phone)
   final String? openName; // open this container's screen once the list is loaded (a tapped container_job_failed alert)
   final bool hasUpdateAll, canUpdateAll; // panel 7.9.33: Update all, and may this phone start it
+  final bool hasVersions; // panel 7.9.107: newer versions of each image, and Change version (administrators on a full phone)
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainersPage({super.key, required this.client, required this.serverName, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
       this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.canLimits = false, this.openName,
-      this.hasUpdateAll = false, this.canUpdateAll = false});
+      this.hasUpdateAll = false, this.canUpdateAll = false, this.hasVersions = false});
   @override
   State<ContainersPage> createState() => _ContainersPageState();
 }
@@ -43,6 +46,7 @@ Color toneColor(BuildContext context, String tone) {
 
 class _ContainersPageState extends State<ContainersPage> {
   ContainerList? list;
+  ContainerVersions? versions; // panel 7.9.107
   String? error;
   bool loading = true, stoppedOnly = false, updatesOnly = false;
   String q = '';
@@ -53,6 +57,7 @@ class _ContainersPageState extends State<ContainersPage> {
   void initState() {
     super.initState();
     _load();
+    _loadVersions();
     _tick = Timer.periodic(const Duration(seconds: 15), (_) => _load(quiet: true)); // live use, while the screen is open
   }
 
@@ -60,6 +65,14 @@ class _ContainersPageState extends State<ContainersPage> {
   void dispose() {
     _tick?.cancel();
     super.dispose();
+  }
+
+  Future<void> _loadVersions() async {
+    if (!widget.hasVersions) return;
+    try {
+      final v = await widget.client.containerVersions();
+      if (mounted) setState(() => versions = v);
+    } catch (_) {} // the list works without them
   }
 
   Future<void> _load({bool quiet = false}) async {
@@ -81,8 +94,9 @@ class _ContainersPageState extends State<ContainersPage> {
 
   void _open(ContainerRow r) => Navigator.push(context, MaterialPageRoute(builder: (_) => ContainerPage(
       client: widget.client, serverName: widget.serverName, id: r.id, first: r, canAct: widget.canAct, canBackups: widget.canBackups, guard: widget.guard, onRevoked: widget.onRevoked,
-      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule, canRecreate: widget.canRecreate, hasRuns: widget.hasRuns, canLimits: widget.canLimits)))
-      .then((_) => _load(quiet: true));
+      hasHistory: widget.hasHistory, canSchedule: widget.canSchedule, canRecreate: widget.canRecreate, hasRuns: widget.hasRuns, canLimits: widget.canLimits,
+      hasVersions: widget.hasVersions, initialVersion: versions?.of(r.id))))
+      .then((_) { _load(quiet: true); _loadVersions(); });
 
   @override
   Widget build(BuildContext context) {
@@ -154,6 +168,7 @@ class _ContainersPageState extends State<ContainersPage> {
         const SizedBox(width: 8),
         Pill(r.word, toneColor(context, r.tone)),
         if (r.hasUpdate) ...[const SizedBox(width: 6), Flexible(child: Pill(r.updateWord, c.warn))],
+        if (versions?.of(r.id)?.first case final n?) ...[const SizedBox(width: 6), Flexible(child: Pill('New version ${n.tag}', c.warn))],   // panel 7.9.107
       ]),
       subtitle: r.open.isEmpty
           ? Text(sub, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12.5))
@@ -255,10 +270,12 @@ class ContainerPage extends StatefulWidget {
   final bool canRecreate; // panel 7.9.28
   final bool hasRuns; // panel 7.9.30
   final bool canLimits; // panel 7.9.37
+  final bool hasVersions; // panel 7.9.107: Newer versions, Change version
+  final ContainerVersion? initialVersion; // from the list (or tests)
   final Guard guard;
   final Future<void> Function() onRevoked;
   const ContainerPage({super.key, required this.client, required this.serverName, required this.id, this.first, required this.canAct, required this.guard, required this.onRevoked, this.canBackups = false,
-      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.canLimits = false});
+      this.hasHistory = false, this.canSchedule = false, this.canRecreate = false, this.hasRuns = false, this.canLimits = false, this.hasVersions = false, this.initialVersion});
   @override
   State<ContainerPage> createState() => _ContainerPageState();
 }
@@ -266,6 +283,8 @@ class ContainerPage extends StatefulWidget {
 class _ContainerPageState extends State<ContainerPage> {
   late String id = widget.id; // a Recreate (panel 7.9.28) gives the container a new id: this screen follows it
   RecreateJob? job;
+  late ContainerVersion? ver = widget.initialVersion; // panel 7.9.107
+  String? changingTo; // the version a running job changes it to
   Timer? _jobTimer;
   ContainerDetail? d;
   String? error, done, busy, logError;
@@ -281,6 +300,47 @@ class _ContainerPageState extends State<ContainerPage> {
     super.initState();
     _load();
     _loadLog(first: true);
+    if (widget.hasVersions && ver == null) _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final v = await widget.client.containerVersions();
+      if (mounted) setState(() => ver = v.of(id));
+    } catch (_) {} // the screen works without it
+  }
+
+  /// Change version (panel 7.9.107): the container made again on [n]'s tag with the same settings, watched for a minute and
+  /// put back if it does not stay up; followed as a Recreate job.
+  Future<void> _changeVersion(NewerVersion n) async {
+    final x = d, v = ver;
+    if (x == null || v == null) return;
+    final ok = await confirmAction(context, widget.guard, ConfirmSpec(
+      title: 'Change ${x.name} to ${n.tag}?',
+      action: 'Change version',
+      authReason: 'Change ${x.name} to ${n.tag} on ${widget.serverName}',
+      needs: (c) => c.containerRecreate,
+      impacts: [
+        '${v.repo}:${n.tag} is downloaded (this can take minutes), then ${x.name} is ${x.running ? 'stopped and ' : ''}made again on it with the same settings.',
+        'It is watched for a minute: if it stops, restarts or fails its health check, the old one (${v.tag}) is put back.',
+        'Its data in volumes and folders stays.',
+        if (n.kind == 'major') 'A new major version can change how the app keeps its data. Read its release notes, and have a backup, before you go ahead.',
+      ],
+    ));
+    if (!ok || !mounted) return;
+    setState(() { busy = 'version'; error = null; done = null; job = null; changingTo = n.tag; });
+    final key = _keys['version:${n.tag}'] ??= newIdempotencyKey();
+    try {
+      final j = await widget.client.containerChangeVersion(id, n.tag, key);
+      _keys.remove('version:${n.tag}');
+      _followJob(j);
+    } on ApiError catch (e) {
+      if (e.status != 0) _keys.remove('version:${n.tag}');
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() { error = e.message; busy = null; changingTo = null; });
+    } catch (_) {
+      if (mounted) setState(() { error = 'Could not reach the server.'; busy = null; changingTo = null; });
+    }
   }
 
   @override
@@ -406,8 +466,13 @@ class _ContainerPageState extends State<ContainerPage> {
       setState(() {
         busy = null;
         if (j.ok && j.newId.isNotEmpty && j.newId != id) id = j.newId; // the old container is gone: show the new one
-        if (j.ok) done = j.unchanged ? 'There was no newer version of its image. Nothing was changed.' : 'Recreated with the newest version of its image.';
+        if (j.ok) {
+          done = changingTo != null ? 'Changed to $changingTo.'
+              : j.unchanged ? 'There was no newer version of its image. Nothing was changed.' : 'Recreated with the newest version of its image.';
+        }
+        if (changingTo != null) { changingTo = null; ver = null; }
       });
+      if (widget.hasVersions && ver == null) _loadVersion();
       await _load();
       await _loadLog(first: true);
     } on ApiError catch (e) {
@@ -671,6 +736,10 @@ class _ContainerPageState extends State<ContainerPage> {
               child: SizedBox(width: double.infinity, child: (x.update?.waiting ?? false)
                   ? FilledButton.icon(onPressed: busy != null ? null : _recreate, icon: _spin('recreate', Icons.system_update_alt_rounded), label: const Text('Recreate with the newer image'))
                   : OutlinedButton.icon(onPressed: busy != null ? null : _recreate, icon: _spin('recreate', Icons.autorenew_rounded), label: const Text('Recreate with the newest image')))),
+          if (x != null && widget.hasVersions && (ver?.hasNewer ?? false)) ...[            // panel 7.9.107
+            const SectionTitle('Newer versions'),
+            NewerVersionsCard(v: ver!, enabled: busy == null, busyTag: busy == 'version' ? changingTo : null, onChange: _changeVersion),
+          ],
           if (job != null) Padding(padding: const EdgeInsets.only(top: 12), child: Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               if (job!.running) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))

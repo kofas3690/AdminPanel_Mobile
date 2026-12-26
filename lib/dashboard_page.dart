@@ -203,6 +203,7 @@ class _DashboardPageState extends State<DashboardPage> {
       canSchedule: (caps?.feature('container_schedule') ?? false) && (caps?.containerSchedule ?? false),
       canLimits: (caps?.feature('container_joblimits') ?? false) && (caps?.containerSchedule ?? false),
       canRecreate: (caps?.feature('container_recreate') ?? false) && (caps?.containerRecreate ?? false),
+      hasVersions: (caps?.feature('container_versions') ?? false) && (caps?.containerRecreate ?? false),
       hasRuns: caps?.feature('container_runs') ?? false,
       hasUpdateAll: caps?.feature('container_update_all') ?? false,
       canUpdateAll: (caps?.feature('container_update_all') ?? false) && (caps?.containerUpdateAll ?? false))));

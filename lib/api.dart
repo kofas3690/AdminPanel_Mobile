@@ -24,6 +24,7 @@ import 'containers.dart';
 import 'stacks.dart';
 import 'hub.dart';
 import 'templates.dart';
+import 'versions.dart';
 import 'power.dart';
 import 'cbackups.dart';
 import 'offsite.dart';
@@ -544,6 +545,22 @@ class PanelClient {
   Future<String> containerRecreate(String id, String key) async {
     final j = recreateStarted(await _send('POST', '$_v1/containers/${Uri.encodeComponent(id)}/recreate',
         headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 60)));
+    if (j == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return j;
+  }
+
+  /// Newer versions of each container's image (panel 7.9.107): [refresh] asks Docker Hub again.
+  Future<ContainerVersions> containerVersions({bool refresh = false}) async {
+    final o = ContainerVersions.tryParse(await _send('GET', '$_v1/containers/versions${refresh ? '?refresh=true' : ''}', wait: const Duration(seconds: 75)));
+    if (o == null) throw const ApiError(0, 'The panel sent versions this app does not understand.');
+    return o;
+  }
+
+  /// Change a container to another version (tag) of its image: a job, followed with [containerJob].
+  Future<String> containerChangeVersion(String id, String tag, String key) async {
+    if (!versionTagRe.hasMatch(tag)) throw const ApiError(0, 'That is not a version.');
+    final j = recreateStarted(await _send('POST', '$_v1/containers/${Uri.encodeComponent(id)}/version',
+        headers: {'Idempotency-Key': key}, body: {'tag': tag}, wait: const Duration(seconds: 60)));
     if (j == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
     return j;
   }

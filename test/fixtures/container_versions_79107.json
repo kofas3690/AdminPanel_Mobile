@@ -1,0 +1,73 @@
+{
+ "body": {
+  "data": {
+   "arch": "amd64",
+   "checked": 1798234916,
+   "containers": [
+    {
+     "fix": null,
+     "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "image": "postgres:16.4",
+     "major": {
+      "tag": "17.2",
+      "updated": ""
+     },
+     "minor": {
+      "tag": "16.6",
+      "updated": ""
+     },
+     "name": "db",
+     "newer": true,
+     "repo": "library/postgres",
+     "stack": "blog",
+     "tag": "16.4"
+    },
+    {
+     "fix": {
+      "tag": "10.10.4",
+      "updated": "2026-12-01"
+     },
+     "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "image": "lscr.io/linuxserver/jellyfin:10.10.3",
+     "major": null,
+     "minor": null,
+     "name": "jellyfin",
+     "newer": true,
+     "repo": "linuxserver/jellyfin",
+     "stack": "",
+     "tag": "10.10.3"
+    },
+    {
+     "fix": {
+      "tag": "1.29.4",
+      "updated": "2026-11-20"
+     },
+     "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "image": "nginx:1.29.3",
+     "major": {
+      "tag": "2.0.1",
+      "updated": "2026-12-20"
+     },
+     "minor": {
+      "tag": "1.30.0",
+      "updated": "2026-12-01"
+     },
+     "name": "web",
+     "newer": true,
+     "repo": "library/nginx",
+     "stack": "",
+     "tag": "1.29.3"
+    }
+   ],
+   "failed": 0
+  },
+  "ok": true,
+  "request_id": "d99e447d73314a6383cc0969ad3530a6",
+  "server_time": {
+   "epoch": 1798234916,
+   "iso": "2026-12-25T21:41:56Z"
+  }
+ },
+ "request_id_header": "d99e447d73314a6383cc0969ad3530a6",
+ "status": 200
+}
