@@ -23,6 +23,7 @@ import 'journal.dart';
 import 'containers.dart';
 import 'stacks.dart';
 import 'hub.dart';
+import 'installed.dart';
 import 'templates.dart';
 import 'versions.dart';
 import 'power.dart';
@@ -724,6 +725,13 @@ class PanelClient {
   Future<TemplateJob> templateJob(String id) async {
     final o = TemplateJob.tryParse(await _send('GET', '$_v1/templates/jobs/${Uri.encodeComponent(id)}'));
     if (o == null) throw const ApiError(0, 'The panel sent an answer about the job this app does not understand.');
+    return o;
+  }
+
+  /// The app store's Installed tab (panel 7.9.108, contract section 58): every container as the store shows it.
+  Future<InstalledApps> storeInstalled() async {
+    final o = InstalledApps.tryParse(await _send('GET', '$_v1/templates/installed', wait: const Duration(seconds: 40)));
+    if (o == null) throw const ApiError(0, 'The panel sent installed apps this app does not understand.');
     return o;
   }
 

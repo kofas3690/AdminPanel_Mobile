@@ -7,6 +7,8 @@ import 'backups.dart' show newIdempotencyKey;
 import 'confirm.dart';
 import 'containers_page.dart';
 import 'hub_page.dart';
+import 'installed.dart';
+import 'installed_view.dart';
 import 'safety.dart';
 import 'templates.dart';
 import 'ui.dart';
@@ -22,9 +24,12 @@ class TemplatesPage extends StatefulWidget {
   final Guard guard;
   final Future<void> Function() onRevoked;
   final bool hub; // 0.76.21 (panel 7.9.105): the app store's Docker Hub tab
+  // 0.76.24 (panel 7.9.108): the app store's Installed tab, when given how to open a container's page
+  final void Function(BuildContext context, String id)? openContainer;
   final TemplateList? initial; // tests
+  final InstalledApps? initialInstalled; // tests
   const TemplatesPage({super.key, required this.client, required this.serverName, required this.canActContainers, required this.guard, required this.onRevoked,
-      this.hub = false, this.initial});
+      this.hub = false, this.openContainer, this.initial, this.initialInstalled});
   @override
   State<TemplatesPage> createState() => _TemplatesPageState();
 }
@@ -34,7 +39,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
   String? error;
   bool loading = true;
   String q = '', kind = '';
-  bool onHub = false;
+  String tab = 'tpl'; // tpl, hub or installed
+  bool get onHub => tab != 'tpl';
 
   @override
   void initState() {
@@ -71,15 +77,18 @@ class _TemplatesPageState extends State<TemplatesPage> {
           PageHeading(widget.hub ? 'App store' : 'App templates',
               subtitle: x == null || onHub ? widget.serverName : '${widget.serverName} - ${x.templates.length} apps'),
           // 0.76.21: templates (the panel's own and LinuxServer.io) or Docker Hub, as the web's app store
-          if (widget.hub) Padding(padding: const EdgeInsets.only(bottom: 12), child: SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Templates'), icon: Icon(Icons.apps_rounded)),
-              ButtonSegment(value: true, label: Text('Docker Hub'), icon: Icon(Icons.cloud_download_rounded)),
+          if (widget.hub) Padding(padding: const EdgeInsets.only(bottom: 12), child: SegmentedButton<String>(
+            segments: [
+              const ButtonSegment(value: 'tpl', label: Text('Templates'), icon: Icon(Icons.apps_rounded)),
+              const ButtonSegment(value: 'hub', label: Text('Docker Hub'), icon: Icon(Icons.cloud_download_rounded)),
+              if (widget.openContainer != null) const ButtonSegment(value: 'installed', label: Text('Installed'), icon: Icon(Icons.inventory_2_rounded)),
             ],
-            selected: {onHub}, showSelectedIcon: false,
-            onSelectionChanged: (v) => setState(() => onHub = v.first),
+            selected: {tab}, showSelectedIcon: false,
+            onSelectionChanged: (v) => setState(() => tab = v.first),
           )),
-          if (onHub) HubView(client: widget.client, serverName: widget.serverName, canActContainers: widget.canActContainers, guard: widget.guard, onRevoked: widget.onRevoked),
+          if (tab == 'installed') InstalledView(client: widget.client, onRevoked: widget.onRevoked, initial: widget.initialInstalled,
+              logos: widget.initialInstalled == null, openContainer: (id) => widget.openContainer!(context, id)),
+          if (tab == 'hub') HubView(client: widget.client, serverName: widget.serverName, canActContainers: widget.canActContainers, guard: widget.guard, onRevoked: widget.onRevoked),
           if (!onHub && error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (!onHub && loading && x == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
           if (!onHub && x != null) ...[

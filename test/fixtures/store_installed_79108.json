@@ -1,0 +1,137 @@
+{
+ "body": {
+  "data": {
+   "apps": [
+    {
+     "about": "",
+     "category": "",
+     "health": "",
+     "icon": null,
+     "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "image": "ghcr.io/me/app:1.0",
+     "name": "app",
+     "newer": null,
+     "open": [],
+     "source": "other",
+     "stack": "",
+     "state": "exited",
+     "status": "Exited (0)",
+     "template": "",
+     "title": "ghcr.io/me/app",
+     "update": ""
+    },
+    {
+     "about": "",
+     "category": "",
+     "health": "",
+     "icon": "nginx",
+     "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "image": "grafana/grafana:11.2.0",
+     "name": "web",
+     "newer": {
+      "fix": {
+       "tag": "11.2.1",
+       "updated": "2026-12-01"
+      },
+      "major": null,
+      "minor": {
+       "tag": "11.3.0",
+       "updated": ""
+      }
+     },
+     "open": [
+      {
+       "host": "",
+       "port": 8443,
+       "scheme": "https",
+       "vpn": false
+      }
+     ],
+     "source": "hub",
+     "stack": "",
+     "state": "running",
+     "status": "Up",
+     "template": "",
+     "title": "grafana/grafana",
+     "update": ""
+    },
+    {
+     "about": "Your own films, series and music, streamed to any device.",
+     "category": "Media",
+     "health": "",
+     "icon": "jellyfin",
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "image": "lscr.io/linuxserver/jellyfin:latest",
+     "name": "jellyfin",
+     "newer": null,
+     "open": [
+      {
+       "host": "",
+       "port": 8096,
+       "scheme": "http",
+       "vpn": false
+      }
+     ],
+     "source": "panel",
+     "stack": "",
+     "state": "running",
+     "status": "Up 2 days",
+     "template": "jellyfin",
+     "title": "Jellyfin",
+     "update": "update"
+    },
+    {
+     "about": "Finds and downloads TV shows.",
+     "category": "Media",
+     "health": "",
+     "icon": null,
+     "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "image": "lscr.io/linuxserver/sonarr:4.0.11",
+     "name": "sonarr",
+     "newer": null,
+     "open": [],
+     "source": "lsio",
+     "stack": "",
+     "state": "running",
+     "status": "Up",
+     "template": "sonarr",
+     "title": "Sonarr",
+     "update": ""
+    },
+    {
+     "about": "The PostgreSQL database, for apps on this machine.",
+     "category": "Databases",
+     "health": "",
+     "icon": null,
+     "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "image": "postgres:16.4",
+     "name": "blog-db-1",
+     "newer": null,
+     "open": [],
+     "source": "panel",
+     "stack": "blog",
+     "state": "running",
+     "status": "Up",
+     "template": "postgres",
+     "title": "PostgreSQL",
+     "update": ""
+    }
+   ],
+   "counts": {
+    "apps": 5,
+    "running": 4,
+    "updates": 2
+   },
+   "error": "",
+   "running": true
+  },
+  "ok": true,
+  "request_id": "b628ea4ad1994daaa1796b0c0e805b29",
+  "server_time": {
+   "epoch": 1798281354,
+   "iso": "2026-12-26T10:35:54Z"
+  }
+ },
+ "request_id_header": "b628ea4ad1994daaa1796b0c0e805b29",
+ "status": 200
+}

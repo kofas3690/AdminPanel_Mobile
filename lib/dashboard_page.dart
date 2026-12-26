@@ -216,7 +216,17 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canTemplates => (caps?.feature('templates') ?? false) && (caps?.templates ?? false);   // panel 6.90.0: administrators on a full phone
   void _openTemplates() => Navigator.push(context, MaterialPageRoute(builder: (_) => TemplatesPage(
       client: client, serverName: widget.profile.name, canActContainers: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked,
-      hub: caps?.feature('app_store') ?? false)));
+      hub: caps?.feature('app_store') ?? false,
+      openContainer: (caps?.feature('store_installed') ?? false) ? _openContainerPage : null)));
+  // 0.76.24: a container's page from the app store's Installed tab, with what this phone may do there
+  void _openContainerPage(BuildContext ctx, String id) => Navigator.push(ctx, MaterialPageRoute(builder: (_) => ContainerPage(
+      client: client, serverName: widget.profile.name, id: id, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups,
+      hasHistory: caps?.feature('container_history') ?? false,
+      canSchedule: (caps?.feature('container_schedule') ?? false) && (caps?.containerSchedule ?? false),
+      canLimits: (caps?.feature('container_joblimits') ?? false) && (caps?.containerSchedule ?? false),
+      canRecreate: (caps?.feature('container_recreate') ?? false) && (caps?.containerRecreate ?? false),
+      hasRuns: caps?.feature('container_runs') ?? false,
+      hasVersions: (caps?.feature('container_versions') ?? false) && (caps?.containerRecreate ?? false))));
   void _openDisks() => Navigator.push(context, MaterialPageRoute(builder: (_) => DisksPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canSnippets => (caps?.feature('snippets') ?? false) && (caps?.snippets ?? false);
   void _openSnippets() => Navigator.push(context, MaterialPageRoute(builder: (_) => SnippetsPage(client: client, serverName: widget.profile.name, onRevoked: _revoked)));
