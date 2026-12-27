@@ -26,10 +26,11 @@ class TemplatesPage extends StatefulWidget {
   final bool hub; // 0.76.21 (panel 7.9.105): the app store's Docker Hub tab
   // 0.76.24 (panel 7.9.108): the app store's Installed tab, when given how to open a container's page
   final void Function(BuildContext context, String id)? openContainer;
+  final bool updateAll; // 0.76.25 (panel 7.9.109): Update all on the Installed tab
   final TemplateList? initial; // tests
   final InstalledApps? initialInstalled; // tests
   const TemplatesPage({super.key, required this.client, required this.serverName, required this.canActContainers, required this.guard, required this.onRevoked,
-      this.hub = false, this.openContainer, this.initial, this.initialInstalled});
+      this.hub = false, this.openContainer, this.updateAll = false, this.initial, this.initialInstalled});
   @override
   State<TemplatesPage> createState() => _TemplatesPageState();
 }
@@ -87,7 +88,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
             onSelectionChanged: (v) => setState(() => tab = v.first),
           )),
           if (tab == 'installed') InstalledView(client: widget.client, onRevoked: widget.onRevoked, initial: widget.initialInstalled,
-              logos: widget.initialInstalled == null, openContainer: (id) => widget.openContainer!(context, id)),
+              logos: widget.initialInstalled == null, openContainer: (id) => widget.openContainer!(context, id),
+              guard: widget.updateAll ? widget.guard : null),
           if (tab == 'hub') HubView(client: widget.client, serverName: widget.serverName, canActContainers: widget.canActContainers, guard: widget.guard, onRevoked: widget.onRevoked),
           if (!onHub && error != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(error!)),
           if (!onHub && loading && x == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),

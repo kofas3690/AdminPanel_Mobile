@@ -78,3 +78,77 @@ class InstalledApps {
   /// Apps first, then each stack's containers: the group names in order.
   List<String> get groups => [if (apps.any((a) => a.stack.isEmpty)) '', ...{for (final a in apps) if (a.stack.isNotEmpty) a.stack}];
 }
+
+/// Update all on the Installed tab (panel 7.9.109, contract section 59): the plan, then a job.
+final _keyRe = RegExp(r'^[cs]:[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$');
+final _jobRe = RegExp(r'^[0-9a-f]{8,32}$');
+
+class PlanItem {
+  final String key, name, title, how, tag, why; // how: build, stack or version (empty for one left out)
+  const PlanItem({required this.key, required this.name, this.title = '', this.how = '', this.tag = '', this.why = ''});
+  bool get isStack => key.startsWith('s:');
+
+  static PlanItem? tryParse(Object? j) {
+    if (j is! Map) return null;
+    final key = _s(j['key'], 70);
+    if (!_keyRe.hasMatch(key)) return null;
+    final how = _s(j['how'], 10);
+    final name = _s(j['name'], 64), title = _s(j['title'], 120);
+    return PlanItem(key: key, name: name, title: title.isEmpty ? name : title, how: const ['build', 'stack', 'version'].contains(how) ? how : '',
+        tag: _s(j['tag'], 128), why: _s(j['why'], 300));
+  }
+}
+
+class UpdatePlan {
+  final bool running; // Docker is running
+  final String error, job; // job: an Update all that is running, or empty
+  final List<PlanItem> apps, skipped;
+  const UpdatePlan({this.running = true, this.error = '', this.job = '', this.apps = const [], this.skipped = const []});
+
+  static UpdatePlan? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null || d['apps'] is! List) return null;
+    final job = _s(d['job'], 32);
+    List<PlanItem> list(Object? v, {bool needHow = false}) =>
+        [for (final x in (v is List ? v : const []).take(60)) if (PlanItem.tryParse(x) case final p? when !needHow || p.how.isNotEmpty) p];
+    return UpdatePlan(running: d['running'] != false, error: _s(d['error'], 300), job: _jobRe.hasMatch(job) ? job : '',
+        apps: list(d['apps'], needHow: true), skipped: list(d['skipped']));
+  }
+}
+
+class UpdateStep {
+  final String key, name, title, how, tag, error;
+  final bool ok, rolledBack;
+  const UpdateStep({required this.key, required this.name, this.title = '', this.how = '', this.tag = '', this.error = '', this.ok = false, this.rolledBack = false});
+}
+
+class UpdateAllRun {
+  final String id, title, status, error;
+  final List<String> lines;
+  final int step, of; // the step being done now (0 when none)
+  final String now; // its app's name
+  final List<UpdateStep> steps;
+  const UpdateAllRun({required this.id, this.title = '', this.status = '', this.error = '', this.lines = const [], this.step = 0, this.of = 0, this.now = '',
+      this.steps = const []});
+  bool get running => status == 'running';
+  bool get ok => status == 'done';
+  int get updated => steps.where((s) => s.ok).length;
+
+  static UpdateAllRun? tryParse(Object? json) {
+    final d = envelopeData(json);
+    if (d == null) return null;
+    final id = _s(d['id'], 32), status = _s(d['status'], 10);
+    if (!_jobRe.hasMatch(id) || !const ['running', 'done', 'failed'].contains(status)) return null;
+    final cur = d['current'] is Map ? d['current'] as Map : const {};
+    int n(Object? v) => v is int && v >= 0 && v < 1000 ? v : 0;
+    return UpdateAllRun(id: id, title: _s(d['title'], 120), status: status, error: _s(d['error'], 300),
+        lines: [for (final l in (d['lines'] is List ? d['lines'] as List : const []).take(60)) if (l is String) l.length > 300 ? l.substring(0, 300) : l],
+        step: n(cur['step']), of: n(cur['of']), now: _s(cur['name'], 64),
+        steps: [
+          for (final x in (d['steps'] is List ? d['steps'] as List : const []).take(60))
+            if (x is Map && _keyRe.hasMatch(_s(x['key'], 70)))
+              UpdateStep(key: _s(x['key'], 70), name: _s(x['name'], 64), title: _s(x['title'], 120), how: _s(x['how'], 10), tag: _s(x['tag'], 128),
+                  error: _s(x['error'], 300), ok: x['ok'] == true, rolledBack: x['rolled_back'] == true)
+        ]);
+  }
+}

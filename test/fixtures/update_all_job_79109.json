@@ -1,0 +1,49 @@
+{
+ "body": {
+  "data": {
+   "current": null,
+   "ended": 1798382581,
+   "error": "",
+   "id": "1057a6e7b4604bf0",
+   "lines": [
+    "1 of 2: Stack blog (blog), a newer image for 1 of its containers...",
+    "   blog: updated.",
+    "2 of 2: grafana/grafana (web), fix version 11.2.1 (now 11.2.0)...",
+    "   web: updated."
+   ],
+   "started": 1798382581,
+   "status": "done",
+   "steps": [
+    {
+     "error": "",
+     "how": "stack",
+     "key": "s:blog",
+     "name": "blog",
+     "ok": true,
+     "rolled_back": false,
+     "tag": "",
+     "title": "Stack blog"
+    },
+    {
+     "error": "",
+     "how": "version",
+     "key": "c:web",
+     "name": "web",
+     "ok": true,
+     "rolled_back": false,
+     "tag": "11.2.1",
+     "title": "grafana/grafana"
+    }
+   ],
+   "title": "Update 2 apps"
+  },
+  "ok": true,
+  "request_id": "077423d5543f45efb705c63337d577ff",
+  "server_time": {
+   "epoch": 1798382581,
+   "iso": "2026-12-27T14:43:01Z"
+  }
+ },
+ "request_id_header": "077423d5543f45efb705c63337d577ff",
+ "status": 200
+}

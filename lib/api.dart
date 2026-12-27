@@ -735,6 +735,27 @@ class PanelClient {
     return o;
   }
 
+  /// Update all on the Installed tab (panel 7.9.109, contract section 59): what it would do.
+  Future<UpdatePlan> updateAllPlan() async {
+    final o = UpdatePlan.tryParse(await _send('GET', '$_v1/templates/update-all', wait: const Duration(seconds: 40)));
+    if (o == null) throw const ApiError(0, 'The panel sent a plan this app does not understand.');
+    return o;
+  }
+
+  /// Starts Update all for these apps (keys from the plan): its job, followed with [updateAllRun].
+  Future<String> updateAllStart(List<String> keys, String key) async {
+    final j = recreateStarted(await _send('POST', '$_v1/templates/update-all', headers: {'Idempotency-Key': key}, body: {'keys': keys},
+        wait: const Duration(seconds: 60)));
+    if (j == null) throw const ApiError(0, 'The panel sent an answer this app does not understand.');
+    return j;
+  }
+
+  Future<UpdateAllRun> updateAllRun(String id) async {
+    final o = UpdateAllRun.tryParse(await _send('GET', '$_v1/templates/update-all/${Uri.encodeComponent(id)}'));
+    if (o == null) throw const ApiError(0, 'The panel sent an answer about Update all this app does not understand.');
+    return o;
+  }
+
   // ---- the app store's Docker Hub (panel 7.9.105, contract section 56): administrators on a full phone ----
   Future<HubBrowse> hubBrowse() async {
     final o = HubBrowse.tryParse(await _send('GET', '$_v1/hub/browse', wait: const Duration(seconds: 75)));

@@ -1,0 +1,64 @@
+{
+ "body": {
+  "data": {
+   "apps": [
+    {
+     "how": "stack",
+     "icon": null,
+     "id": "",
+     "image": "",
+     "key": "s:blog",
+     "kind": "stack",
+     "name": "blog",
+     "tag": "",
+     "title": "Stack blog",
+     "why": "A newer image for 1 of its containers"
+    },
+    {
+     "how": "version",
+     "icon": "nginx",
+     "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "image": "grafana/grafana:11.2.0",
+     "key": "c:web",
+     "kind": "container",
+     "name": "web",
+     "tag": "11.2.1",
+     "title": "grafana/grafana",
+     "why": "Fix version 11.2.1 (now 11.2.0)"
+    }
+   ],
+   "checked": 1798382578,
+   "error": "",
+   "job": "",
+   "running": true,
+   "skipped": [
+    {
+     "key": "c:jellyfin",
+     "name": "jellyfin",
+     "title": "Jellyfin",
+     "why": "Held: its last automatic update was rolled back."
+    },
+    {
+     "key": "c:old",
+     "name": "old",
+     "title": "redis",
+     "why": "It is not running."
+    },
+    {
+     "key": "c:sonarr",
+     "name": "sonarr",
+     "title": "Sonarr",
+     "why": "Version 4.1.0 is a bigger change: use Change version on its page, after reading its notes."
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "65a05df5843e4f9c9ac37da1905e1022",
+  "server_time": {
+   "epoch": 1798382581,
+   "iso": "2026-12-27T14:43:01Z"
+  }
+ },
+ "request_id_header": "65a05df5843e4f9c9ac37da1905e1022",
+ "status": 200
+}

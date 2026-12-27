@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'backups.dart' show newIdempotencyKey;
+import 'confirm.dart';
 import 'containers_page.dart' show ContainerLogo;
 import 'installed.dart';
+import 'safety.dart';
 import 'ui.dart';
 
 /// The app store's Installed tab (panel 7.9.108; app 0.76.24): every container as the store shows it, apps first and then
@@ -13,9 +17,19 @@ class InstalledView extends StatefulWidget {
   final Future<void> Function() onRevoked;
   final InstalledApps? initial; // tests
   final bool logos; // tests: no logo downloads
-  const InstalledView({super.key, required this.client, required this.openContainer, required this.onRevoked, this.initial, this.logos = true});
+  // 0.76.25 (panel 7.9.109): Update all, for administrators on a full phone; null without it
+  final Guard? guard;
+  final UpdateAllRun? initialRun; // tests
+  const InstalledView({super.key, required this.client, required this.openContainer, required this.onRevoked, this.initial, this.logos = true,
+      this.guard, this.initialRun});
   @override
   State<InstalledView> createState() => _InstalledViewState();
+}
+
+/// "It is not running." -> "it is not running", to sit inside a sentence.
+String _quiet(String why) {
+  final w = why.endsWith('.') ? why.substring(0, why.length - 1) : why;
+  return w.isEmpty ? w : w[0].toLowerCase() + w.substring(1);
 }
 
 class _InstalledViewState extends State<InstalledView> {
@@ -23,12 +37,111 @@ class _InstalledViewState extends State<InstalledView> {
   String? error;
   bool loading = true;
   String q = '', show = '';
+  // Update all (0.76.25)
+  UpdateAllRun? run;
+  bool planning = false;
+  String? runError;
+  String? _key; // the Idempotency-Key of the start being sent, kept until the panel answered
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     data = widget.initial;
+    run = widget.initialRun;
     if (data == null) { _load(); } else { loading = false; }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _updateAll() async {
+    final g = widget.guard;
+    if (g == null || planning) return;
+    setState(() { planning = true; runError = null; });
+    UpdatePlan p;
+    try {
+      p = await widget.client.updateAllPlan();
+    } catch (e) {
+      if (e is ApiError && e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() { planning = false; runError = e is ApiError ? e.message : 'Could not reach the server.'; });
+      return;
+    }
+    if (!mounted) return;
+    setState(() => planning = false);
+    if (p.job.isNotEmpty) { _follow(p.job); return; }
+    if (p.apps.isEmpty) {
+      setState(() => runError = ['Nothing can be updated here now.', for (final x in p.skipped) '${x.title}: ${x.why}'].join('\n'));
+      return;
+    }
+    final one = p.apps.length == 1;
+    final ok = await confirmAction(context, g, ConfirmSpec(
+      title: one ? 'Update ${p.apps.single.title}?' : 'Update ${p.apps.length} apps?',
+      action: 'Update all',
+      authReason: 'Update ${p.apps.length} app${one ? '' : 's'} on ${g.serverName}',
+      needs: (c) => c.containerRecreate,
+      impacts: [
+        for (final x in p.apps) '${x.title}: ${x.why}.',
+        one ? 'It is made again with the same settings and watched. If it does not stay up, it is put back as it was.'
+            : 'One at a time: each is made again with the same settings and watched. If one does not stay up, it is put back as it was and the others still go ahead.',
+        'Data in volumes and folders stays.',
+        if (p.skipped.isNotEmpty) 'Left out: ${p.skipped.map((x) => x.why.isEmpty ? x.title : '${x.title} (${_quiet(x.why)})').join('; ')}.',
+      ],
+    ));
+    if (!ok || !mounted) return;
+    final key = _key ??= newIdempotencyKey();
+    try {
+      final j = await widget.client.updateAllStart([for (final x in p.apps) x.key], key);
+      _key = null;
+      _follow(j);
+    } on ApiError catch (e) {
+      if (e.status != 0) _key = null;
+      if (e.unauthorised) { await widget.onRevoked(); return; }
+      if (mounted) setState(() => runError = e.message);
+    } catch (_) {
+      if (mounted) setState(() => runError = 'Could not reach the server.');
+    }
+  }
+
+  void _follow(String id) {
+    _timer?.cancel();
+    Future<void> tick() async {
+      try {
+        final r = await widget.client.updateAllRun(id);
+        if (!mounted) return;
+        setState(() { run = r; runError = null; });
+        if (r.running) { _timer = Timer(const Duration(seconds: 2), tick); } else { _load(); }
+      } catch (e) {
+        if (e is ApiError && e.unauthorised) { await widget.onRevoked(); return; }
+        if (mounted) setState(() => runError = e is ApiError ? e.message : 'Could not reach the server.');
+        if (mounted) _timer = Timer(const Duration(seconds: 4), tick);
+      }
+    }
+    tick();
+  }
+
+  Widget _runPanel(BuildContext context, UpdateAllRun r) {
+    final c = context.c;
+    final head = r.running ? (r.of > 0 ? 'Updating ${r.step} of ${r.of}: ${r.now}…' : '${r.title}…')
+        : r.ok ? '${r.title}: done.' : '${r.title}: ${r.updated} of ${r.steps.length} updated.';
+    return Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        if (r.running) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+        else Icon(r.ok ? Icons.check_circle_rounded : Icons.error_rounded, color: r.ok ? c.ok : c.bad, size: 18),
+        const SizedBox(width: 8),
+        Expanded(child: Text(head, style: TextStyle(color: c.ink, fontWeight: FontWeight.w700))),
+      ]),
+      for (final s in r.steps) Padding(padding: const EdgeInsets.only(top: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(s.ok ? Icons.check_rounded : s.rolledBack ? Icons.undo_rounded : Icons.close_rounded, size: 16, color: s.ok ? c.ok : c.bad),
+        const SizedBox(width: 6),
+        Expanded(child: Text(s.ok ? '${s.title}: updated${s.how == 'version' ? ' to ${s.tag}' : ''}.'
+            : '${s.title}: ${s.rolledBack ? 'put back as it was' : 'not updated'}. ${s.error}',
+            style: TextStyle(color: s.ok ? c.ink : c.bad, fontSize: 13))),
+      ])),
+    ]));
   }
 
   Future<void> _load() async {
@@ -61,6 +174,15 @@ class _InstalledViewState extends State<InstalledView> {
       else if (x.apps.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(
           'Nothing is installed yet. Find an app in the other tabs.', textAlign: TextAlign.center, style: TextStyle(color: c.muted))))
       else ...[
+        if (run != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: _runPanel(context, run!)),
+        if (runError != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Notice(runError!)),
+        if (widget.guard != null && x.updates > 0 && !(run?.running ?? false)) Padding(padding: const EdgeInsets.only(bottom: 12), child: Panel(
+          child: Row(children: [
+            Expanded(child: Text(x.updates == 1 ? '1 app has an update.' : '${x.updates} apps have an update.',
+                style: TextStyle(color: c.ink, fontWeight: FontWeight.w700))),
+            FilledButton.icon(onPressed: planning ? null : _updateAll, icon: const Icon(Icons.system_update_alt_rounded), label: const Text('Update all')),
+          ]),
+        )),
         TextField(
           onTapOutside: (_) => hideKeyboard(), textInputAction: TextInputAction.search,
           decoration: const InputDecoration(hintText: 'Search what is installed', prefixIcon: Icon(Icons.search_rounded)),

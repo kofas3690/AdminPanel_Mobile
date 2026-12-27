@@ -103,4 +103,66 @@ void main() {
     expect(t.takeException(), isNull);
     c.close();
   });
+
+  // ---- 0.76.25 (panel 7.9.109): Update all
+  test('the Update all plan (a real answer)', () {
+    final p = UpdatePlan.tryParse(body('update_all_plan_79109'))!;
+    expect(p.running, isTrue);
+    expect(p.job, '');
+    expect(p.apps.map((x) => x.key), ['s:blog', 'c:web']);
+    expect(p.apps.first.isStack, isTrue);
+    expect(p.apps.first.how, 'stack');
+    expect(p.apps.last.how, 'version');
+    expect(p.apps.last.tag, '11.2.1');
+    expect(p.skipped.map((x) => x.key).toSet(), {'c:jellyfin', 'c:old', 'c:sonarr'});
+    expect(p.skipped.firstWhere((x) => x.key == 'c:old').why, 'It is not running.');
+  });
+
+  test('an Update all run (a real answer)', () {
+    final r = UpdateAllRun.tryParse(body('update_all_job_79109'))!;
+    expect(r.ok, isTrue);
+    expect(r.running, isFalse);
+    expect(r.steps.length, 2);
+    expect(r.updated, 2);
+    expect(r.steps.last.tag, '11.2.1');
+    expect(r.title, 'Update 2 apps');
+  });
+
+  test('odd plans and runs', () {
+    final p = UpdatePlan.tryParse(env({'apps': [{'key': 'x:web', 'how': 'build'}, {'key': 'c:web', 'how': 'evil'}, {'key': 'c:ok', 'how': 'build', 'name': 'ok'}],
+        'skipped': 'no', 'job': 'NOT-A-JOB'}))!;
+    expect(p.apps.map((x) => x.key), ['c:ok']);
+    expect(p.skipped, isEmpty);
+    expect(p.job, '');
+    expect(UpdateAllRun.tryParse(env({'id': 'abcdef0123456789', 'status': 'odd'})), isNull);
+    final r = UpdateAllRun.tryParse(env({'id': 'abcdef0123456789', 'status': 'running', 'current': {'step': 2, 'of': 3, 'name': 'web'},
+        'steps': [{'key': 'c:jellyfin', 'name': 'jellyfin', 'title': 'Jellyfin', 'ok': false, 'rolled_back': true, 'error': 'It did not stay up'}]}))!;
+    expect(r.step, 2);
+    expect(r.of, 3);
+    expect(r.now, 'web');
+    expect(r.steps.single.rolledBack, isTrue);
+  });
+
+  testWidgets('the Update all button, and a run as it goes', (t) async {
+    final c = PanelClient('192.0.2.1:8443', 'AA');
+    final r = UpdateAllRun.tryParse(env({'id': 'abcdef0123456789', 'status': 'failed', 'title': 'Update 2 apps', 'error': '1 of 2 could not be updated',
+        'steps': [
+          {'key': 'c:jellyfin', 'name': 'jellyfin', 'title': 'Jellyfin', 'how': 'build', 'ok': false, 'rolled_back': true, 'error': 'It did not stay up.'},
+          {'key': 'c:web', 'name': 'web', 'title': 'grafana/grafana', 'how': 'version', 'tag': '11.2.1', 'ok': true},
+        ]}))!;
+    await t.pumpWidget(app(Scaffold(body: ListView(children: [
+      InstalledView(client: c, initial: all, logos: false, onRevoked: () async {}, openContainer: (_) {}, guard: g, initialRun: r),
+    ]))));
+    expect(find.text('2 apps have an update.'), findsOneWidget);
+    expect(find.text('Update all'), findsOneWidget);
+    expect(find.text('Update 2 apps: 1 of 2 updated.'), findsOneWidget);
+    expect(find.text('grafana/grafana: updated to 11.2.1.'), findsOneWidget);
+    expect(find.text('Jellyfin: put back as it was. It did not stay up.'), findsOneWidget);
+    await t.pumpWidget(app(Scaffold(body: ListView(children: [
+      InstalledView(client: c, initial: all, logos: false, onRevoked: () async {}, openContainer: (_) {}),
+    ]))));
+    expect(find.text('Update all'), findsNothing);
+    expect(t.takeException(), isNull);
+    c.close();
+  });
 }

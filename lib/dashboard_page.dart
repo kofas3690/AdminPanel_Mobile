@@ -217,7 +217,8 @@ class _DashboardPageState extends State<DashboardPage> {
   void _openTemplates() => Navigator.push(context, MaterialPageRoute(builder: (_) => TemplatesPage(
       client: client, serverName: widget.profile.name, canActContainers: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked,
       hub: caps?.feature('app_store') ?? false,
-      openContainer: (caps?.feature('store_installed') ?? false) ? _openContainerPage : null)));
+      openContainer: (caps?.feature('store_installed') ?? false) ? _openContainerPage : null,
+      updateAll: (caps?.feature('store_update_all') ?? false) && (caps?.containerRecreate ?? false))));
   // 0.76.24: a container's page from the app store's Installed tab, with what this phone may do there
   void _openContainerPage(BuildContext ctx, String id) => Navigator.push(ctx, MaterialPageRoute(builder: (_) => ContainerPage(
       client: client, serverName: widget.profile.name, id: id, canAct: caps?.containerActions ?? false, guard: _guard, onRevoked: _revoked, canBackups: _canCBackups,
