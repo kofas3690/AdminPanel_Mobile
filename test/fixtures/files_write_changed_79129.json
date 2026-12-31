@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "conflict",
+   "message": "The file changed since you opened it. Close and reopen it."
+  },
+  "ok": false,
+  "request_id": "f6674361223d469395430c8d75697543",
+  "server_time": {
+   "epoch": 1798712205,
+   "iso": "2026-12-31T10:16:45Z"
+  }
+ },
+ "request_id_header": "f6674361223d469395430c8d75697543",
+ "status": 409
+}

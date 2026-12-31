@@ -1,0 +1,131 @@
+{
+ "body": {
+  "data": {
+   "count": 10,
+   "free": 17758638080,
+   "items": [
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "drwxr-xr-x",
+     "mtime": 1798712204,
+     "name": "alpha",
+     "owner": "apsudo1",
+     "size": 4096,
+     "target": "",
+     "type": "dir"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": true,
+     "mode": "lrwxrwxrwx",
+     "mtime": 1798712204,
+     "name": "conf",
+     "owner": "apsudo1",
+     "size": 4,
+     "target": "/etc",
+     "type": "link"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "drwxr-xr-x",
+     "mtime": 1798712204,
+     "name": "Zeta",
+     "owner": "apsudo1",
+     "size": 4096,
+     "target": "",
+     "type": "dir"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "-rw-r--r--",
+     "mtime": 1795172207,
+     "name": ".bash_logout",
+     "owner": "apsudo1",
+     "size": 220,
+     "target": "",
+     "type": "file"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "-rw-r--r--",
+     "mtime": 1795172207,
+     "name": ".bashrc",
+     "owner": "apsudo1",
+     "size": 3771,
+     "target": "",
+     "type": "file"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "-rw-r--r--",
+     "mtime": 1798712204,
+     "name": ".hidden",
+     "owner": "apsudo1",
+     "size": 0,
+     "target": "",
+     "type": "file"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "-rw-r--r--",
+     "mtime": 1795172207,
+     "name": ".profile",
+     "owner": "apsudo1",
+     "size": 807,
+     "target": "",
+     "type": "file"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "-rw-r--r--",
+     "mtime": 1798712204,
+     "name": "big.log",
+     "owner": "apsudo1",
+     "size": 648890,
+     "target": "",
+     "type": "file"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "-rw-r--r--",
+     "mtime": 1798712204,
+     "name": "bin.dat",
+     "owner": "apsudo1",
+     "size": 3,
+     "target": "",
+     "type": "file"
+    },
+    {
+     "group": "apsudo1",
+     "link_dir": false,
+     "mode": "-rw-r--r--",
+     "mtime": 1798712204,
+     "name": "notes.txt",
+     "owner": "apsudo1",
+     "size": 14,
+     "target": "",
+     "type": "file"
+    }
+   ],
+   "more": false,
+   "path": "/home/apsudo1",
+   "sudo": false
+  },
+  "ok": true,
+  "request_id": "7544679c7148488ba8ca27b8a08c78ce",
+  "server_time": {
+   "epoch": 1798712204,
+   "iso": "2026-12-31T10:16:44Z"
+  }
+ },
+ "request_id_header": "7544679c7148488ba8ca27b8a08c78ce",
+ "status": 200
+}

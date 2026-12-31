@@ -25,6 +25,8 @@ import 'weekly_report.dart';
 import 'backups.dart' show newIdempotencyKey;
 import 'uptime_page.dart';
 import 'hangguard_page.dart';
+import 'files_login.dart';
+import 'files_page.dart';
 import 'setup.dart';
 import 'tips.dart';
 import 'journal_page.dart';
@@ -194,6 +196,10 @@ class _DashboardPageState extends State<DashboardPage> {
   bool get _canHangGuard => (caps?.feature('hangguard') ?? false) && (caps?.view ?? false); // panel 7.9.57
   void _openHangGuard() => Navigator.push(context, MaterialPageRoute(builder: (_) => HangGuardPage(
       client: client, serverName: widget.profile.name, canManage: caps?.hangguardManage ?? false, canLogs: _canJournal, guard: _guard, onRevoked: _revoked)));
+  bool get _canFiles => (caps?.feature('files') ?? false) && (caps?.files ?? false); // panel 7.9.129: administrators on a full phone, when switched on
+  void _openFiles() => Navigator.push(context, MaterialPageRoute(builder: (_) => FilesPage(
+      client: client, serverName: widget.profile.name, guard: _guard, onRevoked: _revoked,
+      login: FilesLogin(store: widget.manager.store, safety: widget.safety, serverId: widget.profile.id))));
   void _openJournal() => Navigator.push(context, MaterialPageRoute(builder: (_) => JournalPage(
       client: client, serverName: widget.profile.name, onRevoked: _revoked)));
   bool get _canContainers => (caps?.feature('containers') ?? false) && (caps?.view ?? false);
@@ -572,6 +578,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (_canPresets) MoreItem(Icons.terminal_rounded, 'Command presets', 'Quick commands set up on the server', _openPresets, color: context.c.brand),
         if (_canSnippets) MoreItem(Icons.content_copy_rounded, 'Snippets', 'Your Terminal snippets, to copy', _openSnippets, color: context.c.brand),
         MoreItem(Icons.widgets_rounded, 'Home-screen widget', 'Status on your home screen', () => Navigator.push(context, MaterialPageRoute(builder: (_) => WidgetPage(manager: widget.manager)))),
+        if (_canFiles) MoreItem(Icons.folder_rounded, 'Files', 'Look, edit text files, versions, recycle bin', _openFiles, color: context.c.brand), // 0.76.26
         if (_canContainers) MoreItem(Icons.view_in_ar_rounded, 'Containers', 'Docker: what runs, its log, start and stop', _openContainers, color: context.c.brand),
         if (_canStacks) MoreItem(Icons.layers_rounded, 'Stacks', 'Compose stacks: deploy, update, take down', _openStacks, color: context.c.brand),
         if (_canTemplates) MoreItem(Icons.add_box_rounded, (caps?.feature('app_store') ?? false) ? 'App store' : 'App templates',

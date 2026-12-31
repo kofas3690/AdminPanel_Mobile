@@ -1,0 +1,16 @@
+{
+ "body": {
+  "error": {
+   "code": "too_large",
+   "message": "File is too large to edit here (limit 256 KB)"
+  },
+  "ok": false,
+  "request_id": "845b9bd3ae664f448f3562d55063049e",
+  "server_time": {
+   "epoch": 1798712205,
+   "iso": "2026-12-31T10:16:45Z"
+  }
+ },
+ "request_id_header": "845b9bd3ae664f448f3562d55063049e",
+ "status": 413
+}

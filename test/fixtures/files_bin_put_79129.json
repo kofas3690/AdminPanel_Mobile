@@ -1,0 +1,29 @@
+{
+ "body": {
+  "data": {
+   "failed": [],
+   "moved": [
+    {
+     "bin": "/home/apsudo1/.local/share/Trash",
+     "name": "new dir",
+     "path": "/home/apsudo1/new dir",
+     "store": "yours"
+    },
+    {
+     "bin": "/home/apsudo1/.local/share/Trash",
+     "name": "notes.txt",
+     "path": "/home/apsudo1/notes.txt",
+     "store": "yours"
+    }
+   ]
+  },
+  "ok": true,
+  "request_id": "7cabf6c4ff4240e68985ff8c1e849fdb",
+  "server_time": {
+   "epoch": 1798712205,
+   "iso": "2026-12-31T10:16:45Z"
+  }
+ },
+ "request_id_header": "7cabf6c4ff4240e68985ff8c1e849fdb",
+ "status": 200
+}

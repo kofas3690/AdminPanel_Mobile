@@ -1,0 +1,40 @@
+{
+ "body": {
+  "data": {
+   "added": 2,
+   "lines": [
+    [
+     " ",
+     "one"
+    ],
+    [
+     "-",
+     "two"
+    ],
+    [
+     "+",
+     "2"
+    ],
+    [
+     " ",
+     "three"
+    ],
+    [
+     "+",
+     "four"
+    ]
+   ],
+   "more": false,
+   "removed": 1,
+   "same": false
+  },
+  "ok": true,
+  "request_id": "d58c70339e2c4fff84d60df89601b926",
+  "server_time": {
+   "epoch": 1798712205,
+   "iso": "2026-12-31T10:16:45Z"
+  }
+ },
+ "request_id_header": "d58c70339e2c4fff84d60df89601b926",
+ "status": 200
+}

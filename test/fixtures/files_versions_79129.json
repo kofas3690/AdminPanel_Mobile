@@ -1,0 +1,25 @@
+{
+ "body": {
+  "data": {
+   "copies": [
+    {
+     "id": "p20261231-101645",
+     "size": 14,
+     "when": 1798712205,
+     "where": "yours"
+    }
+   ],
+   "keep": 10,
+   "path": "/home/apsudo1/notes.txt",
+   "sudo": false
+  },
+  "ok": true,
+  "request_id": "dd8da3839dab4a79bfe2e9c2a822402f",
+  "server_time": {
+   "epoch": 1798712205,
+   "iso": "2026-12-31T10:16:45Z"
+  }
+ },
+ "request_id_header": "dd8da3839dab4a79bfe2e9c2a822402f",
+ "status": 200
+}

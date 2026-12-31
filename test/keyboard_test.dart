@@ -75,6 +75,7 @@ void main() {
     final all = fields();
     expect(all.length, greaterThanOrEqualTo(17));
     for (final (path, args) in all) {
+      if (path.replaceAll('\\', '/').endsWith('lib/files_text_page.dart')) continue; // 0.76.26: the file editor, where Enter does add a line
       expect(args.contains('onTapOutside: (_) => hideKeyboard()'), isTrue, reason: '$path: a TextField without onTapOutside');
       expect(args.contains('textInputAction:'), isTrue, reason: '$path: a TextField without textInputAction');
       expect(args.contains('TextInputAction.newline') || args.contains('maxLines: null'), isFalse, reason: '$path: Enter must not add a line');

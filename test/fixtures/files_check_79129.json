@@ -1,0 +1,20 @@
+{
+ "body": {
+  "data": {
+   "check": "visudo -c",
+   "force": false,
+   "message": "Not saved: visudo -c found a problem in the new text. The file is unchanged.",
+   "output": "/etc/sudoers.d/.panel-27b5ccce.tmp:1:14: syntax error\nnonsense here\n             ^",
+   "saved": false,
+   "version": ""
+  },
+  "ok": true,
+  "request_id": "034f2a247bfe4eb5a1b93a3d76a48a9a",
+  "server_time": {
+   "epoch": 1798712209,
+   "iso": "2026-12-31T10:16:49Z"
+  }
+ },
+ "request_id_header": "034f2a247bfe4eb5a1b93a3d76a48a9a",
+ "status": 200
+}

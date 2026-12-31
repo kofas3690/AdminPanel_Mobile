@@ -20,6 +20,7 @@ import 'uptime.dart';
 import 'hangguard.dart';
 import 'setup.dart';
 import 'journal.dart';
+import 'files.dart';
 import 'containers.dart';
 import 'stacks.dart';
 import 'hub.dart';
@@ -399,6 +400,63 @@ class PanelClient {
     if (o == null) throw const ApiError(0, 'The panel sent a setup list this app does not understand.');
     return o;
   }
+
+  // ---- The File manager (panel 7.9.129, contract section 60) ----
+  static const _fm = '/api/mobile/v1/files';
+  static String _fq(String account, Map<String, String> q) => Uri(queryParameters: {'account': account, ...q}).query;
+  static T _known<T>(T? v) => v ?? (throw const ApiError(0, 'The panel sent a File manager answer this app does not understand.'));
+
+  Future<List<FileAccount>> fileAccounts() async => _known(FileAccount.listFrom(await _send('GET', '$_fm/accounts')));
+
+  Future<FileAccount> fileConnect(String account, String password) async =>
+      _known(FileAccount.fromConnect(await _send('POST', '$_fm/connect', body: {'account': account, 'password': password})));
+
+  Future<void> fileDisconnect(String account) => _send('POST', '$_fm/disconnect', body: {'account': account});
+
+  Future<void> fileSudo(String account, bool on, {String password = ''}) =>
+      _send('POST', '$_fm/sudo', body: {'account': account, 'on': on, 'password': password});
+
+  Future<FileList> fileList(String account, String path, {String q = ''}) async =>
+      _known(FileList.tryParse(await _send('GET', '$_fm/list?${_fq(account, {'path': path, if (q.isNotEmpty) 'q': q})}')));
+
+  Future<FileText> fileRead(String account, String path) async =>
+      _known(FileText.tryParse(await _send('GET', '$_fm/read?${_fq(account, {'path': path})}')));
+
+  Future<FileTail> fileTail(String account, String path) async =>
+      _known(FileTail.tryParse(await _send('GET', '$_fm/tail?${_fq(account, {'path': path})}')));
+
+  Future<FileSaved> fileWrite(String account, String path, String text, String version, {bool force = false}) async => _known(FileSaved.tryParse(
+      await _send('PUT', '$_fm/write', body: {'account': account, 'path': path, 'text': text, 'version': version, 'force': force}, wait: const Duration(seconds: 120))));
+
+  Future<FileReloaded> fileReload(String account, String path) async => _known(FileReloaded.tryParse(
+      await _send('POST', '$_fm/reload', body: {'account': account, 'path': path}, wait: const Duration(seconds: 120))));
+
+  Future<void> fileNew(String account, String path, bool folder, String key) =>
+      _send('POST', '$_fm/new', body: {'account': account, 'path': path, 'folder': folder}, headers: {'Idempotency-Key': key});
+
+  Future<void> fileRename(String account, String path, String name, String key) =>
+      _send('POST', '$_fm/rename', body: {'account': account, 'path': path, 'name': name}, headers: {'Idempotency-Key': key});
+
+  Future<List<FileVersion>> fileVersions(String account, String path) async =>
+      _known(FileVersion.listFrom(await _send('GET', '$_fm/versions?${_fq(account, {'path': path})}')));
+
+  Future<FileDiff> fileVersionDiff(String account, String path, String id) async =>
+      _known(FileDiff.tryParse(await _send('GET', '$_fm/versions/diff?${_fq(account, {'path': path, 'id': id})}')));
+
+  Future<String> fileVersionText(String account, String path, String id) async {
+    final t = envelopeData(await _send('GET', '$_fm/versions/text?${_fq(account, {'path': path, 'id': id})}'))?['text'];
+    return _known(t is String ? t : null);
+  }
+
+  Future<BinPut> fileBinPut(String account, List<String> paths, String key) async => _known(BinPut.tryParse(await _send('POST', '$_fm/bin/put',
+      body: {'account': account, 'paths': paths}, headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 300))));
+
+  Future<BinList> fileBin(String account) async =>
+      _known(BinList.tryParse(await _send('GET', '$_fm/bin?${_fq(account, const {})}', wait: const Duration(seconds: 60))));
+
+  Future<BinRestored> fileBinRestore(String account, List<BinItem> items, bool rename, String key) async => _known(BinRestored.tryParse(
+      await _send('POST', '$_fm/bin/restore', body: {'account': account, 'items': [for (final i in items) i.ref], 'rename': rename},
+          headers: {'Idempotency-Key': key}, wait: const Duration(seconds: 300))));
 
   /// The Hang guard (panel 7.9.57, contract section 47).
   Future<HangGuard> hangGuard() async {

@@ -1,0 +1,16 @@
+{
+ "body": {
+  "data": {
+   "account": "apsudo1",
+   "home": "/home/apsudo1"
+  },
+  "ok": true,
+  "request_id": "2648c16e60b741918e48758abf1a3ecf",
+  "server_time": {
+   "epoch": 1798712204,
+   "iso": "2026-12-31T10:16:44Z"
+  }
+ },
+ "request_id_header": "2648c16e60b741918e48758abf1a3ecf",
+ "status": 200
+}

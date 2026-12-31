@@ -40,6 +40,9 @@ class Safety extends ChangeNotifier {
   /// Ok to proceed? Without the switch, always yes; with it, only after the phone's own identity check.
   Future<AuthOutcome> authorise(String reason) async => _on ? _auth.check(reason) : const AuthOutcome.ok();
 
+  /// The phone's own identity check whatever the switch says (0.76.26: before a remembered password is used).
+  Future<AuthOutcome> mustCheck(String reason) => _auth.check(reason);
+
   /// Returns a message when the change was NOT made, otherwise null.
   /// On: the check must pass first. Off: the check must pass too, unless the phone cannot do a check at all
   /// (no screen lock, plugin missing), because then there is nothing left to protect and the person must not be stuck.

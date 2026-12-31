@@ -1,0 +1,16 @@
+{
+ "body": {
+  "data": {
+   "sudo": true,
+   "sudo_left": 1800
+  },
+  "ok": true,
+  "request_id": "0488793412024121b3839f592e181753",
+  "server_time": {
+   "epoch": 1798712208,
+   "iso": "2026-12-31T10:16:48Z"
+  }
+ },
+ "request_id_header": "0488793412024121b3839f592e181753",
+ "status": 200
+}

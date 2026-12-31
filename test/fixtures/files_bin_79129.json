@@ -1,0 +1,40 @@
+{
+ "body": {
+  "data": {
+   "bytes": 8192,
+   "count": 2,
+   "days": 30,
+   "items": [
+    {
+     "bin": "/home/apsudo1/.local/share/Trash",
+     "days": 30,
+     "dir": true,
+     "name": "new dir",
+     "path": "/home/apsudo1/new dir",
+     "size": 4096,
+     "store": "yours",
+     "when": 1798712205
+    },
+    {
+     "bin": "/home/apsudo1/.local/share/Trash",
+     "days": 30,
+     "dir": false,
+     "name": "notes.txt",
+     "path": "/home/apsudo1/notes.txt",
+     "size": 4096,
+     "store": "yours",
+     "when": 1798712205
+    }
+   ],
+   "sudo": false
+  },
+  "ok": true,
+  "request_id": "9c1ca5686d514227ac209c78b1f0b671",
+  "server_time": {
+   "epoch": 1798712205,
+   "iso": "2026-12-31T10:16:45Z"
+  }
+ },
+ "request_id_header": "9c1ca5686d514227ac209c78b1f0b671",
+ "status": 200
+}

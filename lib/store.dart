@@ -119,6 +119,7 @@ class PairingStore {
     await _s.delete('srv.$id');
     await _s.delete('evt_seen.$id');
     await _s.delete('instant_ep.$id');
+    await _s.delete('files_login.$id');
     final o = await _order();
     o.remove(id);
     await _s.write('srv_order', jsonEncode(o));
@@ -158,6 +159,12 @@ class PairingStore {
   Future<String?> readSetting(String key) => _s.read('app_$key').timeout(const Duration(seconds: 5));
 
   Future<void> writeSetting(String key, String value) => _s.write('app_$key', value).timeout(const Duration(seconds: 5));
+
+  /// The Linux account and password for a server's files (0.76.26), only when the person chose to remember them. Read and
+  /// written through files_login.dart, which asks for the phone's lock first.
+  Future<String?> loadFilesLogin(String id) => _s.read('files_login.$id').timeout(const Duration(seconds: 5));
+  Future<void> saveFilesLogin(String id, String? json) =>
+      (json == null ? _s.delete('files_login.$id') : _s.write('files_login.$id', json)).timeout(const Duration(seconds: 5));
 
   Future<bool?> loadRequireAuth() async {
     try {

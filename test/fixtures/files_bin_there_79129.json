@@ -1,0 +1,22 @@
+{
+ "body": {
+  "data": {
+   "failed": [
+    {
+     "name": "notes.txt",
+     "there": true,
+     "why": "There is something at /home/apsudo1/notes.txt now"
+    }
+   ],
+   "restored": []
+  },
+  "ok": true,
+  "request_id": "20add5b0fc2a4cb7b77429a3468ec607",
+  "server_time": {
+   "epoch": 1798712205,
+   "iso": "2026-12-31T10:16:45Z"
+  }
+ },
+ "request_id_header": "20add5b0fc2a4cb7b77429a3468ec607",
+ "status": 200
+}
